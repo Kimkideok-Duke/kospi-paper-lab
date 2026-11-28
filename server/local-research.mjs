@@ -44,7 +44,8 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
     if(prior && (prior.start!==range.start || prior.end!==range.end)) throw fail(409,'기존 수집 범위가 있습니다. 현재 범위로 이어받아 주세요.');
     const dir=directory(id); await mkdir(dir,{recursive:true});
     const manifest=prior ?? {start:range.start,end:range.end,source:'Toss',universe:'current-KOSPI-not-historical',completed:[],unavailable:[],pages:0,bars:0,createdAt:now()};
-    manifest.status='running';delete manifest.errorStatus;manifest.message='기존 API 연결을 확인하고 있습니다.';
+    manifest.deferred??=[];
+    manifest.status='running';delete manifest.errorStatus;delete manifest.pauseReason;manifest.message='기존 API 연결을 확인하고 있습니다.';
     const item={manifest,stop:false};running.set(id,item);
     async function persist(){manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest,null,2));await rename(file+'.tmp',file);}
     item.task=(async()=>{
@@ -60,18 +61,41 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
           if(!manifest.symbols.length) throw fail(502,'유효한 코스피 종목이 없습니다.');
         }
         manifest.total=manifest.symbols.length;
+        let consecutiveFailures=0;
         for(const symbol of manifest.symbols){
           if(item.stop)break;
           if(manifest.completed.includes(symbol)||manifest.unavailable.some(s=>s.symbol===symbol))continue;
-          let progress=manifest.current?.symbol===symbol?manifest.current:{symbol,before:new Date(range.until).toISOString(),pages:0,bars:0};
+          let progress=manifest.current?.symbol===symbol?manifest.current:
+            manifest.deferred.find(entry=>entry.symbol===symbol)?.progress??{symbol,before:new Date(range.until).toISOString(),pages:0,bars:0};
           manifest.current=progress;
           const symbolDir=join(dir,symbol);await mkdir(symbolDir,{recursive:true});
           let finished=false;
           while(!item.stop&&!finished){
             await delay(400); // One request at a time; the existing common transport applies further pacing.
-            let page;
-            try { page=await readPage(env,'candles',{symbol,before:progress.before}); }
-            catch(e){if(e.status===404){manifest.unavailable.push({symbol,status:404});finished=true;break;}throw e;}
+            let page,deferred=false;
+            for(let attempt=0;attempt<3&&!item.stop;attempt++){
+              try { page=await readPage(env,'candles',{symbol,before:progress.before});consecutiveFailures=0;break; }
+              catch(e){
+                if(e.status===404){manifest.unavailable.push({symbol,status:404});consecutiveFailures=0;finished=true;break;}
+                // Only upstream server errors are isolated to a symbol. Authentication,
+                // rate limits, network failures and malformed candles still pause the job.
+                if(![500,502,504].includes(e.status))throw e;
+                if(attempt<2){
+                  manifest.message=symbol+' 조회 오류: 잠시 후 재시도 '+(attempt+1)+'/2';
+                  await delay(1000*2**attempt);
+                }else{
+                  manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
+                  manifest.deferred.push({symbol,status:e.status,attempts:3,progress:structuredClone(progress),failedAt:now()});
+                  deferred=true;
+                }
+              }
+            }
+            if(item.stop||finished)break;
+            if(deferred){
+              manifest.current=null;await persist();
+              if(++consecutiveFailures>=3)throw Object.assign(fail(502,'연속 공급원 조회 오류'),{researchPauseReason:'consecutive-upstream-errors'});
+              break;
+            }
             if(!Array.isArray(page?.candles))throw fail(502,'분봉 응답을 확인하지 못했습니다.');
             const times=page.candles.map(c=>Date.parse(c.timestamp));
             if(times.some(t=>!Number.isFinite(t)||t>Date.parse(progress.before))||page.candles.some(c=>!normalizeCandle(c,'KRW')))throw fail(502,'분봉 시각·가격·통화를 확인하지 못했습니다.');
@@ -89,11 +113,21 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
             manifest.message=symbol+' 과거 분봉 수집 중';
             await persist();
           }
-          if(finished){if(!manifest.unavailable.some(s=>s.symbol===symbol))manifest.completed.push(symbol);manifest.current=null;await persist();}
+          if(finished){
+            manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
+            if(!manifest.unavailable.some(s=>s.symbol===symbol))manifest.completed.push(symbol);
+            manifest.current=null;await persist();
+          }
         }
-        manifest.status=item.stop?'paused':'finished';
-        manifest.message=item.stop?'수집을 중단했습니다. 이어받기가 가능합니다.':'현재 코스피 목록의 과거 분봉 조회를 마쳤습니다. 당시 전체 종목·상장폐지 및 누락 검증은 별도입니다.';
-      }catch(e){manifest.status='paused';manifest.errorStatus=e.status??null;manifest.message=[401,403,503].includes(e.status)?'기존 API 인증·연결을 확인한 뒤 이어받아 주세요.':'조회 오류로 중단했습니다. 저장한 페이지부터 이어받을 수 있습니다.';}
+        manifest.status=item.stop||manifest.deferred.length?'paused':'finished';
+        manifest.message=item.stop?'수집을 중단했습니다. 이어받기가 가능합니다.':manifest.deferred.length?
+          '다른 종목의 조회를 마쳤습니다. 조회 오류로 보류한 '+manifest.deferred.length+'개 종목은 이어받기로 다시 확인해야 합니다.':
+          '현재 코스피 목록의 과거 분봉 조회를 마쳤습니다. 당시 전체 종목·상장폐지 및 누락 검증은 별도입니다.';
+      }catch(e){
+        manifest.status='paused';manifest.errorStatus=e.status??null;
+        if(e.researchPauseReason){manifest.pauseReason=e.researchPauseReason;manifest.message='3개 종목의 조회가 연속 실패해 추가 요청을 중단했습니다. 공급원 상태를 확인한 뒤 이어받아 주세요.';}
+        else manifest.message=[401,403,503].includes(e.status)?'기존 API 인증·연결을 확인한 뒤 이어받아 주세요.':'조회 오류로 중단했습니다. 저장한 페이지부터 이어받을 수 있습니다.';
+      }
       finally {await persist();running.delete(id);}
     })();
     // Keep rejected filesystem writes from becoming an unhandled process rejection.

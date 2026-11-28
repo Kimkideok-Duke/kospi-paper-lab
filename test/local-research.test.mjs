@@ -12,7 +12,7 @@ const {readResearchData}=await import('../dist/server/index.js');
 const now=()=>Date.parse('2026-11-27T12:00:00+09:00');
 const range={start:'2026-05-01',end:'2026-11-26'};
 const candle=time=>({timestamp:time,openPrice:'100',highPrice:'110',lowPrice:'90',closePrice:'101',volume:'3',currency:'KRW'});
-async function fixture(t,readPage){const root=await mkdtemp(join(tmpdir(),'marketlab-research-'));const service=createLocalResearch({root,readPage,delay:()=>Promise.resolve(),now});t.after(async()=>{await service.close();assert.ok(root.startsWith(join(tmpdir(),'marketlab-research-')));await rm(root,{recursive:true,force:true});});return {root,service};}
+async function fixture(t,readPage,options={}){const root=await mkdtemp(join(tmpdir(),'marketlab-research-'));const service=createLocalResearch({root,readPage,delay:()=>Promise.resolve(),now,...options});t.after(async()=>{await service.close();assert.ok(root.startsWith(join(tmpdir(),'marketlab-research-')));await rm(root,{recursive:true,force:true});});return {root,service};}
 async function settled(service,id='owner'){for(let i=0;i<200;i++){const state=await service.status(id);if(state.status!=='running')return state;await new Promise(r=>setTimeout(r,5));}throw Error('job did not settle');}
 
 test('research refuses invalid, future and excessive ranges',()=>{
@@ -44,6 +44,57 @@ test('research rejects concurrent starts and resumes at failed page without doub
 test('research marks missing stocks and repeated cursors without inventing completeness',async t=>{
  const {service}=await fixture(t,async(env,kind,p)=>{if(kind==='stocks')return [{symbol:'005930'},{symbol:'000001'}];if(p.symbol==='005930')throw Object.assign(Error('missing'),{status:404});return {candles:[candle('2026-10-01T09:01:00+09:00')],nextBefore:p.before};});
  await service.start('owner',{},range);const state=await settled(service);assert.equal(state.status,'paused');assert.equal(state.errorStatus,502);assert.equal(state.completed.length,0);assert.deepEqual(state.unavailable,[{symbol:'005930',status:404}]);assert.equal(state.pages,0);
+});
+
+test('persistent upstream server failure defers only that symbol, continues others and later resumes its saved cursor',async t=>{
+ let recover=false;const requests=[];
+ const {root,service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return [{symbol:'005930'},{symbol:'000020'}];requests.push({...p});
+  if(p.symbol==='005930'&&p.before!== '2026-10-01T09:01:00+09:00')return {candles:[candle('2026-10-01T09:01:00+09:00')],nextBefore:'2026-10-01T09:01:00+09:00'};
+  if(p.symbol==='005930'&&!recover)throw Object.assign(Error('upstream'),{status:500});
+  return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};
+ });
+ await service.start('owner',{},range);const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.deepEqual(paused.completed,['000020']);assert.equal(paused.pages,2);
+ assert.equal(paused.deferred.length,1);assert.equal(paused.deferred[0].attempts,3);assert.equal(paused.deferred[0].progress.pages,1);
+ assert.equal(requests.filter(p=>p.symbol==='005930').length,4);assert.equal(paused.unavailable.length,0);
+ const savedFile=join(root,'research','005930','00000.json.gz'),original=await readFile(savedFile);
+ recover=true;await service.start('owner',{},range);const done=await settled(service);
+ assert.equal(done.status,'finished');assert.deepEqual(done.deferred,[]);assert.equal(done.pages,3);assert.equal(done.bars,3);
+ assert.deepEqual(done.completed.sort(),['000020','005930']);assert.deepEqual(await readFile(savedFile),original);
+ assert.equal(requests.at(-1).before,'2026-10-01T09:01:00+09:00');assert.equal(requests.filter(p=>p.symbol==='000020').length,1);
+});
+
+test('transient server errors retry with backoff but authentication and rate limits pause without symbol deferral',async t=>{
+ let calls=0;const waits=[];
+ const {service}=await fixture(t,async(env,kind)=>{
+  if(kind==='stocks')return [{symbol:'005930'}];calls++;
+  if(calls<3)throw Object.assign(Error('upstream'),{status:calls===1?502:504});
+  return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};
+ },{delay:async ms=>{waits.push(ms);}});
+ await service.start('owner',{},range);const done=await settled(service);assert.equal(done.status,'finished');assert.equal(calls,3);assert.deepEqual(done.deferred,[]);assert.deepEqual(waits,[400,1000,2000]);
+ for(const status of [401,403,429,503]){
+  let attempted=0;const f=await fixture(t,async(env,kind)=>{if(kind==='stocks')return [{symbol:'005930'},{symbol:'000020'}];attempted++;throw Object.assign(Error('stop'),{status});});
+  await f.service.start('owner',{},range);const paused=await settled(f.service);assert.equal(paused.status,'paused');assert.equal(paused.errorStatus,status);assert.equal(attempted,1);assert.deepEqual(paused.deferred,[]);
+ }
+});
+
+test('stop during server-error backoff preserves the current page without retrying or deferring it',async t=>{
+ let entered,release,calls=0;const waiting=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});
+ const {service}=await fixture(t,async(env,kind)=>{if(kind==='stocks')return [{symbol:'005930'}];calls++;throw Object.assign(Error('upstream'),{status:500});},
+  {delay:async ms=>{if(ms===1000){entered();await gate;}}});
+ await service.start('owner',{},range);await waiting;service.stop('owner');release();const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.equal(calls,1);assert.equal(paused.pages,0);assert.equal(paused.current.pages,0);assert.deepEqual(paused.deferred,[]);
+});
+
+test('three consecutive symbols failing upstream open a circuit instead of querying the remaining universe',async t=>{
+ const calls=[];const {service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return [{symbol:'005930'},{symbol:'000020'},{symbol:'000040'},{symbol:'000050'}];
+  calls.push(p.symbol);throw Object.assign(Error('upstream'),{status:500});
+ });
+ await service.start('owner',{},range);const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.equal(paused.pauseReason,'consecutive-upstream-errors');assert.equal(paused.deferred.length,3);
+ assert.equal(calls.length,9);assert.equal(calls.includes('000050'),false);assert.equal(paused.completed.length,0);assert.equal(paused.pages,0);
 });
 test('research host requires session and same origin; ignores caller-selected tenant',async t=>{
  const root=await mkdtemp(join(tmpdir(),'marketlab-research-'));const password='test-research-password',salt='salt';
