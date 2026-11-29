@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#132d3a"/><rect x="64" y="64" width="1152" height="592" rx="24" fill="#1c4050"/>
+<g font-family="Malgun Gothic,sans-serif">
+<text x="112" y="144" font-size="22" font-weight="700" fill="#96e2c8">MARKET LAB / 05</text>
+<text x="112" y="246" font-size="46" font-weight="700" fill="#ffffff">API 오류가 이어질 때,</text><text x="112" y="316" font-size="46" font-weight="700" fill="#ffffff">수집을 멈추는 기준</text>
+<text x="112" y="380" font-size="23" fill="#c7dce1">실패 위치를 보존하고, 반복 요청에 한도를 두기</text>
+<rect x="112" y="432" width="300" height="100" rx="14" fill="#2a5963"/><rect x="490" y="432" width="300" height="100" rx="14" fill="#2a5963"/><rect x="868" y="432" width="300" height="100" rx="14" fill="#2a5963"/>
+<text x="262" y="494" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">제한 재시도</text><text x="640" y="494" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">종목별 보류</text><text x="1018" y="494" text-anchor="middle" font-size="29" font-weight="700" fill="#ffffff">연속 오류 중단</text>
+<text x="112" y="606" font-size="18" fill="#a5c2cb">2026.11.29 개발 기록 · 보호 동작 확인과 공급원 복구를 구분하다</text></g></svg>

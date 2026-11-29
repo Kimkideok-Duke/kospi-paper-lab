@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="880" viewBox="0 0 1280 880">
+<rect width="1280" height="880" fill="#f3f7f9"/><g font-family="Malgun Gothic,sans-serif">
+<text x="64" y="78" font-size="32" font-weight="700" fill="#193c50">조회 실패 뒤의 재시도와 중단</text><text x="64" y="120" font-size="19" fill="#4b6b7b">실제 구현 흐름 · 기존 인증과 프로세스 공통 API 대기열 사용</text>
+<rect x="64" y="164" width="350" height="168" rx="16" fill="#dcecf0"/><text x="92" y="210" font-size="25" font-weight="700" fill="#193c50">500 · 502 · 504</text><text x="92" y="254" font-size="19" fill="#35586b">최초 요청 포함 최대 3회</text><text x="92" y="290" font-size="19" fill="#35586b">재시도 전 1초 / 2초 대기</text>
+<line x1="424" y1="247" x2="454" y2="247" stroke="#547f90" stroke-width="3"/><polygon points="444,240 444,254 456,247" fill="#547f90"/>
+<rect x="466" y="164" width="350" height="168" rx="16" fill="#e7ece0"/><text x="494" y="210" font-size="25" font-weight="700" fill="#193c50">계속 실패하면 보류</text><text x="494" y="254" font-size="19" fill="#35586b">커서 · 페이지 수 · 봉 수 보존</text><text x="494" y="290" font-size="19" fill="#35586b">완료 / 404 조회 불가와 구분</text>
+<line x1="826" y1="247" x2="854" y2="247" stroke="#547f90" stroke-width="3"/><polygon points="844,240 844,254 856,247" fill="#547f90"/>
+<rect x="866" y="164" width="350" height="168" rx="16" fill="#e0e8f0"/><text x="894" y="210" font-size="25" font-weight="700" fill="#193c50">다음 종목 확인</text><text x="894" y="254" font-size="19" fill="#35586b">정상 페이지 / 404 응답이면</text><text x="894" y="290" font-size="19" fill="#35586b">연속 실패 횟수 초기화</text>
+<rect x="64" y="380" width="1152" height="128" rx="16" fill="#193f50"/><text x="96" y="428" font-size="27" font-weight="700" fill="#ffffff">3개 종목이 연속 실패하면 전체 수집 중단</text><text x="96" y="474" font-size="20" fill="#cce1e6">실패 지점을 저장하고 paused로 전환 · 남은 전체 목록을 계속 조회하지 않음</text>
+<rect x="64" y="548" width="1152" height="110" rx="16" fill="#f1e7db"/><text x="96" y="592" font-size="25" font-weight="700" fill="#193c50">인증 · 503 연결 문제 · 호출 제한 · 네트워크 · 잘못된 봉</text><text x="96" y="632" font-size="19" fill="#35586b">종목별 보류로 넘기지 않고 기존 전체 중단 유지</text>
+<rect x="64" y="698" width="1152" height="104" rx="16" fill="#e5e7f0"/><text x="96" y="740" font-size="25" font-weight="700" fill="#193c50">보류가 남으면 수집 완료로 표시하지 않음</text><text x="96" y="776" font-size="19" fill="#35586b">공급원 복구 뒤 이어받기에서 저장된 조회 위치 재사용</text>
+<text x="64" y="846" font-size="17" fill="#536f7e">자체 제작 설명 도식 / 실제 시세·계좌·성과 자료 없음 / 실제 수집 복구 성공을 뜻하지 않음</text></g></svg>
