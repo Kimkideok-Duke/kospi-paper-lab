@@ -1,4 +1,4 @@
-import {tradingTimeline} from './trading-time.mjs';
+import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
 import { initPatterns } from './patterns.js?v=20261126-patterns1';
 import { initTradeChart } from './trade-chart.js?v=20261126-tv3';
@@ -378,16 +378,16 @@ function renderAnalytics(s) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;
   }
-  drawBenchmark(benchmarks,s.tradingDays);
+  drawBenchmark(benchmarks,s.tradingDays,s.tradingSessions);
 }
 
-function drawBenchmark(benchmarks,days) {
+function drawBenchmark(benchmarks,days,sessions) {
   const canvas = $("#benchmark-chart"), width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height) return;
   const pixel = devicePixelRatio || 1; canvas.width = width * pixel; canvas.height = height * pixel;
   const ctx = canvas.getContext("2d"); ctx.scale(pixel, pixel); ctx.clearRect(0, 0, width, height);
   const raw = benchmarks.flatMap(b => b.points ?? []);
-  const timeline=tradingTimeline(raw.map(p=>p.time),days,isUs()?"US":"KR");
+  const timeline=tradingTimeline(raw.map(p=>p.time),days,isUs()?"US":"KR",sessions);
   const all = raw.filter(p=>timeline.accept(p.time));
   if (!all.length) { ctx.fillStyle = "#62657b"; ctx.font = "14px system-ui"; ctx.fillText("정규장 시세 수집 후 비교 그래프를 표시합니다.", 12, 36); return; }
   const minTime = Math.min(...all.map(p => p.time)), maxTime = Math.max(minTime + 60000, ...all.map(p => p.time));
@@ -415,13 +415,15 @@ function draw() {
   ctx.scale(pixel, pixel);
   const data = current();
   const start = Date.parse(data.start + (isUs() ? "T09:30:00-05:00" : "T09:00:00+09:00"));
-  const last = data.history.at(-1);
+  const schedule=tradingTimeline(data.history.map(p=>p.time),data.tradingDays,isUs()?"US":"KR",data.tradingSessions);
+  const history=data.history.filter(p=>schedule.accept(p.time));
+  const last = history.at(-1);
   const end = last?.time ?? Date.parse(data.end + "T00:00:00+09:00") - 1;
   const from = range === "7" ? Math.max(start, end - 6 * 86400000) : start;
-  const before = data.history.filter(item => item.time < from).at(-1);
-  let points = [{ time: from, total: before?.total ?? data.initial }, ...data.history.filter(item => item.time >= from)];
+  const before = history.filter(item => item.time < from).at(-1);
+  let points = [{ time: from, total: before?.total ?? data.initial }, ...history.filter(item => item.time >= from)];
   if (!last) points.push({ time: end, total: data.initial });
-  const timeline=tradingTimeline(points.map(p=>p.time),data.tradingDays,isUs()?"US":"KR");
+  const timeline=tradingTimeline(points.map(p=>p.time),data.tradingDays,isUs()?"US":"KR",data.tradingSessions);
   points=points.filter(p=>timeline.accept(p.time));if(!points.length)return;
   const min = Math.min(data.initial, ...points.map(p => p.total));
   const max = Math.max(data.initial, ...points.map(p => p.total));
@@ -468,7 +470,7 @@ function draw() {
   ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fillStyle = "#7650e8"; ctx.fill();
   ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.3; ctx.stroke();
   setText("#chart-note", hover !== null && last ? stamp(selected.time) + " · " + money(selected.total)
-    : last ? "최근 기록 " + stamp(last.time) : "시작 원금 기준");
+    : last ? "최근 기록 " + stamp(last.time) + " · 휴장·장외 시간 제외" : "시작 원금 기준");
   canvas.setAttribute("aria-label", "평가자산 추이. " + (last ? "최신 기록 " + money(last.total) : "시작 원금 " + money(data.initial)));
 }
 

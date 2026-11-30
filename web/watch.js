@@ -1,4 +1,4 @@
-import {tradingTimeline} from './trading-time.mjs';
+import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 'use strict';
 const $=s=>document.querySelector(s),n=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}),won=v=>v==null?'—':n.format(Math.round(v))+'원';
 let data=null,market='KR',timer=null,busy=false;
@@ -39,7 +39,7 @@ function plot(svg,series,{percent=false}={}){
   svg.replaceChildren();const width=Math.max(340,svg.clientWidth||900),height=280,left=percent?66:100,right=20,top=30,bottom=height-65;
   svg.setAttribute('viewBox','0 0 '+width+' '+height);
   const raw=series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value));
-  const timeline=tradingTimeline(raw.map(p=>p.time),data?.markets.find(p=>p.market===market)?.tradingDays,market),points=raw.filter(p=>timeline.accept(p.time));if(!points.length){if(!percent)bindEquityHover(svg,[],{});return false;}
+  const timeline=tradingTimeline(raw.map(p=>p.time),data?.markets.find(p=>p.market===market)?.tradingDays,market,data?.markets.find(p=>p.market===market)?.tradingSessions),points=raw.filter(p=>timeline.accept(p.time));if(!points.length){if(!percent)bindEquityHover(svg,[],{});return false;}
   const {from,until}=timeline;
   const values=points.map(p=>p.value),low=Math.min(...values,...(percent?[0]:[])),high=Math.max(...values,...(percent?[0]:[])),padding=Math.max((high-low)*.08,percent?.1:1);
   const min=low-padding,max=high+padding,X=t=>left+(width-left-right)*(timeline.encode(t)-from)/(until-from),Y=v=>bottom-(bottom-top)*(v-min)/(max-min);
@@ -80,7 +80,7 @@ function render(){
   const trades=$('#trades');trades.replaceChildren();for(const t of p.trades){const row=document.createElement('tr');cell(row,time(t.time));instrumentCell(row,t);cell(row,t.side==='BUY'?'매수':'매도',t.side==='BUY'?'gain':'loss');cell(row,n.format(t.quantity));cell(row,price(t.price));cell(row,won(t.realized),t.realized==null?'':t.realized>=0?'gain':'loss');trades.append(row);}if(!p.trades.length){const row=document.createElement('tr');cell(row,'아직 체결 기록이 없습니다.');trades.append(row);}
   const points=p.history.filter(h=>Number.isFinite(h.total)&&Number.isFinite(h.time)).sort((a,b)=>a.time-b.time);
   const hasPoints=plot($('#chart'),[{color:'#247896',points:points.map(h=>({time:h.time,value:h.total}))}]);
-  text('#chart-note',hasPoints?time(points[0].time)+' ~ '+time(points.at(-1).time)+' · 확인된 관측 시각 간격을 그대로 표시합니다.':'추이를 표시할 관측값이 쌓이는 중입니다.');
+  text('#chart-note',hasPoints?time(points[0].time)+' ~ '+time(points.at(-1).time)+' · 정규장 관측값 · 휴장·장외 시간 제외':'추이를 표시할 관측값이 쌓이는 중입니다.');
   renderComparison(p);
 }
 async function call(path,method='GET'){const r=await fetch(path,{method,credentials:'same-origin',cache:'no-store'});const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||'연결을 확인할 수 없습니다.'),{status:r.status});return result;}

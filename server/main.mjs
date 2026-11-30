@@ -1,4 +1,4 @@
-import {tradingDays} from './trading-days.mjs';
+import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
 import { INITIAL, LIMIT, START, END, account, initialState, kst, manualSlotFor, slotFor, slotTime, execute } from "./engine.mjs";
 import { issue, loadPrices, marketClient, scan, TossError } from "./toss.mjs";
@@ -295,7 +295,7 @@ function usView(row, credentials, env) {
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,
-    tradingDays:tradingDays(state,"US"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
+    tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
     fxMode: "거래 시점 매매기준율로 원화 정산", selection: "NASDAQ·NYSE·AMEX 거래대금 상위 100종목 중 주식·ETF" };
@@ -504,7 +504,7 @@ function view(row, env) {
     history: state.history, scans: state.scans.slice(-100),
     openingNews: state.scans.findLast(item => item.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError,
-    tradingDays:tradingDays(state,"KR"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
+    tradingDays:tradingDays(state,"KR"), tradingSessions:tradingSessions(state,"KR"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
     finished: date >= END,
   };
 }

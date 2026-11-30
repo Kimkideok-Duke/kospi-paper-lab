@@ -10,7 +10,18 @@ function midnight(date,market){
   for(let i=0;i<3;i++){const p=Object.fromEntries(fmt.formatToParts(value).map(p=>[p.type,p.value]));value+=target-Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}Z`);}return value;
 }
 // Calendar days are removed from the coordinate domain, not just hidden from the line.
-export function tradingTimeline(times,dates,market){
+export function tradingTimeline(times,dates,market,sessions=[]){
+  const regular=sessions.filter(s=>Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.end>s.start).sort((a,b)=>a.start-b.start);
+  if(regular.length){
+    const spans=[];let length=0;
+    for(const s of regular){const last=spans.at(-1);if(last&&s.start<last.end)continue;spans.push({start:s.start,end:s.end,offset:length});length+=s.end-s.start;}
+    const segment=t=>spans.find(s=>t>=s.start&&t<=s.end),accept=t=>Number.isFinite(t)&&!!segment(t);
+    const encode=t=>{const s=segment(t);return s?s.offset+t-s.start:NaN;};
+    const decode=value=>{const v=Math.max(0,Math.min(length,value)),s=spans.find(s=>v<s.offset+s.end-s.start)??spans.at(-1);return s.start+Math.max(0,Math.min(s.end-s.start,v-s.offset));};
+    const valid=times.filter(accept).map(encode),low=valid.length?Math.min(...valid):0,high=valid.length?Math.max(...valid):length;
+    const from=high>low?low:Math.max(0,low-30000),until=high>low?high:Math.min(length,high+30000);
+    return {accept,encode,decode,from,until:Math.max(from+1,until)};
+  }
   const days=[...new Set(dates??[])].filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   // Legacy/demo states lack calendar evidence: show existing data without inventing a holiday calendar.
   if(!days.length){const valid=times.filter(Number.isFinite),from=Math.min(...valid),until=Math.max(from+60000,...valid);return {accept:Number.isFinite,encode:t=>t,decode:t=>t,from,until};}

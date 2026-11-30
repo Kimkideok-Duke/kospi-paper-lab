@@ -1,7 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {tradingDays} from './trading-days.mjs';
-import {marketDateAt} from '../web/trading-time.mjs';
+import {tradingDays,tradingSessions} from './trading-days.mjs';
+import {tradingTimeline} from '../web/trading-time.mjs';
 
 export const WATCH_LIMIT=20, WATCH_TTL=90000, WATCH_CACHE=15000;
 const cookieName='marketlab_viewer';
@@ -11,10 +11,10 @@ const symbol=v=>typeof v==='string'&&/^[A-Z0-9.\-]{1,20}$/.test(v)?v:'—';
 // These instrument labels are the only public free text. No reasons, errors or profile fields.
 const instrument=v=>typeof v==='string'?v.replace(/[\x00-\x1f<>]/g,'').slice(0,80):'';
 export function publicPortfolio(state,market){
-  const days=tradingDays(state,market),allowed=new Set(days),open=t=>!allowed.size||Number.isFinite(t)&&allowed.has(marketDateAt(t,market));
+  const days=tradingDays(state,market),sessions=tradingSessions(state,market),timeline=tradingTimeline([],days,market,sessions),open=timeline.accept;
   const positions=(state.positions??[]).slice(0,20).map(p=>({symbol:symbol(p.symbol),name:instrument(p.name),quantity:number(p.quantity),price:number(market==='US'?p.priceUsd:p.price),valueKrw:number(market==='US'?p.valueKrw:p.price*p.quantity)}));
   const value=positions.reduce((n,p)=>n+(p.valueKrw??0),0),cash=number(state.cash),total=cash==null?null:cash+value;
-  return {market,currency:market==='US'?'USD':'KRW',initial:10000000,cash,total,pnl:total==null?null:total-10000000,positions,tradingDays:days,
+  return {market,currency:market==='US'?'USD':'KRW',initial:10000000,cash,total,pnl:total==null?null:total-10000000,positions,tradingDays:days,tradingSessions:sessions,
     history:(state.history??[]).filter(h=>open(h.time)).slice(-240).map(h=>({time:number(h.time),total:number(h.total)})),
     benchmarks:Object.values(state.benchmarks??{}).slice(0,4).map(b=>({symbol:symbol(b.symbol),name:instrument(b.name),since:number(b.since),time:number(b.time),strategyPct:number(b.strategyPct),returnPct:number(b.returnPct),
       points:(b.points??[]).filter(p=>open(p.time)).slice(-500).map(p=>({time:number(p.time),strategyPct:number(p.strategyPct),benchmarkPct:number(p.benchmarkPct)}))})),
