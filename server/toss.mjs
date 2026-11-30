@@ -223,7 +223,7 @@ export async function scan(state, slot, client, now) {
     && now - state.previous.time >= 0 && now - state.previous.time <= 13 * 60_000 ? state.previous.prices : null;
   const current = Date.now();
   const eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
-    new Set(state.positions.map(p => p.symbol)), Math.floor(account(state).total / 5)) : [];
+    new Set(state.positions.map(p => p.symbol)), state.cash) : [];
   const candidates = [];
   for (const stock of eligible.slice(0, 7)) {
     if (client.requests >= 40) break;

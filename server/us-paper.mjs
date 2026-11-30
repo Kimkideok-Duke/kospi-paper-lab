@@ -79,7 +79,7 @@ export async function scanUs(state, slot, client, calendar) {
   activateDailyPolicy(state, "US", Date.now());
   const context = { fx, indexChange, state };
   const candidates = [];
-  const budget = usAccount(state).total / 5;
+  const budget = state.cash;
   const shortlisted = liquid.flatMap(stock => {
     const q = quotes.get(stock.symbol);
     if (state.positions.some(p => p.symbol === stock.symbol) || !fresh(q, Date.now(), slot.regularStart)

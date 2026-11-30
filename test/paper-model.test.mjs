@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { initialState, execute, account, sellReason, slotFor, slotTime } from "../server/engine.mjs";
 import { initialUsState, executeUs, usAccount, usLocalTime } from "../server/us-engine.mjs";
-import { upgradePaper as upgradeWithRisk, setPaperConfig, defaults } from "../server/paper-model.mjs";
+import { upgradePaper as upgradeWithRisk, setPaperConfig, defaults, executePaper, MAX_POSITIONS } from "../server/paper-model.mjs";
 import { analyticsView, recordAnalytics } from "../server/paper-analytics.mjs";
 import { startMonitorBatch } from "../server/monitor-batch.mjs";
 import "../scripts/build.mjs";
@@ -356,14 +356,20 @@ test("overheated candidate records alternatives and later quote without spending
   assert.equal(s.cash,10000000);
 });
 
-test("capital limits include reservations and preserve cash on a normal fresh signal", () => {
+test("unrestricted buy reserves all available cash without percentage or stop-risk caps", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
   execute(s,{...context(),candidates:[candidate()]});
   const order=s.paperOrders[0];
   assert.equal(order.executionStyle,"RESTING_ENTRY");
-  assert.ok(order.quantity*order.limitPrice < 1500000);
+  assert.ok(order.quantity*order.limitPrice > 9900000);
   assert.equal(s.cash,10000000);
   assert.ok(s.capitalRisk.enabled);
+  assert.equal(s.capitalRisk.sizingLimits,false);
+  const next=context(now+5000,9900,20000);
+  execute(s,{...next,monitor:true});
+  assert.equal(order.status,"FILLED");
+  assert.ok(s.positions[0].quantity*9905>9900000);
+  assert.ok(s.cash>=0);
 });
 test("one percent session loss latches entry pause without forcing a sale and resets next session", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
@@ -424,16 +430,56 @@ test("KR and US share exactly seven percent stop threshold with float boundary t
   assert.match(sellReason({entry:100},{price:93}),/손절/);
   assert.match(sellReason({entry:100},{price:105}),/익절/);
 });
-test("new stop version cancels only old stop remainder and sizes against seven percent risk", () => {
+test("new allocation version cancels buy remainders and preserves sells and accounting", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
-  s.paperModel.code="paper-v9-protective-liquidity";
-  s.paperOrders.push({id:"stop",side:"SELL",status:"PARTIAL_FILLED",filledQuantity:2,reason:"손절 기준(−2.5%) 도달"});
+  s.paperModel.code="paper-v10-stop-seven";
+  s.paperOrders.push({id:"stop",side:"SELL",status:"PARTIAL_FILLED",filledQuantity:2,reason:"손절 기준(−7%) 도달"});
   s.paperOrders.push({id:"target",side:"SELL",status:"PENDING",reason:"매수가 대비 +5% 목표가 사전 지정 주문"});
+  s.paperOrders.push({id:"buy",side:"BUY",status:"PARTIAL_FILLED",filledQuantity:3});
+  const before=structuredClone({cash:s.cash,positions:s.positions,trades:s.trades});
   upgradeWithRisk(s,"KR",now+1);
-  assert.equal(s.paperOrders[0].status,"CANCELED");
+  assert.equal(s.paperOrders[0].status,"PARTIAL_FILLED");
   assert.equal(s.paperOrders[0].filledQuantity,2);
   assert.equal(s.paperOrders[1].status,"PENDING");
+  assert.equal(s.paperOrders[2].status,"CANCELED");
+  assert.equal(s.paperOrders[2].filledQuantity,3);
+  assert.deepEqual({cash:s.cash,positions:s.positions,trades:s.trades},before);
   execute(s,{...context(),candidates:[candidate()]});
-  const buy=s.paperOrders.find(o=>o.side==="BUY");
-  assert.ok(buy.quantity*buy.limitPrice<500000);
+  assert.ok(s.paperOrders.find(o=>o.side==='BUY'&&o.status==='PENDING').quantity>990);
+});
+
+for (const market of ['KR','US']) test(`${market} allows a sixth through twentieth position, caps pending slots and fills, and respects cash reservations`, () => {
+  for (const held of [5,19,20]) {
+    const s=upgradeWithRisk(market==='KR'?initialState():initialUsState(),market,now);
+    const currency=market==='KR'?'KRW':'USD';
+    const ctx=context(now,10000,20000,'NEW',currency);
+    for(let i=0;i<held;i++) {
+      const symbol='HELD'+i;
+      s.positions.push({symbol,name:symbol,type:'주식',quantity:1,price:10000,priceUsd:10000,valueKrw:10000,entry:10000,entryPrice:10000,entryUsd:10000,quoteTime:now});
+      ctx.quotes.set(symbol,{price:10000,time:now});
+    }
+    const run=options=>executePaper(s,{...ctx,market,fx:{rate:1,from:now,until:now+60000},reasonFor:()=>null,...options});
+    run({candidates:[candidate('NEW')]});
+    const buy=s.paperOrders.find(o=>o.side==='BUY');
+    assert.equal(Boolean(buy),held<MAX_POSITIONS);
+    if(!buy)continue;
+    assert.ok(buy.quantity*buy.limitPrice>9900000);
+    ctx.quotes.set('EXTRA',{price:10000,time:now});
+    ctx.books.set('EXTRA',ctx.books.get('NEW'));
+    run({candidates:[candidate('EXTRA')]});
+    assert.equal(s.paperOrders.filter(o=>o.side==='BUY').length,1);
+    ctx.books.get('NEW').asks=[{price:'9980',volume:'20000'}];
+    ctx.books.get('NEW').bids=[{price:'9975',volume:'20000'}];
+    run({monitor:true});
+    assert.equal(buy.status,'FILLED');
+    assert.equal(s.positions.length,held+1);
+    assert.ok(s.cash>=0);
+    if(held===19) {
+      s.cash+=100000;
+      s.paperOrders.push({...buy,id:'extra',symbol:'EXTRA',quantity:1,filledQuantity:0,status:'PENDING'});
+      run({monitor:true});
+      assert.equal(s.positions.length,20);
+      assert.equal(s.paperOrders.at(-1).filledQuantity,0);
+    }
+  }
 });

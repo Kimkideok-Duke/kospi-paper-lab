@@ -1,7 +1,7 @@
-import { executePaper, STOP_LOSS_PCT } from "./paper-model.mjs";
+import { executePaper, STOP_LOSS_PCT, MAX_POSITIONS } from "./paper-model.mjs";
 import { ANALYSIS_MINUTES } from './analysis-health.mjs';
 export const INITIAL = 10_000_000;
-export const LIMIT = 5;
+export const LIMIT = MAX_POSITIONS;
 export const START = "2026-11-25";
 export const END = "2026-12-25";
 
