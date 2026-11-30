@@ -29,9 +29,10 @@ test("US date and opening time follow New York daylight saving rather than Korea
 
 test("actual US calendar handles opening delay, hourly cadence, holidays and early close", () => {
   const slots = usSlots(calendar.today);
-  assert.equal(slots.length, 40);
+  assert.equal(slots.length, 79);
   assert.equal(slots[0].time, at("09:33"));
-  assert.equal(slots[1].time, at("09:40"));
+  assert.equal(slots[1].time, at("09:35"));
+  assert.equal(usSlotFor(calendar,at("09:35")).time,at("09:35"));
   assert.equal(slots.at(-1).time, at("16:00"));
   assert.equal(slots.at(-1).review, true);
   assert.equal(usSlotFor(calendar, at("09:32")), null);
@@ -41,7 +42,7 @@ test("actual US calendar handles opening delay, hourly cadence, holidays and ear
   assert.deepEqual(usSlots(holiday.today), []);
   assert.equal(nextUsSlot(holiday, usLocalTime("2026-11-26", "12:00")), usLocalTime("2026-11-27", "09:33"));
   const early = usSlots(day("2026-11-27", "13:00"));
-  assert.equal(early.length, 22);
+  assert.equal(early.length, 43);
   assert.equal(early.at(-1).time, usLocalTime("2026-11-27", "13:00"));
   assert.equal(early.at(-1).review, true);
   assert.deepEqual(usSlots(day("2026-12-25")), []);
@@ -210,7 +211,7 @@ test("US API persists a separate account, shares one token, and deduplicates man
   assert.equal(us.market, "US");
   assert.equal(us.connected, true);
   assert.equal(us.trades.length, 1);
-  assert.equal(us.next, at("10:40"));
+  assert.equal(us.next, at("10:35"));
   assert.equal(db.prepare("SELECT state FROM campaign WHERE id=1").get().state, domesticBefore);
   assert.equal(tokenRequests, 1);
   assert.equal(calendarRequests, 1);

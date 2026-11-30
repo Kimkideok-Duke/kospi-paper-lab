@@ -4,11 +4,12 @@ import { randomUUID } from "node:crypto";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 process.chdir(root);
-await Promise.all([mkdir("dist/server", { recursive: true }), mkdir("dist/.openai", { recursive: true })]);
+await Promise.all([mkdir("dist/server", { recursive: true }), mkdir("dist/web", { recursive: true }), mkdir("dist/.openai", { recursive: true })]);
 const resources = {
   "/": ["text/html; charset=utf-8", "index.html"],
   "/trade-groups.mjs": ["text/javascript; charset=utf-8", "trade-groups.mjs"],
   "/app.js": ["text/javascript; charset=utf-8", "app.js"],
+  "/trading-time.mjs": ["text/javascript; charset=utf-8", "trading-time.mjs"],
   "/patterns.js": ["text/javascript; charset=utf-8", "patterns.js"],
   "/vendor/lightweight-charts/lightweight-charts.mjs": ["text/javascript; charset=utf-8", "vendor/lightweight-charts/lightweight-charts.mjs"],
   "/trade-chart-data.mjs": ["text/javascript; charset=utf-8", "trade-chart-data.mjs"],
@@ -34,6 +35,9 @@ await Promise.all([
   emit("dist/server/assets.mjs", "export const assets = " + JSON.stringify(assets) + ";\n"),
   copy("server/main.mjs", "dist/server/index.js"),
   copy("server/engine.mjs", "dist/server/engine.mjs"),
+  copy("server/analysis-health.mjs", "dist/server/analysis-health.mjs"),
+  copy("server/trading-days.mjs", "dist/server/trading-days.mjs"),
+  copy("web/trading-time.mjs", "dist/web/trading-time.mjs"),
   copy("server/toss.mjs", "dist/server/toss.mjs"),
   copy("server/us-news.mjs", "dist/server/us-news.mjs"),
   copy("server/us-engine.mjs", "dist/server/us-engine.mjs"),

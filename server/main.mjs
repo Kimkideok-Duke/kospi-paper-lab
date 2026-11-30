@@ -1,3 +1,5 @@
+import {tradingDays} from './trading-days.mjs';
+import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
 import { INITIAL, LIMIT, START, END, account, initialState, kst, manualSlotFor, slotFor, slotTime, execute } from "./engine.mjs";
 import { issue, loadPrices, marketClient, scan, TossError } from "./toss.mjs";
 import { assets } from "./assets.mjs";
@@ -147,6 +149,7 @@ async function runMarketCheck(env, slot) {
       }
       return token.value;
     };
+    const measurement=beginAnalysis(state,marketTransport);
     try {
       let result;
       const draft = structuredClone(state);
@@ -165,6 +168,7 @@ async function runMarketCheck(env, slot) {
         message: result.message, tradeCount: result.trades?.length ?? 0,
         ...(slot.manual ? { source: slot.event ? "event" : "manual", tradeIds: result.trades?.map(trade => trade.id) ?? [] } : {}),
         ...(result.news ? { news: result.news } : {}) });
+      finishAnalysis(draft,measurement,marketTransport,slot,result.status);
       await write(draft, row.secrets, tokenPayload);
       return { ...result, trades: result.trades ?? [] };
     } catch (error) {
@@ -174,6 +178,7 @@ async function runMarketCheck(env, slot) {
       state.scans = state.scans.filter(item => item.id !== slot.id);
       state.scans.push({ id: slot.id, time: Date.now(), status: "error", message, tradeCount: 0,
         ...(slot.manual ? { source: slot.event ? "event" : "manual" } : {}) });
+      finishAnalysis(state,measurement,marketTransport,slot,"error");
       await write(state, row.secrets, tokenPayload);
       return { status: "error", message, trades: [] };
     }
@@ -182,11 +187,11 @@ async function runMarketCheck(env, slot) {
 
 function nextSlot(now) {
   const minimum = Date.parse(START + "T09:00:00+09:00");
-  let attempt = Math.max(Math.floor(now / 600_000) * 600_000, minimum);
+  let attempt = Math.max(Math.floor(now / ANALYSIS_INTERVAL_MS) * ANALYSIS_INTERVAL_MS, minimum);
   while (kst(attempt).slice(0, 10) < END) {
     const slot = slotFor(attempt);
     if (slot && slotTime(slot) > now) return slotTime(slot);
-    attempt += 600_000;
+    attempt += ANALYSIS_INTERVAL_MS;
   }
   return null;
 }
@@ -221,6 +226,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
       return token.value;
     };
     let slot;
+    const measurement=beginAnalysis(state,marketTransport);
     try {
       if (state.calendar?.date !== usDate(now)) {
         let calendar;
@@ -261,6 +267,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
       draft.scans.push({ id: slot.id, time: Date.now(), status: result.status, message: result.message,
         tradeCount: result.trades?.length ?? 0, ...(slot.manual ? { source: slot.event ? "event" : "manual", tradeIds: result.trades?.map(t => t.id) ?? [] } : {}),
         ...(result.news ? { news: result.news } : {}) });
+      finishAnalysis(draft,measurement,marketTransport,slot,result.status);
       await writeUs(draft);
       await writeCredentials(domestic, credentials.secrets, tokenPayload);
       return { ...result, trades: result.trades ?? [] };
@@ -271,6 +278,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
       state.lastError = { time: Date.now(), message, ...(error.group ? { group: error.group, endpoint: error.endpoint, retryAfter: error.retryAfter } : {}) };
       state.scans = state.scans.filter(log => log.id !== id);
       state.scans.push({ id, time: Date.now(), status: "error", message, tradeCount: 0 });
+      finishAnalysis(state,measurement,marketTransport,slot,"error");
       await writeUs(state);
       await writeCredentials(domestic, credentials.secrets, tokenPayload);
       return { status: "error", message, trades: [] };
@@ -287,7 +295,7 @@ function usView(row, credentials, env) {
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,
-    analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
+    tradingDays:tradingDays(state,"US"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
     fxMode: "거래 시점 매매기준율로 원화 정산", selection: "NASDAQ·NYSE·AMEX 거래대금 상위 100종목 중 주식·ETF" };
@@ -318,6 +326,7 @@ async function runMonitor(env, now = Date.now()) {
         const state = market === "US" ? usRow ? JSON.parse(usRow.state) : initialUsState() : JSON.parse(credentials.state);
         const monitorPolicyChanged = state.monitorPolicy?.intervalMs !== 5000;
         upgradePaper(state, market, now);
+        ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
         let tokenPayload = credentials.access_token;
         const persist = async value => {
@@ -378,17 +387,19 @@ async function runMonitor(env, now = Date.now()) {
           const open = now >= start && now < end;
           let expected = market === "US" ? usSlots(calendar.today) : [];
           if (market === "KR" && regular) {
-            for (let time = Math.floor(start / 600_000) * 600_000; time < Math.min(now + 1, end); time += 600_000) {
+            for (let time = Math.floor(start / ANALYSIS_INTERVAL_MS) * ANALYSIS_INTERVAL_MS; time < Math.min(now + 1, end); time += ANALYSIS_INTERVAL_MS) {
               const slot = slotFor(time);
               if (slot) expected.push({ ...slot, time: slotTime(slot) });
             }
             const closing = Date.parse(date + "T16:00:00+09:00");
             expected.push({ id: date + "T16:00", time: closing });
           }
-          for (const slot of expected.filter(s => s.time >= draft.paperModel.appliedAt && now >= s.time + 3 * 60_000)) {
+          for (const slot of expected.filter(s => s.time >= Math.max(draft.paperModel.appliedAt,draft.analysisHealth.appliedAt) && now >= s.time + 3 * 60_000)) {
             if (draft.scans.some(s => s.id === slot.id && s.status !== "error")) continue;
+            if(!(draft.analysisHealth.missed??=[]).includes(slot.time))draft.analysisHealth.missed.push(slot.time);
+            draft.analysisHealth.missed=draft.analysisHealth.missed.slice(-240);
             const key = "missed:" + slot.id;
-            if (!draft.alerts.some(a => a.key === key)) alertPaper(draft, key, "예정된 " + (market === "US" ? "미국장" : "국내장") + " 10분 분석이 완료되지 않았습니다.", now, "error");
+            if (!draft.alerts.some(a => a.key === key)) alertPaper(draft, key, "예정된 " + (market === "US" ? "미국장" : "국내장") + " 5분 분석이 완료되지 않았습니다.", now, "error");
           }
           if (!open) {
             const snapshot = await (env.collectEvents ?? ((m, options) => marketEvents.collect(m, options)))(market, { closed: true });
@@ -493,7 +504,7 @@ function view(row, env) {
     history: state.history, scans: state.scans.slice(-100),
     openingNews: state.scans.findLast(item => item.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError,
-    analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
+    tradingDays:tradingDays(state,"KR"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
     finished: date >= END,
   };
 }

@@ -17,7 +17,9 @@ test("campaign sessions use Korean time and only a short execution window", () =
   assert.equal(slotFor(at("08:59")), null);
   assert.equal(slotFor(at("09:00")).hour, 9);
   assert.equal(slotTime(slotFor(at("09:00"))), at("09:03"));
-  assert.equal(slotFor(at("10:15")), null);
+  assert.equal(slotFor(at("10:15")).minute, 15);
+  assert.equal(slotFor(at("10:18")), null);
+  assert.equal(slotTime(slotFor(at("09:05"))),at("09:05"));
   assert.equal(slotFor(at("16:00")).review, true);
   assert.equal(slotFor(at("09:00", "2026-11-28")), null);
   assert.equal(slotFor(at("09:00", "2026-12-25")), null);
@@ -124,7 +126,7 @@ test("opening news informs ETF entry without reducing allocation and an off-sche
   env.connectionIp = async () => "203.0.113.15";
   const selfHosted = await (await api("/api/state")).json();
   assert.equal(selfHosted.batchEnabled, true);
-  assert.equal(selfHosted.next, mondayAt("09:10"));
+  assert.equal(selfHosted.next, mondayAt("09:05"));
   assert.equal(selfHosted.canCheckIp, true);
   assert.equal((await api("/api/connection-ip", undefined, false)).status, 401);
   const ipResponse = await api("/api/connection-ip");
@@ -157,7 +159,7 @@ test("opening news informs ETF entry without reducing allocation and an off-sche
   assert.equal((await runSlot(env)).status, "duplicate");
   assert.ok(called.mock.callCount() > 10);
 
-  t.mock.timers.setTime(mondayAt("11:45"));
+  t.mock.timers.setTime(mondayAt("11:49"));
   outcome = 10600;
   assert.equal((await runSlot(env)).status, "outside");
   assert.equal((await api("/api/manual-run", {})).status, 400);

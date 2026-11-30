@@ -213,6 +213,7 @@ test("authenticated monitor protects KR and US holdings, shares tokens and rolls
   state.trades.push({ id: "1", time: now - 10000, side: "BUY", symbol: "005930", quantity: 15, price: 10000, amount: 150000, realized: 0, total: 10000000 });
   const originalTrade = structuredClone(state.trades[0]);
   upgradePaper(state, "KR", now - 3600000);
+  state.analysisHealth={intervalMs:300000,appliedAt:now-3600000,samples:[],missed:[]};
   db.prepare("UPDATE campaign SET state=? WHERE id=1").run(JSON.stringify(state));
   await runMonitor(env, Date.now());
   const saved = JSON.parse(db.prepare("SELECT state FROM campaign WHERE id=1").get().state);

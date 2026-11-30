@@ -1,3 +1,4 @@
+import {tradingTimeline} from './trading-time.mjs';
 'use strict';
 const $=s=>document.querySelector(s),n=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}),won=v=>v==null?'—':n.format(Math.round(v))+'원';
 let data=null,market='KR',timer=null,busy=false;
@@ -7,7 +8,7 @@ function cell(row,value,cls=''){const td=document.createElement('td');td.textCon
 function instrumentCell(row,p){const td=cell(row,p.name||p.symbol),small=document.createElement('small');small.textContent=p.symbol;td.append(small);}
 const percentage=v=>Number.isFinite(v)?(v>0?'+':'')+n.format(v)+'%':'—';
 function svgNode(svg,tag,attributes={},label){const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attributes))node.setAttribute(key,String(value));if(label!==undefined)node.textContent=label;svg.append(node);return node;}
-function bindEquityHover(svg,points,{width,left,right,top,bottom,from,until,X,Y}){
+function bindEquityHover(svg,points,{width,left,right,top,bottom,from,until,X,Y,encode=t=>t}){
   const rows=points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);
   svg.onpointermove=svg.onpointerdown=svg.onpointerleave=svg.onpointercancel=svg.onfocus=svg.onblur=svg.onkeydown=null;
   if(!rows.length){svg.equityHoverFraction=null;return;}
@@ -24,34 +25,35 @@ function bindEquityHover(svg,points,{width,left,right,top,bottom,from,until,X,Y}
   }
   function showFraction(fraction){
     svg.equityHoverFraction=Math.max(0,Math.min(1,fraction));const target=from+(until-from)*svg.equityHoverFraction;
-    let best=0;for(let i=1;i<rows.length;i++)if(Math.abs(rows[i].time-target)<Math.abs(rows[best].time-target))best=i;
+    let best=0;for(let i=1;i<rows.length;i++)if(Math.abs(encode(rows[i].time)-target)<Math.abs(encode(rows[best].time)-target))best=i;
     show(best);
   }
   const hide=()=>{cursor.setAttribute('visibility','hidden');svg.equityHoverFraction=null;svg.setAttribute('aria-label','평가자산 추이 · 마우스 또는 터치로 관측 시각과 평가금액 확인');};
   const pointer=event=>{const rect=svg.getBoundingClientRect();if(!(rect.width>0))return;const x=(event.clientX-rect.left)*width/rect.width;if(x<left||x>width-right){hide();return;}showFraction((x-left)/(width-left-right));};
   svg.onpointermove=svg.onpointerdown=pointer;svg.onpointerleave=event=>{if(event.pointerType!=='touch')hide();};svg.onpointercancel=hide;
   svg.setAttribute('tabindex','0');svg.onfocus=()=>showFraction(Number.isFinite(svg.equityHoverFraction)?svg.equityHoverFraction:1);svg.onblur=hide;
-  svg.onkeydown=event=>{if(event.key==='Escape'){hide();return;}if(!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();selected=Math.max(0,Math.min(rows.length-1,selected+(event.key==='ArrowRight'?1:-1)));svg.equityHoverFraction=(rows[selected].time-from)/(until-from);show(selected);};
+  svg.onkeydown=event=>{if(event.key==='Escape'){hide();return;}if(!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();selected=Math.max(0,Math.min(rows.length-1,selected+(event.key==='ArrowRight'?1:-1)));svg.equityHoverFraction=(encode(rows[selected].time)-from)/(until-from);show(selected);};
   if(Number.isFinite(svg.equityHoverFraction))showFraction(svg.equityHoverFraction);else hide();
 }
 function plot(svg,series,{percent=false}={}){
   svg.replaceChildren();const width=Math.max(340,svg.clientWidth||900),height=280,left=percent?66:100,right=20,top=30,bottom=height-65;
   svg.setAttribute('viewBox','0 0 '+width+' '+height);
-  const points=series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value));if(!points.length){if(!percent)bindEquityHover(svg,[],{});return false;}
-  const from=Math.min(...points.map(p=>p.time)),until=Math.max(from+60000,...points.map(p=>p.time));
+  const raw=series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value));
+  const timeline=tradingTimeline(raw.map(p=>p.time),data?.markets.find(p=>p.market===market)?.tradingDays,market),points=raw.filter(p=>timeline.accept(p.time));if(!points.length){if(!percent)bindEquityHover(svg,[],{});return false;}
+  const {from,until}=timeline;
   const values=points.map(p=>p.value),low=Math.min(...values,...(percent?[0]:[])),high=Math.max(...values,...(percent?[0]:[])),padding=Math.max((high-low)*.08,percent?.1:1);
-  const min=low-padding,max=high+padding,X=t=>left+(width-left-right)*(t-from)/(until-from),Y=v=>bottom-(bottom-top)*(v-min)/(max-min);
+  const min=low-padding,max=high+padding,X=t=>left+(width-left-right)*(timeline.encode(t)-from)/(until-from),Y=v=>bottom-(bottom-top)*(v-min)/(max-min);
   for(let i=0;i<=4;i++){const value=min+(max-min)*i/4,y=Y(value);svgNode(svg,'line',{x1:left,x2:width-right,y1:y,y2:y,stroke:'#e3eaf1'});svgNode(svg,'text',{x:left-10,y:y+4,'text-anchor':'end',class:'axis-label'},percent?n.format(value)+'%':n.format(Math.round(value)));}
   const ticks=width<600?2:4;
-  for(let i=0;i<=ticks;i++){const t=from+(until-from)*i/ticks,x=X(t);svgNode(svg,'line',{x1:x,x2:x,y1:bottom,y2:bottom+5,stroke:'#92a5b7'});
+  for(let i=0;i<=ticks;i++){const t=timeline.decode(from+(until-from)*i/ticks),x=left+(width-left-right)*i/ticks;svgNode(svg,'line',{x1:x,x2:x,y1:bottom,y2:bottom+5,stroke:'#92a5b7'});
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:market==='US'?'America/New_York':'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(p=>[p.type,p.value]));
     svgNode(svg,'text',{x,y:bottom+23,'text-anchor':'middle',class:'axis-label'},parts.month+'/'+parts.day);svgNode(svg,'text',{x,y:bottom+40,'text-anchor':'middle',class:'axis-label'},parts.hour+':'+parts.minute);
   }
   svgNode(svg,'line',{x1:left,x2:left,y1:top,y2:bottom,stroke:'#92a5b7'});svgNode(svg,'line',{x1:left,x2:width-right,y1:bottom,y2:bottom,stroke:'#92a5b7'});
   svgNode(svg,'text',{x:8,y:16,class:'axis-label'},percent?'수익률 (%)':'금액 (원)');svgNode(svg,'text',{x:width-right,y:height-3,'text-anchor':'end',class:'axis-label'},market==='US'?'시간 (미국 동부)':'시간 (한국)');
-  for(const s of series){const rows=s.points.filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);if(!rows.length)continue;
+  for(const s of series){const rows=s.points.filter(p=>timeline.accept(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);if(!rows.length)continue;
     svgNode(svg,'polyline',{points:rows.map(p=>X(p.time)+','+Y(p.value)).join(' '),fill:'none',stroke:s.color,'stroke-width':2.5});if(rows.length===1)svgNode(svg,'circle',{cx:X(rows[0].time),cy:Y(rows[0].value),r:3,fill:s.color});
-  }if(!percent)bindEquityHover(svg,series[0]?.points??[],{width,left,right,top,bottom,from,until,X,Y});return true;
+  }if(!percent)bindEquityHover(svg,(series[0]?.points??[]).filter(p=>timeline.accept(p.time)),{width,left,right,top,bottom,from,until,X,Y,encode:timeline.encode});return true;
 }
 function renderComparison(p){
   const benchmarks=p.benchmarks??[],body=$('#benchmark-rows'),legend=$('#benchmark-legend');body.replaceChildren();legend.replaceChildren();

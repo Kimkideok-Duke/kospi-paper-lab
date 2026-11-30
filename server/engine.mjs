@@ -1,4 +1,5 @@
 import { executePaper, STOP_LOSS_PCT } from "./paper-model.mjs";
+import { ANALYSIS_MINUTES } from './analysis-health.mjs';
 export const INITIAL = 10_000_000;
 export const LIMIT = 5;
 export const START = "2026-11-25";
@@ -12,7 +13,7 @@ function campaignSlot(now) {
   const local = kst(now);
   const date = local.slice(0, 10);
   const hour = Number(local.slice(11, 13));
-  const minute = Math.floor(Number(local.slice(14, 16)) / 10) * 10;
+  const minute = Math.floor(Number(local.slice(14, 16)) / ANALYSIS_MINUTES) * ANALYSIS_MINUTES;
   if (date < START || date >= END || hour < 9 || hour > 16) return null;
   if ([0, 6].includes(new Date(date).getUTCDay())) return null;
   if (hour === 16 && minute !== 0) return null;

@@ -1,5 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {tradingDays} from './trading-days.mjs';
+import {marketDateAt} from '../web/trading-time.mjs';
 
 export const WATCH_LIMIT=20, WATCH_TTL=90000, WATCH_CACHE=15000;
 const cookieName='marketlab_viewer';
@@ -9,12 +11,13 @@ const symbol=v=>typeof v==='string'&&/^[A-Z0-9.\-]{1,20}$/.test(v)?v:'—';
 // These instrument labels are the only public free text. No reasons, errors or profile fields.
 const instrument=v=>typeof v==='string'?v.replace(/[\x00-\x1f<>]/g,'').slice(0,80):'';
 export function publicPortfolio(state,market){
+  const days=tradingDays(state,market),allowed=new Set(days),open=t=>!allowed.size||Number.isFinite(t)&&allowed.has(marketDateAt(t,market));
   const positions=(state.positions??[]).slice(0,20).map(p=>({symbol:symbol(p.symbol),name:instrument(p.name),quantity:number(p.quantity),price:number(market==='US'?p.priceUsd:p.price),valueKrw:number(market==='US'?p.valueKrw:p.price*p.quantity)}));
   const value=positions.reduce((n,p)=>n+(p.valueKrw??0),0),cash=number(state.cash),total=cash==null?null:cash+value;
-  return {market,currency:market==='US'?'USD':'KRW',initial:10000000,cash,total,pnl:total==null?null:total-10000000,positions,
-    history:(state.history??[]).slice(-240).map(h=>({time:number(h.time),total:number(h.total)})),
+  return {market,currency:market==='US'?'USD':'KRW',initial:10000000,cash,total,pnl:total==null?null:total-10000000,positions,tradingDays:days,
+    history:(state.history??[]).filter(h=>open(h.time)).slice(-240).map(h=>({time:number(h.time),total:number(h.total)})),
     benchmarks:Object.values(state.benchmarks??{}).slice(0,4).map(b=>({symbol:symbol(b.symbol),name:instrument(b.name),since:number(b.since),time:number(b.time),strategyPct:number(b.strategyPct),returnPct:number(b.returnPct),
-      points:(b.points??[]).slice(-500).map(p=>({time:number(p.time),strategyPct:number(p.strategyPct),benchmarkPct:number(p.benchmarkPct)}))})),
+      points:(b.points??[]).filter(p=>open(p.time)).slice(-500).map(p=>({time:number(p.time),strategyPct:number(p.strategyPct),benchmarkPct:number(p.benchmarkPct)}))})),
     trades:(state.trades??[]).filter(t=>['BUY','SELL'].includes(t.side)).slice(-5).reverse().map(t=>({time:number(t.time),symbol:symbol(t.symbol),name:instrument(t.name),side:t.side,quantity:number(t.quantity),price:number(market==='US'?t.priceUsd:t.price),realized:t.side==='SELL'?number(t.realized):null}))};
 }
 
@@ -42,11 +45,11 @@ export function createPublicWatch({db,now=Date.now}){
     const at=now();bucket=Math.min(40,bucket+Math.max(0,at-last)*.02);last=at;
     if(bucket<1)return fail('요청이 많습니다. 잠시 후 다시 접속해 주세요.',429,5);bucket--;
     for(const [id,v] of viewers)if(v.expires<=at)viewers.delete(id);
-    if(['/watch','/watch/','/watch/watch.js','/watch/watch.css'].includes(path)){
+    if(['/watch','/watch/','/watch/watch.js','/watch/watch.css','/watch/trading-time.mjs'].includes(path)){
       if(request.method!=='GET')return fail('관람 전용 화면입니다.',405);
-      const name=path.endsWith('.js')?'watch.js':path.endsWith('.css')?'watch.css':'watch.html';
+      const name=path.endsWith('.mjs')?'trading-time.mjs':path.endsWith('.js')?'watch.js':path.endsWith('.css')?'watch.css':'watch.html';
       if(!files.has(name))files.set(name,readFileSync(new URL('../web/'+name,import.meta.url),'utf8'));
-      return new Response(files.get(name),{headers:{...security,'content-type':(name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8'}});
+      return new Response(files.get(name),{headers:{...security,'content-type':(/\.m?js$/.test(name)?'text/javascript':name.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8'}});
     }
     if(path==='/watch/join'){
       if(request.method!=='POST')return fail('허용되지 않은 요청입니다.',405);

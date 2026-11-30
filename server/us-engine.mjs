@@ -1,5 +1,6 @@
 import { INITIAL, LIMIT, START, END, fresh, sellReason } from "./engine.mjs";
 import { executePaper } from "./paper-model.mjs";
+import { ANALYSIS_INTERVAL_MS } from './analysis-health.mjs';
 
 export { INITIAL, LIMIT, START, END };
 const eastern = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -23,7 +24,7 @@ export function usSlots(day) {
   const end = Date.parse(day.regularMarket?.endTime);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || usDate(start) !== day.date || usDate(end - 1) !== day.date) return [];
   const times = [start + 3 * 60_000];
-  for (let time = start + 600_000; time < end; time += 600_000) times.push(time);
+  for (let time = start + ANALYSIS_INTERVAL_MS; time < end; time += ANALYSIS_INTERVAL_MS) times.push(time);
   return [...times.filter(time => time < end), end].map((time, index) => ({ market: "US", date: day.date,
     id: "us:" + new Date(time).toISOString(), time, regularStart: start, regularEnd: end,
     opening: index === 0, review: time === end, index }));
@@ -35,9 +36,9 @@ export function usSlotFor(calendar, now, requestId = null) {
     const first = slots[0];
     if (now < first.regularStart || now >= first.regularEnd) return null;
     return { ...first, id: "us:manual:" + requestId, time: now, manual: true, review: false,
-      opening: now < first.regularStart + 600_000, index: Math.floor((now - first.regularStart) / 600_000) };
+      opening: now < first.regularStart + ANALYSIS_INTERVAL_MS, index: Math.floor((now - first.regularStart) / ANALYSIS_INTERVAL_MS) };
   }
-  return slots.find(slot => now >= slot.time && now < Math.min(slot.time + 3 * 60_000, slot.review ? Infinity : slot.regularEnd)) ?? null;
+  return slots.find((slot,i) => now >= slot.time && now < Math.min(slot.time + 3 * 60_000, slots[i+1]?.time??Infinity, slot.review ? Infinity : slot.regularEnd)) ?? null;
 }
 export function nextUsSlot(calendar, now) {
   return [calendar?.today, calendar?.nextBusinessDay].flatMap(usSlots).find(slot => slot.time > now)?.time ?? null;

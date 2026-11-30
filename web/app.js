@@ -1,3 +1,4 @@
+import {tradingTimeline} from './trading-time.mjs';
 import { groupTradeFills } from '/trade-groups.mjs';
 import { initPatterns } from './patterns.js?v=20261126-patterns1';
 import { initTradeChart } from './trade-chart.js?v=20261126-tv3';
@@ -191,13 +192,13 @@ function render() {
   setText("#market-footer", us ? "토스증권 Open API · 미국 주식·ETF 모의투자 · 실주문 없음" : "토스증권 Open API · 코스피 · ETF · 모의투자");
   setText("#conditions-period", us ? "2026.11.25 — 2026.12.24 · 미국 현지 거래일" : "2026.11.25 — 2026.12.24 · 한국 시간");
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·ETF");
-  setText("#conditions-schedule", us ? "개장 +3분 첫 분석, 이후 개장 기준 10분 · 보유 감시 5초" : "09:03, 이후 10분 간격 · 보유 감시 5초");
+  setText("#conditions-schedule", us ? "개장 +3분 첫 분석, 이후 개장 기준 5분 · 보유 감시 5초" : "09:03, 이후 5분 간격 · 보유 감시 5초");
   $("#us-session").hidden = !us;
   if (us) {
     const regular = s.session?.regularMarket;
     const hours = regular ? "정규장 " + stamp(Date.parse(regular.startTime)) + "–" + stamp(Date.parse(regular.endTime)) + " (한국 시간)"
       : s.session ? "미국 현지 " + s.session.date + " 휴장" : "미국장 운영 일정 확인 중";
-    setText("#us-session", "독립 모의계좌 · " + hours + " · " + (s.fx ? "USD/KRW " + fixed.format(s.fx.rate) + "원 · " + stamp(s.fx.from) + " 기준" : "거래 시점 환율로 원화 정산") + " · 개장 +3분 / 이후 10분 간격");
+    setText("#us-session", "독립 모의계좌 · " + hours + " · " + (s.fx ? "USD/KRW " + fixed.format(s.fx.rate) + "원 · " + stamp(s.fx.from) + " 기준" : "거래 시점 환율로 원화 정산") + " · 개장 +3분 / 이후 5분 간격");
   }
   $(".nav a[data-icon='grid']").setAttribute("href", dashboardPath());
   $(".nav a[data-icon='list']").setAttribute("href", tradesPath());
@@ -363,38 +364,41 @@ function renderAnalytics(s) {
   const staleHeartbeat = health?.batchEnabled && health.lastMonitorTick && Date.now() - health.lastMonitorTick > 120000;
   setText("#server-health", failure ? "서버 연결 실패" : health ? staleHeartbeat ? "서버 감시 지연" : "서버 응답 정상 · " + stamp(health.now) : "서버 상태 확인 중");
   const ops = a.operations ?? {};
-  setText("#monitor-health", "분석 10분 · 보유 감시 5초 · " + ({ closed: "정규장 외 대기", monitoring: "감시 중", waiting: "API 연결 대기", error: "감시 오류", stale: "시세 지연", finished: "기간 종료" }[ops.status] ?? "초기화 대기") + (ops.lastMonitor ? " · " + stamp(ops.lastMonitor) : ""));
+  setText("#monitor-health", "분석 5분 · 보유 감시 5초 · " + ({ closed: "정규장 외 대기", monitoring: "감시 중", waiting: "API 연결 대기", error: "감시 오류", stale: "시세 지연", finished: "기간 종료" }[ops.status] ?? "초기화 대기") + (ops.lastMonitor ? " · " + stamp(ops.lastMonitor) : ""));
   $("#server-health").className = failure || staleHeartbeat ? "loss" : "";
+  const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");
   setText("#conditions-rules", (isUs() ? "미국 현지 정규장만 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장 연속매매 시간에 운영합니다. ")
-    + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 10분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 보유분은 +5% 목표가에 당일 매도 주문을 미리 두며 손절·악재·추세 약화 시 취소하고 보호 매도를 우선합니다. 최대 5종목·종목별 비중 상한 없이 가용 현금 내 주문, 주가 기준 −7% 손절·+5% 익절을 적용합니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
+    + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 보유분은 +5% 목표가에 당일 매도 주문을 미리 두며 손절·악재·추세 약화 시 취소하고 보호 매도를 우선합니다. 최대 5종목·종목별 비중 상한 없이 가용 현금 내 주문, 주가 기준 −7% 손절·+5% 익절을 적용합니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
   const version = selectedMarket + ":" + (model?.version ?? "default");
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;
   }
-  drawBenchmark(benchmarks);
+  drawBenchmark(benchmarks,s.tradingDays);
 }
 
-function drawBenchmark(benchmarks) {
+function drawBenchmark(benchmarks,days) {
   const canvas = $("#benchmark-chart"), width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height) return;
   const pixel = devicePixelRatio || 1; canvas.width = width * pixel; canvas.height = height * pixel;
   const ctx = canvas.getContext("2d"); ctx.scale(pixel, pixel); ctx.clearRect(0, 0, width, height);
-  const all = benchmarks.flatMap(b => b.points ?? []);
+  const raw = benchmarks.flatMap(b => b.points ?? []);
+  const timeline=tradingTimeline(raw.map(p=>p.time),days,isUs()?"US":"KR");
+  const all = raw.filter(p=>timeline.accept(p.time));
   if (!all.length) { ctx.fillStyle = "#62657b"; ctx.font = "14px system-ui"; ctx.fillText("정규장 시세 수집 후 비교 그래프를 표시합니다.", 12, 36); return; }
   const minTime = Math.min(...all.map(p => p.time)), maxTime = Math.max(minTime + 60000, ...all.map(p => p.time));
   const values = all.flatMap(p => [p.benchmarkPct, p.strategyPct]);
   const min = Math.min(-0.1, ...values), max = Math.max(0.1, ...values), pad = Math.max((max - min) * .2, .1);
-  const X = t => 52 + (width - 67) * (t - minTime) / (maxTime - minTime);
+  const X = t => 52 + (width - 67) * (timeline.encode(t)-timeline.from)/(timeline.until-timeline.from);
   const Y = p => 22 + (height - 50) * (max + pad - p) / (max - min + 2 * pad);
   ctx.font = "12px system-ui";
   for (const value of [min, 0, max]) { const y = Y(value); ctx.strokeStyle = "#e9e9f2"; ctx.beginPath(); ctx.moveTo(48, y); ctx.lineTo(width - 10, y); ctx.stroke(); ctx.fillStyle = "#62657b"; ctx.fillText(value.toFixed(1) + "%", 3, y + 4); }
   const lines = [{ name: "전략", points: benchmarks[0].points, key: "strategyPct", color: "#6545e2" }, ...benchmarks.map((b, i) => ({ name: b.name, points: b.points, key: "benchmarkPct", color: ["#168679", "#c68020"][i % 2] }))];
-  lines.forEach((line, i) => { ctx.strokeStyle = line.color; ctx.lineWidth = 2; ctx.beginPath(); line.points.forEach((p, j) => j ? ctx.lineTo(X(p.time), Y(p[line.key])) : ctx.moveTo(X(p.time), Y(p[line.key]))); ctx.stroke(); ctx.fillStyle = line.color; ctx.fillText(line.name, 55 + i * 140, height - 5); });
+  lines.forEach((line, i) => { ctx.strokeStyle = line.color; ctx.lineWidth = 2; ctx.beginPath(); line.points.filter(p=>timeline.accept(p.time)).forEach((p, j) => j ? ctx.lineTo(X(p.time), Y(p[line.key])) : ctx.moveTo(X(p.time), Y(p[line.key]))); ctx.stroke(); ctx.fillStyle = line.color; ctx.fillText(line.name, 55 + i * 140, height - 5); });
   canvas.setAttribute("aria-label", lines.map(line => line.name + " " + pct(line.points.at(-1)?.[line.key] ?? 0)).join(", "));
 }
 
@@ -415,8 +419,10 @@ function draw() {
   const end = last?.time ?? Date.parse(data.end + "T00:00:00+09:00") - 1;
   const from = range === "7" ? Math.max(start, end - 6 * 86400000) : start;
   const before = data.history.filter(item => item.time < from).at(-1);
-  const points = [{ time: from, total: before?.total ?? data.initial }, ...data.history.filter(item => item.time >= from)];
+  let points = [{ time: from, total: before?.total ?? data.initial }, ...data.history.filter(item => item.time >= from)];
   if (!last) points.push({ time: end, total: data.initial });
+  const timeline=tradingTimeline(points.map(p=>p.time),data.tradingDays,isUs()?"US":"KR");
+  points=points.filter(p=>timeline.accept(p.time));if(!points.length)return;
   const min = Math.min(data.initial, ...points.map(p => p.total));
   const max = Math.max(data.initial, ...points.map(p => p.total));
   const pad = Math.max((max - min) * 0.25, 100000);
@@ -426,7 +432,7 @@ function draw() {
   const right = width - 11;
   const top = 13;
   const bottom = height - 25;
-  const X = time => left + (right - left) * (time - from) / Math.max(end - from, 1);
+  const X = time => left + (right - left) * (timeline.encode(time)-timeline.from)/(timeline.until-timeline.from);
   const Y = amount => bottom - (bottom - top) * (amount - low) / (high - low);
   ctx.font = '12px system-ui, sans-serif';
   ctx.fillStyle = "#69657e";
@@ -441,7 +447,7 @@ function draw() {
   const ticks = width < 390 ? 3 : 5;
   for (let step = 0; step < ticks; step++) {
     const fraction = step / (ticks - 1);
-    ctx.fillText(axisFmt.format(from + fraction * (end - from)), left + fraction * (right - left - 7), height - 5);
+    ctx.fillText(axisFmt.format(timeline.decode(timeline.from+fraction*(timeline.until-timeline.from))), left + fraction * (right - left - 7), height - 5);
   }
   const baseline = Y(data.initial);
   ctx.strokeStyle = "#b5a9d2";
