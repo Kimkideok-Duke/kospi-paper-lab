@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#101b31"/>
+  <rect x="64" y="62" width="306" height="42" rx="12" fill="#243650"/>
+  <text x="86" y="91" font-size="21" font-weight="700" fill="#8fe5d0">MARKETLAB · DEVLOG 06</text>
+  <text x="64" y="218" font-size="58" font-weight="700" fill="#ffffff">5분 분석과 정규장 차트</text>
+  <text x="64" y="294" font-size="44" font-weight="700" fill="#e4ecf8">운영 조건을 다시 맞춘 날</text>
+  <text x="67" y="355" font-size="24" fill="#aebdd3">분석 주기 · 운영 관측 · 실제 거래 시간축</text>
+  <rect x="64" y="418" width="360" height="164" rx="20" fill="#1e3049"/>
+  <text x="89" y="470" font-size="30" font-weight="700" fill="#8fe5d0">5분 정규 분석</text>
+  <text x="89" y="519" font-size="22" fill="#e4ecf8">첫 개장 +3분은 유지</text>
+  <text x="89" y="552" font-size="22" fill="#aebdd3">회차와 누락 기준을 함께 변경</text>
+  <rect x="460" y="418" width="360" height="164" rx="20" fill="#1e3049"/>
+  <text x="485" y="470" font-size="30" font-weight="700" fill="#8fe5d0">12회 · 55분 관측</text>
+  <text x="485" y="519" font-size="22" fill="#e4ecf8">처리 시간과 호출 제한 확인</text>
+  <text x="485" y="552" font-size="22" fill="#aebdd3">3분 전환은 별도 판단</text>
+  <rect x="856" y="418" width="360" height="164" rx="20" fill="#1e3049"/>
+  <text x="881" y="470" font-size="30" font-weight="700" fill="#8fe5d0">정규장 시간축</text>
+  <text x="881" y="519" font-size="22" fill="#e4ecf8">장외·휴장 구간을 압축</text>
+  <text x="881" y="552" font-size="22" fill="#aebdd3">눈금과 선택 좌표도 같은 기준</text>
+  <text x="66" y="660" font-size="21" fill="#aebdd3">2026.11.30 개발 기록 · 구현 설명용 표지 · 실제 계좌·시세 자료 없음</text>
+</svg>
