@@ -89,6 +89,7 @@ export async function collectClosingAudits(state,market,client,now,{budget=8}={}
       const hasHoldings=audit.targets.some(t=>t.quantity>0);
       audit.fx=fx;
       audit.valuationStatus=!audit.ledgerComplete?'missing-ledger':!fx&&hasHoldings?'missing-fx':'complete';
+      if(market==='US'&&session.usAfterEnabled&&state.trades.some(t=>marketDate(t.time,market)===date&&t.time>=session.end&&t.time<=(session.tradingEnd??session.end)))audit.valuationStatus='after-hours-reference';
       if (audit.valuationStatus==='complete') audit.equity=audit.cash+audit.targets.reduce((sum,t)=>sum+Math.floor(t.quantity*audit.records[t.symbol].price*(fx?.rate??1)+1e-7),0);
     }
   }
@@ -103,6 +104,7 @@ export function closingReview(state,report) {
   const result={...report,summary:{...report.summary},quality:report.quality.filter(v=>v!==oldCloseNote),closingAudit:audit};
   const count=audit.targets?.length??0,confirmed=audit.targets?.filter(t=>audit.records[t.symbol]?.status==='confirmed').length??0;
   if (audit.status!=='complete') result.quality.push(audit.status==='waiting'?'통합 시간외장 종료 후 종가 확정을 기다리고 있습니다.':'종가 별도 확인 '+confirmed+'/'+count+'종목 · 미확인 종목은 재조회합니다.');
+  else if (audit.valuationStatus==='after-hours-reference') result.quality.push('미국 애프터 체결이 포함되어 정규장 일봉 종가로 최종 평가금액을 덮어쓰지 않습니다. 저장된 애프터 평가금액을 사용하며 일봉 종가는 참고 자료입니다.');
   else if (audit.valuationStatus!=='complete') result.quality.push('전 종목 종가는 확인했지만 '+(audit.valuationStatus==='missing-fx'?'마감 이전 저장 환율':'과거 원장 정보')+'이 부족해 기존 평가금액을 표시합니다.');
   else {
     const prior=[...new Set([...Object.keys(state.reviews??{}),...(state.daily??[]).map(d=>d.date)])].filter(d=>d<report.date).sort().at(-1);

@@ -1,6 +1,7 @@
 import { INITIAL, LIMIT, START, END, fresh, sellReason } from "./engine.mjs";
 import { executePaper } from "./paper-model.mjs";
 import { ANALYSIS_INTERVAL_MS } from './analysis-health.mjs';
+import {usTradeSessions,usTradeWindow} from './us-sessions.mjs';
 
 export { INITIAL, LIMIT, START, END };
 const eastern = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -23,20 +24,22 @@ export function usSlots(day) {
   const start = Date.parse(day.regularMarket?.startTime);
   const end = Date.parse(day.regularMarket?.endTime);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || usDate(start) !== day.date || usDate(end - 1) !== day.date) return [];
-  const times = [start + 3 * 60_000];
-  for (let time = start + ANALYSIS_INTERVAL_MS; time < end; time += ANALYSIS_INTERVAL_MS) times.push(time);
-  return [...times.filter(time => time < end), end].map((time, index) => ({ market: "US", date: day.date,
-    id: "us:" + new Date(time).toISOString(), time, regularStart: start, regularEnd: end,
-    opening: index === 0, review: time === end, index }));
+  const windows=usTradeSessions(day),slots=[];
+  for(const w of windows){const times=w.kind==='REGULAR'?[w.start+3*60000]:[w.start];
+    for(let t=w.start+ANALYSIS_INTERVAL_MS;t<w.end;t+=ANALYSIS_INTERVAL_MS)times.push(t);
+    for(const time of times.filter(t=>t<w.end))slots.push({market:'US',date:day.date,id:(w.kind==='US_AFTER'?'us:after:':'us:')+new Date(time).toISOString(),time,
+      regularStart:w.start,regularEnd:w.end,riskSessionStart:start,sessionKind:w.kind,opening:w.kind==='REGULAR'&&time===start+3*60000,review:false});}
+  const last=windows.at(-1);slots.push({market:'US',date:day.date,id:'us:'+new Date(last.end).toISOString(),time:last.end,regularStart:last.start,regularEnd:last.end,riskSessionStart:start,sessionKind:last.kind,opening:false,review:true});
+  return slots.map((slot,index)=>({...slot,index}));
 }
 export function usSlotFor(calendar, now, requestId = null) {
   const slots = usSlots(calendar?.today);
   if (!slots.length || usDate(now) !== calendar.today.date) return null;
   if (requestId) {
-    const first = slots[0];
-    if (now < first.regularStart || now >= first.regularEnd) return null;
-    return { ...first, id: "us:manual:" + requestId, time: now, manual: true, review: false,
-      opening: now < first.regularStart + ANALYSIS_INTERVAL_MS, index: Math.floor((now - first.regularStart) / ANALYSIS_INTERVAL_MS) };
+    const window=usTradeWindow(calendar.today,now);if(!window)return null;
+    const previous=slots.findLast(s=>s.time<=now&&!s.review)??slots[0];
+    return {...previous,id:'us:manual:'+requestId,time:now,manual:true,review:false,regularStart:window.start,regularEnd:window.end,
+      riskSessionStart:window.riskStart,sessionKind:window.kind,opening:window.kind==='REGULAR'&&now<window.start+ANALYSIS_INTERVAL_MS};
   }
   return slots.find((slot,i) => now >= slot.time && now < Math.min(slot.time + 3 * 60_000, slots[i+1]?.time??Infinity, slot.review ? Infinity : slot.regularEnd)) ?? null;
 }
@@ -78,8 +81,10 @@ export function validFx(row, now) {
   }
   return { rate, from, until };
 }
-export function executeUs(state, { now, slot, quotes, fx, candidates = [], previous, openingExit, books, monitor, event }) {
+export function executeUs(state, { now, slot, quotes, fx, candidates = [], previous, openingExit, books, monitor, event, allowedSymbols }) {
+  if(slot.sessionKind==='US_AFTER'&&!slot.review&&(!(allowedSymbols instanceof Set)||!state.paperModel?.enabled))return [];
   if (state.paperModel?.enabled) return executePaper(state, { market: "US", now, regularStart: slot.regularStart, regularEnd: slot.regularEnd,
+    riskSessionStart:slot.riskSessionStart??slot.regularStart,sessionKind:slot.sessionKind==='US_AFTER'?'US_AFTER':null,allowedSymbols,
     quotes, fx, candidates, previous, openingExit, books, review: slot.review, manual: slot.manual, monitor, event, reasonFor: sellReason });
   if (!fx || !Number.isFinite(fx.rate) || !(fx.rate > 0) || !Number.isFinite(fx.from) || !Number.isFinite(fx.until)
     || fx.from > now + 3000 || fx.until <= now || fx.until <= fx.from) throw new Error("미국장 모의 거래에 유효한 환율이 필요합니다.");

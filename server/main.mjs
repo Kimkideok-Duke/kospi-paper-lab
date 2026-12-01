@@ -1,3 +1,4 @@
+import {usTradeWindow,usAfterEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
 import { INITIAL, LIMIT, START, END, account, initialState, kst, manualSlotFor, slotFor, slotTime, execute } from "./engine.mjs";
@@ -249,7 +250,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
       const calendar = state.calendar.result;
       slot = usSlotFor(calendar, now, requestId);
       if (slot && eventId) slot = { ...slot, id: "us:event:" + eventId, event: true };
-      if (!slot) return { status: "outside", message: "미국 정규장 분석 구간이 아닙니다.", trades: [] };
+      if (!slot) return { status: "outside", message: "미국 정규장·애프터 분석 구간이 아닙니다.", trades: [] };
       const previous = state.scans.find(log => log.id === slot.id && log.status !== "error");
       if (previous) {
         const ids = new Set(previous.tradeIds ?? []);
@@ -297,7 +298,7 @@ function usView(row, credentials, env) {
   const now = Date.now(), batchEnabled = env.MARKETLAB_BATCH === true;
   return { market: "US", currency: "USD", timezone: "America/New_York", start: START, end: END,
     now, next: batchEnabled ? nextUsSlot(state.calendar?.result, now) : null,
-    session: state.calendar?.result?.today ?? null, nextSession: state.calendar?.result?.nextBusinessDay ?? null,
+    usSession:{kind:usTradeWindow(state.calendar?.result?.today,now)?.kind??"CLOSED",enabled:!!state.usAfterPolicy?.enabled}, session: state.calendar?.result?.today ?? null, nextSession: state.calendar?.result?.nextBusinessDay ?? null,
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,
@@ -352,8 +353,7 @@ async function runMonitor(env, now = Date.now()) {
           // trading date or a verified session opening is never skipped.
           const knownDay = draft.calendar?.result?.today;
           const knownRegular = market === "US" ? knownDay?.regularMarket : knownDay?.integrated?.regularMarket;
-          const knownOpen = knownDay?.date === date && (market==='KR'?Boolean(krTradeWindow(knownDay,now)):now >= Date.parse(knownRegular?.startTime)
-            && now < Date.parse(knownRegular?.endTime));
+          const knownOpen = knownDay?.date === date && Boolean(market==='KR'?krTradeWindow(knownDay,now):usTradeWindow(knownDay,now));
           if (!monitorPolicyChanged && previousMonitor && now >= previousMonitor && now - previousMonitor < 60000 && draft.calendar?.date === date
             && !knownOpen && ["closed", "waiting", "finished"].includes(draft.operations.status)) return { status: "outside" };
           draft.operations.lastMonitor = now;
@@ -391,8 +391,8 @@ async function runMonitor(env, now = Date.now()) {
           rememberSession(draft, market);
           activateDailyPolicy(draft, market, now);
           const calendar = draft.calendar.result, regular = market === "US" ? calendar.today.regularMarket : calendar.today.integrated?.regularMarket;
-          const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):null;
-          const afterMarket=activeWindow?.kind==='NXT_AFTER';
+          const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):usTradeWindow(calendar.today,now);
+          const afterMarket=activeWindow?.kind==='NXT_AFTER',usAfter=activeWindow?.kind==='US_AFTER';
           const start = activeWindow?.start??Date.parse(regular?.startTime), end = activeWindow?.end??Date.parse(market === "US" ? regular?.endTime : regular?.singlePriceAuctionStartTime ?? regular?.endTime);
           const open = now >= start && now < end;
           let expected = market === "US" ? usSlots(calendar.today) : [];
@@ -406,7 +406,7 @@ async function runMonitor(env, now = Date.now()) {
             const closing = Date.parse(date + "T16:00:00+09:00");
             expected.push({ id: date + "T16:00", time: closing });
           }
-          for (const slot of expected.filter(s => s.time >= Math.max(draft.paperModel.appliedAt,draft.analysisHealth.appliedAt) && now >= s.time + 3 * 60_000)) {
+          for (const slot of expected.filter(s => s.time >= Math.max(draft.paperModel.appliedAt,draft.analysisHealth.appliedAt,s.sessionKind==='US_AFTER'?(draft.usAfterPolicy?.appliedAt??0):0) && now >= s.time + 3 * 60_000)) {
             if (draft.scans.some(s => s.id === slot.id && s.status !== "error")) continue;
             if(!(draft.analysisHealth.missed??=[]).includes(slot.time))draft.analysisHealth.missed.push(slot.time);
             draft.analysisHealth.missed=draft.analysisHealth.missed.slice(-240);
@@ -416,7 +416,7 @@ async function runMonitor(env, now = Date.now()) {
           if (!open) {
             const snapshot = await (env.collectEvents ?? ((m, options) => marketEvents.collect(m, options)))(market, { closed: true });
             ingestEvents(draft, snapshot, market, Date.now());
-            for (const order of draft.paperOrders.filter(activeOrder)) { order.status = "EXPIRED"; order.note = "정규장 종료"; }
+            for (const order of draft.paperOrders.filter(activeOrder)) { order.status = "EXPIRED"; order.note = "거래 세션 종료"; }
             await collectClosingAudits(draft,market,reads,Date.now());
             await collectDayCharts(draft,market,reads,env.DB,Date.now());
             draft.operations.status = "closed"; recordAnalytics(draft, market, now); syncDailyReviews(draft,market,Date.now()); await persist(draft); return { status: "outside" };
@@ -436,7 +436,7 @@ async function runMonitor(env, now = Date.now()) {
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
           const books = new Map();
           let tradingSymbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol)])];
-          const allowedSymbols=afterMarket?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
+          const allowedSymbols=afterMarket?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usAfter?new Set(await usAfterEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
           if(allowedSymbols)tradingSymbols=tradingSymbols.filter(symbol=>allowedSymbols.has(symbol));
           for (const symbol of tradingSymbols) {
             books.set(symbol, await reads.get("orderbook", { symbol }));
@@ -449,7 +449,7 @@ async function runMonitor(env, now = Date.now()) {
           const baselineEquity = market === "US" ? usAccount(draft).total : account(draft).total;
           const previous = draft.previous?.date === date ? (draft.previous.prices ?? draft.previous) : null;
           const openingExit = (position, price) => eventExitReason(draft, position, price, previous?.[position.symbol], finish, market);
-          const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end }, quotes, fx, books, monitor: true, openingExit })
+          const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,sessionKind:usAfter?"US_AFTER":"REGULAR" }, quotes, fx, books, monitor: true, openingExit,allowedSymbols })
             : execute(draft, { now: finish, regularStart: start, regularEnd: end, riskSessionStart:activeWindow?.riskStart,
               allowedSymbols,sessionKind:afterMarket?'NXT_AFTER':null,quotes, books, candidates: [], monitor: true, openingExit });
           if (market === "US") draft.fx = fx;
@@ -578,7 +578,7 @@ async function handler(request, env) {
       const savedDay=date?chartState.reviewDayCharts?.[date]?.records?.[result.symbol]:null;
       if(savedDay?.status==='confirmed'){
         result.candles=savedDay.candles;result.candleStatus='complete';result.candleCheckedAt=savedDay.checkedAt;
-        result.note='마감 후 별도 저장한 해당 거래일 정규장 1분봉 OHLCV · 수정주가 미적용 · 봉 종료 시각. 회색 공백은 관측되지 않은 구간이며 당시 판단과 사후 가격을 구분해야 합니다.';
+        result.note='마감 후 별도 저장한 해당 거래일 매매 시간 1분봉 OHLCV · 수정주가 미적용 · 봉 종료 시각. 회색 공백은 관측되지 않은 구간이며 당시 판단과 사후 가격을 구분해야 합니다.';
         return json(result);
       }
       try {

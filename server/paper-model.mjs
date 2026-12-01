@@ -25,6 +25,7 @@ export function upgradePaper(state, market, now) {
   }
   activateDailyPolicy(state, market, now);
   if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
+  if(market==='US')state.usAfterPolicy??={enabled:true,appliedAt:now,eligibilityTtlMs:60000,calendarSource:'TOSS_US_AFTER'};
   if (state.monitorPolicy?.intervalMs !== 5000) {
     state.monitorPolicy = { intervalMs: 5000, appliedAt: now };
     if (hadModel) state.versions.push({ id: 'monitor-5s:' + (state.versions.length + 1), time: now, baseline: paperTotal(state, market),
@@ -327,7 +328,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         strategyVersion: order.strategyVersion, source: order.source === "event" ? "event" : source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
-        ...(sessionKind?{sessionKind,priceSource:sessionKind==='NXT_AFTER'?'KRX_NXT_CONSOLIDATED':undefined}:{}),
+        ...(sessionKind?{sessionKind,priceSource:sessionKind==='NXT_AFTER'?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
         reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };

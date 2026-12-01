@@ -7,6 +7,7 @@ import { recordReviewEvidence } from "./daily-review.mjs";
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { markPaper } from "./paper-model.mjs";
+import {usTradeWindow,usAfterEligibleSymbols} from './us-sessions.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
 export async function loadUsPrices(client, symbols) {
@@ -45,6 +46,8 @@ async function assess(client, stock, slot, context) {
     validPrice: price => Math.abs(rate(price, stock.q.price)) <= 0.8 };
 }
 export async function scanUs(state, slot, client, calendar) {
+  const after=slot.sessionKind==='US_AFTER';
+  if(after&&!slot.review&&usTradeWindow(calendar?.today,Date.now())?.kind!=='US_AFTER')return {status:'outside',message:'확인된 미국 애프터마켓 시간이 아닙니다.',trades:[]};
   if (Date.now() < slot.regularStart || (!slot.review && Date.now() >= slot.regularEnd)) {
     return { status: "outside", message: "미국 정규장 연속매매 시간이 아닙니다.", trades: [] };
   }
@@ -69,10 +72,11 @@ export async function scanUs(state, slot, client, calendar) {
   const [quotes, currency, news] = await Promise.all([
     loadUsPrices(client, symbols),
     client.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }),
-    slot.opening && !slot.review ? state.scans.findLast(log => log.news?.until === slot.regularStart)?.news
+    slot.opening && !slot.review && !after ? state.scans.findLast(log => log.news?.until === slot.regularStart)?.news
       ?? collectOpeningNews(calendar, slot, { until: slot.regularStart, previousClose: Date.parse(calendar.previousBusinessDay?.regularMarket?.endTime) }) : null,
   ]);
   const fx = validFx(currency, Date.now());
+  const allowedSymbols=after&&!slot.review?new Set(await usAfterEligibleSymbols(state,client,symbols,Date.now())):null;
   const spy = quotes.get("SPY"), spyBase = Number(ranked.get("SPY")?.price?.basePrice);
   const indexChange = fresh(spy, Date.now(), slot.regularStart) && spyBase > 0 ? rate(spy.price, spyBase) : null;
   const previous = state.previous?.date === slot.date && (state.previous.index === slot.index - 1 || (slot.manual && state.previous.index === slot.index)) ? state.previous.prices : null;
@@ -81,6 +85,7 @@ export async function scanUs(state, slot, client, calendar) {
   const candidates = [];
   const budget = state.cash;
   const shortlisted = liquid.flatMap(stock => {
+    if(allowedSymbols&&!allowedSymbols.has(stock.symbol))return [];
     const q = quotes.get(stock.symbol);
     if (state.positions.some(p => p.symbol === stock.symbol) || !fresh(q, Date.now(), slot.regularStart)
       || q.price * fx.rate > budget || q.price * fx.rate < 1000) return [];
@@ -109,12 +114,12 @@ export async function scanUs(state, slot, client, calendar) {
     for (const symbol of interested) quotes.delete(symbol);
     for (const [symbol, q] of latestQuotes) quotes.set(symbol, q);
     fillFx = validFx(latestFx, Date.now());
-    if (state.paperModel?.enabled && !slot.review) for (const symbol of interested) books.set(symbol, await client.get("orderbook", { symbol }));
+    if (state.paperModel?.enabled && !slot.review) for (const symbol of interested) if(!allowedSymbols||allowedSymbols.has(symbol))books.set(symbol, await client.get("orderbook", { symbol }));
   }
   const finish = Date.now();
   if (state.paperModel?.enabled) markPaper(state, "US", quotes, fillFx, finish);
   const baselineEquity = usAccount(state).total;
-  const trades = executeUs(state, { now: finish, slot, quotes, fx: fillFx, candidates, previous, books, event: slot.event,
+  const trades = executeUs(state, { now: finish, slot, quotes, fx: fillFx, candidates, previous, books, event: slot.event,allowedSymbols,
     openingExit: (position, price) => eventExitReason(state, position, price, previous?.[position.symbol], finish, "US") ?? (news ? openingExitReason(news, position, price, Number(ranked.get(position.symbol)?.price?.basePrice)) : null) });
   if (!slot.manual && !slot.review && finish < slot.regularEnd) state.previous = { date: slot.date, index: slot.index,
     prices: Object.fromEntries([...quotes].filter(([, q]) => fresh(q, finish, slot.regularStart)).map(([symbol, q]) => [symbol, q.price])) };
@@ -123,7 +128,7 @@ export async function scanUs(state, slot, client, calendar) {
   state.latest = { at: finish, observed: liquid.filter(stock => quotes.has(stock.symbol)).length, universe: universe.length,
     etfs: universe.filter(stock => stock.type === "ETF").length, fresh: [...quotes.values()].filter(q => fresh(q, finish, slot.regularStart)).length,
     candidates: candidates.length, index: spy?.price ?? null, indexChange, currency: fillFx.rate, currencyAt: fillFx.from, missing: [...client.missing],
-    selection: "NASDAQ·NYSE·AMEX의 거래대금 상위 100종목 중 주식·ETF" };
+    selection: "NASDAQ·NYSE·AMEX의 거래대금 상위 100종목 중 주식·ETF",sessionKind:slot.sessionKind??'REGULAR' };
   if (state.paperModel?.enabled) recordAnalytics(state, "US", finish, ["SPY", "QQQ"].flatMap(symbol => quotes.has(symbol)
     ? [{ symbol, name: symbol === "SPY" ? "SPY · S&P 500" : "QQQ · NASDAQ 100", price: quotes.get(symbol).price, time: quotes.get(symbol).time, fx: fillFx.rate }] : []), baselineEquity);
   recordReviewEvidence(state, "US", quotes, fillFx, finish, candidates);

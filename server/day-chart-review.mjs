@@ -81,7 +81,7 @@ export function dayChartAnalysis(rows,record,market,rawTrades=[]){
     }
     return result;
   });
-  return {status:record?.status??'waiting',checkedAt:record?.checkedAt??null,source:'토스 정규장 1분봉 · 수정주가 미적용 · 종료 시각',coverage:coverage({...record,candles}),analyses,
+  return {status:record?.status??'waiting',checkedAt:record?.checkedAt??null,source:'토스 저장된 매매 시간 1분봉 · 수정주가 미적용 · 종료 시각',coverage:coverage({...record,candles}),analyses,
     note:'마감 후 조회한 사후 자료입니다. 고가·저가는 봉 내부 시점과 순서가 불명확한 가격 상한 참고치이며 실현 가능한 최적 매매가 아닙니다. 비교액은 체결 수량·당시 환율을 고정한 가격차로 추가 비용·호가·재진입을 재현하지 않으며 합산 수익으로 해석하지 않습니다. 마지막 분봉은 공식 종가와 다를 수 있습니다.'};
 }
 export function dayChartSummary(audit){return audit?{status:audit.status,revision:audit.revision??0,confirmed:audit.confirmed??0,total:audit.targets?.length??0,checkedAt:audit.checkedAt??null,session:audit.session,reason:audit.reason}:null;}

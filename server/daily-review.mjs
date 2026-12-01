@@ -2,15 +2,18 @@ import {marketDate,strategyPolicy} from './strategy-policy.mjs';
 import { archivePatternEvidence } from './chart-patterns.mjs';
 import { recordTradeCharts } from './trade-chart.mjs';
 import { closingSession, closingReview } from './closing-audit.mjs';
+import {usTradeSessions} from './us-sessions.mjs';
 const sum=(rows,fn)=>rows.reduce((n,r)=>n+(Number(fn(r))||0),0);
 const finite=value=>Number.isFinite(value)?value:null;
 export function rememberSession(state,market){
   const day=state.calendar?.result?.today,regular=market==='US'?day?.regularMarket:day?.integrated?.regularMarket;
   const start=Date.parse(regular?.startTime),end=Date.parse(regular?.endTime);
   if(!day?.date||!Number.isFinite(start)||!Number.isFinite(end))return;
-  const afterEnd=Date.parse(day.integrated?.afterMarket?.endTime);
-  const tradingEnd=market==='KR'&&state.nxtPolicy?.enabled&&Number.isFinite(afterEnd)?Math.max(end,afterEnd):end;
-  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,tradingEnd,nextDate:state.calendar.result.nextBusinessDay?.date??null};
+  const afterEnd=market==='US'?usTradeSessions(day).find(w=>w.kind==='US_AFTER')?.end:Date.parse(day.integrated?.afterMarket?.endTime);
+  const enabled=market==='KR'?state.nxtPolicy?.enabled:state.usAfterPolicy?.enabled;
+  const tradingEnd=enabled&&Number.isFinite(afterEnd)?Math.max(end,afterEnd):end;
+  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,tradingEnd,
+    ...(market==='US'&&tradingEnd>end?{closingEnd:tradingEnd,usAfterEnabled:true}:{}),nextDate:state.calendar.result.nextBusinessDay?.date??null};
 }
 export function reviewSymbols(state,market,now){const date=marketDate(now,market);return [...new Set([...state.positions.map(p=>p.symbol),...state.trades.filter(t=>marketDate(t.time,market)===date).map(t=>t.symbol)])].slice(0,30);}
 export function recordReviewEvidence(state,market,quotes,fx,now,candidates=null){
@@ -74,7 +77,7 @@ function buildReport(state,market,date,now){
   const adaptive=adaptation(state,market,date,trades);
   const alternatives=decisions.filter(d=>d.alternative),favorable=alternatives.filter(d=>d.alternative.grossDifferenceKrw>0).length;
   const findings=[...(alternatives.length?[`5분 대안 비교가 가능한 ${alternatives.length}건 중 ${favorable}건은 대기 후 관측가가 가격상 유리했습니다. 실제 대안 체결 수익을 입증하지는 않습니다.`]:[]),...Object.entries(reasons).map(([reason,r])=>`${reason} 매도 ${r.count}회 체결의 순실현손익은 ${Math.round(r.realized).toLocaleString('ko-KR')}원입니다.`)];
-  return {date,market,createdAt:now,status:'final',sessionEnd:session?.end??null,summary:{equityPnl,realized,explicitCosts:costs,fillCount:trades.length,buyCount:trades.filter(t=>t.side==='BUY').length,sellCount:sells.length,winningSells:sells.filter(t=>t.realized>0).length,endingEquity:daily?.close??null},
+  return {date,market,createdAt:now,status:'final',sessionEnd:session?.tradingEnd??session?.end??null,summary:{equityPnl,realized,explicitCosts:costs,fillCount:trades.length,buyCount:trades.filter(t=>t.side==='BUY').length,sellCount:sells.length,winningSells:sells.filter(t=>t.realized>0).length,endingEquity:daily?.close??null},
     overview:trades.length?'저장된 판단 이유와 실제 모의 체결을 기준으로 매매를 재구성했습니다. 평가손익과 실현손익은 다르며 부분 체결은 별도 건수로 집계합니다.':'기록된 체결이 없는 날입니다. 무거래만으로 전략이 좋거나 나빴다고 판단하지 않습니다.',
     decisions,exitReasons:reasons,analysis:{success:scans.filter(s=>s.status!=='error').length,failed:scans.filter(s=>s.status==='error').length},
     alternatives:decisions.some(d=>d.alternative)?'일부 거래는 5분 후 관측 시세와 비교할 수 있습니다. 사후 더 유리한 시세가 보였더라도 당시 예측하거나 체결할 수 있었다는 뜻은 아닙니다.':'대안 결과를 뒷받침할 시세가 부족합니다. 앞으로 저장되는 관측자료로 기다리는 선택을 비교합니다.',

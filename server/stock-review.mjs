@@ -40,6 +40,6 @@ export function stockReview(report,chartAudit=null,rawTrades=[]) {
   });
   const supplement=dayChartSummary(chartAudit),hasChart=stocks.some(s=>s.dayChart.coverage.bars>0);
   return {...report,stocks,dayChartReview:supplement,...(hasChart?{
-    alternatives:'당시 저장한 관측 비교와 별도로 마감 후 해당 거래일의 정규장 1분봉을 조회해 판단을 보완했습니다. 종목별 5·15·30분 뒤 가격, 매도 후 고가·저가와 마지막 분봉을 비교합니다. 확인되지 않은 구간은 최선의 시점으로 단정하지 않습니다.',
+    alternatives:'당시 저장한 관측 비교와 별도로 마감 후 해당 거래일의 확인된 거래시간 1분봉을 조회해 판단을 보완했습니다. 종목별 5·15·30분 뒤 가격, 매도 후 고가·저가와 마지막 분봉을 비교합니다. 확인되지 않은 구간은 최선의 시점으로 단정하지 않습니다.',
     method:(report.method??'저장된 거래기록 기반 복기입니다.')+' 마감 후 조회한 분봉은 당시 판단과 분리된 사후 보완 자료이며 기존 전략 보완안과 원본 보고서는 변경하지 않습니다.'}:{} )};
 }
