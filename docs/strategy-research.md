@@ -10,7 +10,7 @@
     node research/run.mjs
     node --test
 
-원자료·결과는 Git에서 제외된 outputs/research에 저장한다. collect는 완료된 코스피 일봉과 수집 해시를 저장한다. 지수 변동률은 참고 기준이며 투자전략 순수익으로 표시하지 않는다. 2026-12-01 확인한 지수 일봉 구간은2026-05-04~11-30,142거래일이다. 별도 원시 분봉 수집의 고정 범위5월1일~11월26일과 구분한다. historical-archive.json이 없으면 run은 blocked와 부족 자료를 기록한다.
+원자료·결과는 Git에서 제외된 outputs/research에 저장한다. collect는 완료된 코스피 일봉과 수집 해시를 저장한다. 지수 변동률은 참고 기준이며 투자전략 순수익으로 표시하지 않는다. 2026-12-02 확인한 지수 일봉 구간은2026-05-04~12-01,143거래일이다. 별도 원시 분봉 수집의 고정 범위5월1일~11월26일과 구분한다. historical-archive.json이 없으면 run은 blocked와 부족 자료를 기록한다.
 
 ## 역사 자료 계약
 
@@ -18,11 +18,15 @@ historical-archive.json은 market KR, start 2026-05-01, sessionDates, snapshots,
 
 각 snapshot에는 date, symbol, name, type, time, availableAt, price, regularStart, regularEnd, previousPrices, previousAvailableAt, candidate, book, coverage를 넣는다. candidate에는 당시 eligible, signalTime, momentum, score, reason을 저장한다. 후보 순위 선정 근거는 당시 저장 자료 또는 과거 전 종목 자료로 재구축해야 한다. book은 time, asks/bids 가격·volume을 포함한다. coverage는 news/disclosures complete, universe point-in-time, from/until과 근거 자료로 구성한다. 자료가 없는 날짜를 complete로 선언하지 않는다.
 
-각 event에는 symbol 또는 MARKET, kind news/disclosure, title, source, url, publishedAt, availableAt, versionAt을 저장한다. 현재 수정된 기사 본문에 과거 발표 시각만 붙이지 않는다. 당시 원문을 확보하지 못하면 해당 내용의 과거 사용을 보류한다. 공시 목록의 접수 날짜만으로 장중 발표 시각을 추측하지 않는다. 정정 공시는 별도 버전으로 취급한다. 패턴은 당시 완성된 봉에 observedAt을 포함해 기존 detectPatterns에 전달한다.
+각 event에는 symbol 또는 MARKET, kind news/disclosure, title, source, url, publishedAt, availableAt, versionAt과 originalVersionVerified를 저장한다. 현재 수정된 기사 본문에 과거 발표 시각만 붙이지 않는다. 당시 원문을 확보하지 못하면 해당 내용의 과거 사용을 보류한다. 2026-12-02부터 뉴스·공시는 originalVersionVerified가 불리언true인 경우만 evidenceAt에 통과시킨다. 시각이 맞거나 현재 공식 본문을 받았다는 사실만으로 true를 설정하지 않는다. 동일성의 출처·당시 버전과 가용 시각을 별도 근거로 확인해야 한다.
+
+스냅샷에 관련된 이미 가용한 뉴스·공시의 버전이 미확인이거나 시각 필드가 부족하면, 목록을 비워 악재 없음으로 처리하지 않고 coverage의 complete 주장과 관계없이 archive 재현을 blocked로 만든다. 시각이 모두 확인된 미래 원문 버전은 해당 시점 전에 사용하지 않으며 다른 종목 자료는 관련 없는 스냅샷을 막지 않는다. 이 검사는 알려진 미확인 자료의 오사용을 막는 것으로 전체 기사·공시의 완전성을 스스로 입증하는 기능은 아니다. 공시 목록의 접수 날짜만으로 장중 발표 시각을 추측하지 않는다. 정정 공시는 별도 버전으로 취급한다. 패턴은 당시 완성된 봉에 observedAt을 포함해 기존 detectPatterns에 전달한다.
 
 ## 연구·검증 절차
 
 replay는 기존 모의 체결·비용·포트폴리오 엔진을 독립 원장에서 실행한다. 현재 뉴스 제목 분류기를 재사용해 발표된 악재를 반영한다. 기사 전문 AI 판단을 완료한 것으로 소개하지 않는다. Codex는 당시 원문이 확보된 경우에만 원문 근거를 인용해 연구 가설과 분류 개선을 작성한다. 분석에 사용한 자료와 변경 이유를 기록한다.
+
+2026-12-02 운영에는 사용자 요청의 국내 NXT 프리/애프터·미국 프리/애프터가 추가됐다. 현재 research/replay.mjs와 archive 계약은 국내 정규장 스냅샷을 입력하는 범위다. 최신 모의 엔진을 사용하더라도 이 결과를 장외 종목 자격·세션 전환·하루 손실 기준 공유까지 포함한 전체 운영 전략의 검증으로 소개하지 않는다. 전체 비교에는 세션별 당시 일정·종목 자격·새 가격/호가와 적용 시점 자료 및 별도 재현이 필요하다. 미국은 실제 애프터 종료 전이면 전 거래일 최종 결과로 취급하지 않고 잠정으로 구분한다. 종가 관측 탭은 연구 관찰만 하며 신규 진입에 연결하지 않는다.
 
 초기 탐색은 상승세 0.15/0.20/0.25%, 호가 간격 0.10/0.15/0.20%, 패턴 필터 유무의 18조합이다. 5~8월 학습, 9~10월 후보 선정, 11월 별도 평가 순서다. 별도 평가를 반복 확인하며 매개변수를 고르면 그 구간은 이후 개발 자료로 편입하고 새 미래 구간을 확보한다. 현금 시작 구간별 비교이며 월간 연속 운용 수익과 구분한다. 표본·수익·최대 낙폭·수수료·미체결·데이터 누락을 함께 보고한다.
 

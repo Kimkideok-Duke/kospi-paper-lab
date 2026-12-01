@@ -20,11 +20,15 @@ export function researchSpread(book){
   return ask&&bid&&ask.price>=bid.price?(ask.price/bid.price-1)*100:null;
 }
 
-// Items require an immutable version timestamp. Corrected articles must be separate items.
+const isMarketEvent = item => ['news','disclosure'].includes(item.kind);
+const hasEventTime = item => Number.isFinite(item.publishedAt) &&
+  Number.isFinite(item.availableAt) && Number.isFinite(item.versionAt);
+// A current article or official document is not proof of its historical version.
+// Corrected articles need their own verified versions and availability timestamps.
 export function evidenceAt(items, cutoff) {
-  return items.filter(item => Number.isFinite(item.publishedAt) &&
-    Number.isFinite(item.availableAt) && Number.isFinite(item.versionAt) &&
+  return items.filter(item => hasEventTime(item) &&
     Math.max(item.publishedAt,item.availableAt,item.versionAt) <= cutoff &&
+    (!isMarketEvent(item) || item.originalVersionVerified === true) &&
     typeof item.url === 'string' && /^https:\/\//.test(item.url));
 }
 export function historicalContext(snapshot, events, pattern = false) {
@@ -32,10 +36,17 @@ export function historicalContext(snapshot, events, pattern = false) {
   const coverage = snapshot.coverage;
   const complete = coverage?.news === 'complete' && coverage?.disclosures === 'complete' &&
     coverage?.universe === 'point-in-time' && coverage?.from <= time && coverage?.until >= time;
-  const items = evidenceAt(events,time).filter(item => item.symbol === snapshot.symbol || item.symbol === 'MARKET');
+  const relevant = events.filter(item => item.symbol === snapshot.symbol || item.symbol === 'MARKET');
+  // Do not silently turn rejected, already-available evidence into "no news".
+  // Fully timestamped future versions remain excluded until they are available.
+  const unverifiedEvents = relevant.filter(item => isMarketEvent(item) &&
+    (!hasEventTime(item) || (Math.max(item.publishedAt,item.availableAt,item.versionAt) <= time &&
+      item.originalVersionVerified !== true)));
+  const items = evidenceAt(relevant,time);
   const points = (snapshot.points ?? []).filter(p => p.time <= time && p.observedAt <= time);
   return {
-    status:complete ? 'complete' : 'missing-evidence',
+    status:complete && !unverifiedEvents.length ? 'complete' : 'missing-evidence',
+    unverifiedEventCount:unverifiedEvents.length,
     news:items.filter(i => i.kind === 'news'),
     disclosures:items.filter(i => i.kind === 'disclosure'),
     pattern:pattern ? detectPatterns(points,time) : null
@@ -58,7 +69,9 @@ export function validateArchive(archive) {
     if (!row.previousPrices || typeof row.previousPrices!=='object' || Array.isArray(row.previousPrices) || row.previousAvailableAt>row.time ||
         !Number.isFinite(row.previousAvailableAt)) errors.push('직전 분석 가격 자료 누락');
     if (!Number.isFinite(row.time) || !Number.isFinite(row.availableAt) || row.availableAt > row.time) errors.push('스냅샷 당시 가용 시각 확인 필요');
-    if (historicalContext(row,archive.events ?? []).status !== 'complete') errors.push('당시 뉴스·공시·구성종목 자료 누락');
+    const context = historicalContext(row,archive.events ?? []);
+    if (context.status !== 'complete') errors.push('당시 뉴스·공시·구성종목 자료 누락');
+    if (context.unverifiedEventCount) errors.push('당시 뉴스·공시 원문 버전 또는 가용 시각 확인 필요');
     if (!row.book || !Number.isFinite(row.book.time) || row.book.time > row.time || row.time-row.book.time > 30000) errors.push('당시 유효 호가 누락');
   }
   return [...new Set(errors)];
