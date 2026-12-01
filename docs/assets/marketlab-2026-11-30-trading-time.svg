@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
+  <rect width="1280" height="860" fill="#f4f7fb"/>
+  <text x="64" y="72" font-size="35" font-weight="700" fill="#182c45">빈 날짜를 숨기는 것에서, 시간 좌표를 바꾸는 것으로</text>
+  <text x="64" y="114" font-size="22" fill="#526780">설명용 국내 정규장 예시 · 구간 길이는 실제 시간 비율이 아님</text>
+  <rect x="48" y="150" width="1184" height="218" rx="20" fill="#ffffff"/>
+  <text x="72" y="194" font-size="25" font-weight="700" fill="#182c45">달력 시간으로 표시할 때</text>
+  <rect x="80" y="224" width="265" height="58" rx="9" fill="#d5e9ff"/>
+  <text x="212" y="261" text-anchor="middle" font-size="23" font-weight="700" fill="#20568b">금요일 정규장</text>
+  <rect x="345" y="224" width="570" height="58" fill="#e9edf3"/>
+  <text x="630" y="261" text-anchor="middle" font-size="22" fill="#526780">밤 · 주말 · 다음 개장 전</text>
+  <rect x="915" y="224" width="265" height="58" rx="9" fill="#d5e9ff"/>
+  <text x="1047" y="261" text-anchor="middle" font-size="23" font-weight="700" fill="#20568b">월요일 정규장</text>
+  <text x="80" y="320" font-size="20" fill="#526780">09:00 ~ 15:30</text>
+  <text x="937" y="320" font-size="20" fill="#526780">09:00 ~ 15:30</text>
+  <line x1="640" y1="382" x2="640" y2="417" stroke="#3c7394" stroke-width="4"/>
+  <polygon points="629,410 651,410 640,427" fill="#3c7394"/>
+  <rect x="48" y="442" width="1184" height="218" rx="20" fill="#ffffff"/>
+  <text x="72" y="486" font-size="25" font-weight="700" fill="#182c45">저장된 실제 세션을 누적 거래 시간으로 변환</text>
+  <rect x="80" y="516" width="550" height="58" rx="9" fill="#d0eee6"/>
+  <text x="355" y="553" text-anchor="middle" font-size="23" font-weight="700" fill="#216655">금요일 정규장</text>
+  <rect x="634" y="516" width="550" height="58" rx="9" fill="#d5e9ff"/>
+  <text x="909" y="553" text-anchor="middle" font-size="23" font-weight="700" fill="#20568b">월요일 정규장</text>
+  <text x="80" y="613" font-size="21" fill="#526780">장외 관측은 표시에서 제외</text>
+  <text x="738" y="613" font-size="21" fill="#526780">다음 개장을 같은 누적 경계에 연결</text>
+  <rect x="48" y="688" width="1184" height="119" rx="18" fill="#182c45"/>
+  <text x="74" y="729" font-size="24" font-weight="700" fill="#ffffff">선 · 시간 눈금 · 마우스/터치 선택에 같은 좌표 변환</text>
+  <text x="74" y="771" font-size="22" fill="#d7e4f3">도움말은 실제 관측 시각 · 미국 조기 마감/DST는 실제 세션 사용 · 원장·수익률 보존</text>
+  <text x="64" y="840" font-size="18" fill="#526780">구현 설명용 자체 제작 도식 · 실제 가격·평가자산·거래·성과 그래프 없음</text>
+</svg>
