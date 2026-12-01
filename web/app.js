@@ -199,17 +199,18 @@ function render() {
   setText("#market-footer", us ? "토스증권 Open API · 미국 주식·ETF 모의투자 · 실주문 없음" : "토스증권 Open API · 코스피 · ETF · 모의투자");
   setText("#conditions-period", us ? "2026.11.25 — 2026.12.24 · 미국 현지 거래일" : "2026.11.25 — 2026.12.24 · 한국 시간");
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·ETF");
-  setText("#conditions-schedule", us ? "정규장·애프터 · 개장 +3분 / 5분 분석 · 보유 감시 5초" : "정규장·NXT 지원종목 애프터 · 5분 분석 / 5초 감시");
+  setText("#conditions-schedule", us ? "프리·정규·애프터 · 5분 분석 / 5초 감시" : "정규장·NXT 지원종목 프리/애프터 · 5분 분석 / 5초 감시");
   $("#us-session").hidden = !us;
   $("#kr-session").hidden = us;
-  if(!us){const a=s.krSession?.afterMarket;setText("#kr-session", "국내 모의매매 · "+(s.krSession?.kind==="NXT_AFTER"?"애프터마켓 운영 중 · ":"")+(a?.singlePriceAuctionEndTime?"NXT 지원종목 애프터 "+stamp(Date.parse(a.singlePriceAuctionEndTime))+"–"+stamp(Date.parse(a.endTime)):"NXT 애프터 일정 확인 대기")+" · 통합 시세 기반 · 시간외 단일가 아님");}
+  if(!us){const a=s.krSession?.afterMarket,p=s.krSession?.preMarket;setText("#kr-session", "국내 모의매매 · "+(s.krSession?.kind==="NXT_AFTER"?"애프터마켓 운영 중 · ":s.krSession?.kind==="NXT_PRE"?"프리마켓 운영 중 · ":"")+(p?.singlePriceAuctionStartTime?"NXT 프리 "+stamp(Date.parse(p.startTime))+"–"+stamp(Date.parse(p.singlePriceAuctionStartTime))+" · ":"NXT 프리 일정 확인 대기 · ")+(a?.singlePriceAuctionEndTime?"NXT 지원종목 애프터 "+stamp(Date.parse(a.singlePriceAuctionEndTime))+"–"+stamp(Date.parse(a.endTime)):"NXT 애프터 일정 확인 대기")+" · 통합 시세 기반 · 시간외 단일가 아님");}
   if (us) {
     const regular = s.session?.regularMarket;
     const hours = regular ? "정규장 " + stamp(Date.parse(regular.startTime)) + "–" + stamp(Date.parse(regular.endTime)) + " (한국 시간)"
       : s.session ? "미국 현지 " + s.session.date + " 휴장" : "미국장 운영 일정 확인 중";
-    const after=s.session?.afterMarket;
+    const after=s.session?.afterMarket,pre=s.session?.preMarket;
+    const preHours=pre?" · 프리 "+stamp(Date.parse(pre.startTime))+"–"+stamp(Date.parse(pre.endTime))+" (한국 시간)":" · 프리 일정 없음";
     const afterHours=after?" · 애프터 "+stamp(Date.parse(after.startTime))+"–"+stamp(Date.parse(after.endTime))+" (한국 시간)":" · 애프터 일정 없음";
-    setText("#us-session", "독립 모의계좌 · " + hours+afterHours+(s.usSession?.kind==="US_AFTER"?" · 애프터 운영 중":"") + " · " + (s.fx ? "USD/KRW " + fixed.format(s.fx.rate) + "원 · " + stamp(s.fx.from) + " 기준" : "거래 시점 환율로 원화 정산") + " · 개장 +3분 / 이후 5분 간격");
+    setText("#us-session", "독립 모의계좌 · " + hours+preHours+afterHours+(s.usSession?.kind==="US_AFTER"?" · 애프터 운영 중":s.usSession?.kind==="US_PRE"?" · 프리 운영 중":"") + " · " + (s.fx ? "USD/KRW " + fixed.format(s.fx.rate) + "원 · " + stamp(s.fx.from) + " 기준" : "거래 시점 환율로 원화 정산") + " · 개장 +3분 / 이후 5분 간격");
   }
   $(".nav a[data-icon='grid']").setAttribute("href", dashboardPath());
   $(".nav a[data-icon='list']").setAttribute("href", tradesPath());
@@ -319,7 +320,7 @@ function selectPage(url, push = false) {
     "/reviews": ["매매 복기", "장 마감 복기와 다음 거래일 전략 변경 근거를 확인하세요."],
     "/us/reviews": ["미국장 매매 복기", "미국 현지 거래일 기준의 일별 손익과 복기입니다."],
     "/settings": ["설정", "개인 API 키를 연결하고 모의투자 조건을 확인하세요."],
-    "/us": ["미국장 모의투자", "미국 정규장·애프터 일정에 맞춰 자동 분석하고, 거래 시점 환율로 원화 손익을 기록합니다."],
+    "/us": ["미국장 모의투자", "미국 프리·정규·애프터 일정에 맞춰 자동 분석하고, 거래 시점 환율로 원화 손익을 기록합니다."],
     "/us/trades": ["미국장 거래내역", "달러 체결가·적용 환율·원화 정산액과 매매 근거를 확인하세요."],
   };
   setText("#title", titles[page][0]);
@@ -384,7 +385,7 @@ function renderAnalytics(s) {
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");
-  setText("#conditions-rules", (isUs() ? "미국 정규장·애프터마켓에서 모의 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장과 NXT 지원 종목 애프터마켓에서 모의 운영합니다. 애프터는 KRX+NXT 통합 시세·호가 기준이며 NXT 단독 체결을 재현하지 않습니다. ")
+  setText("#conditions-rules", (isUs() ? "미국 프리·정규·애프터마켓에서 모의 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장과 NXT 지원 종목 프리·애프터마켓에서 모의 운영합니다. 애프터는 KRX+NXT 통합 시세·호가 기준이며 NXT 단독 체결을 재현하지 않습니다. ")
     + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 보유분은 +5% 목표가에 당일 매도 주문을 미리 두며 손절·악재·추세 약화 시 취소하고 보호 매도를 우선합니다. 최대 20종목·종목별 비중 상한 없이 가용 현금 내 주문, 주가 기준 −7% 손절·+5% 익절을 적용합니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
   const version = selectedMarket + ":" + (model?.version ?? "default");
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {

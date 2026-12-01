@@ -3,6 +3,7 @@ import { archivePatternEvidence } from './chart-patterns.mjs';
 import { recordTradeCharts } from './trade-chart.mjs';
 import { closingSession, closingReview } from './closing-audit.mjs';
 import {usTradeSessions} from './us-sessions.mjs';
+import {krPreSession} from './kr-sessions.mjs';
 const sum=(rows,fn)=>rows.reduce((n,r)=>n+(Number(fn(r))||0),0);
 const finite=value=>Number.isFinite(value)?value:null;
 export function rememberSession(state,market){
@@ -12,15 +13,17 @@ export function rememberSession(state,market){
   const afterEnd=market==='US'?usTradeSessions(day).find(w=>w.kind==='US_AFTER')?.end:Date.parse(day.integrated?.afterMarket?.endTime);
   const enabled=market==='KR'?state.nxtPolicy?.enabled:state.usAfterPolicy?.enabled;
   const tradingEnd=enabled&&Number.isFinite(afterEnd)?Math.max(end,afterEnd):end;
-  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,tradingEnd,
+  const preStart=state.preMarketPolicy?.enabled?(market==='US'?usTradeSessions(day).find(w=>w.kind==='US_PRE')?.start:krPreSession(day)?.start):null;
+  const tradingStart=Number.isFinite(preStart)?Math.min(start,preStart):start;
+  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,tradingStart,tradingEnd,
     ...(market==='US'&&tradingEnd>end?{closingEnd:tradingEnd,usAfterEnabled:true}:{}),nextDate:state.calendar.result.nextBusinessDay?.date??null};
 }
 export function reviewSymbols(state,market,now){const date=marketDate(now,market);return [...new Set([...state.positions.map(p=>p.symbol),...state.trades.filter(t=>marketDate(t.time,market)===date).map(t=>t.symbol)])].slice(0,30);}
 export function recordReviewEvidence(state,market,quotes,fx,now,candidates=null){
-  rememberSession(state,market);const date=marketDate(now,market),session=state.reviewSessions?.[date];if(!session||now<session.start||now>(session.tradingEnd??session.end)+15*60000)return;
+  rememberSession(state,market);const date=marketDate(now,market),session=state.reviewSessions?.[date];if(!session||now<(session.tradingStart??session.start)||now>(session.tradingEnd??session.end)+15*60000)return;
   state.reviewEvidence??={};const evidence=state.reviewEvidence[date]??={points:[],analyses:[]};
   const wanted=new Set([...reviewSymbols(state,market,now),...(candidates??[]).slice(0,5).map(c=>c.symbol)]);
-  for(const symbol of wanted){const q=quotes.get(symbol);if(!q||!(q.price>0)||q.time<session.start||q.time>(session.tradingEnd??session.end)||q.time>now+3000||now-q.time>90000)continue;
+  for(const symbol of wanted){const q=quotes.get(symbol);if(!q||!(q.price>0)||q.time<(session.tradingStart??session.start)||q.time>(session.tradingEnd??session.end)||q.time>now+3000||now-q.time>90000)continue;
     const point={symbol,time:q.time,observedAt:now,price:q.price,fx:market==='US'?fx?.rate??null:1},bucket=Math.floor(q.time/60000);
     const index=evidence.points.findLastIndex(p=>p.symbol===symbol&&Math.floor(p.time/60000)===bucket);
     if(index<0)evidence.points.push(point);else if(evidence.points[index].time<q.time)evidence.points[index]=point;

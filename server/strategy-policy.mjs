@@ -1,3 +1,5 @@
+import {usTradeSessions} from './us-sessions.mjs';
+import {krPreSession} from './kr-sessions.mjs';
 export const POLICY_DEFAULTS=Object.freeze({minimumMomentumPct:.15,maximumSpreadPct:.65});
 const formatters=Object.fromEntries(['KR','US'].map(m=>[m,new Intl.DateTimeFormat('en-CA',{timeZone:m==='US'?'America/New_York':'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'})]));
 export function marketDate(time,market){if(!Number.isFinite(time))return null;const parts=Object.fromEntries(formatters[market].formatToParts(time).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;}
@@ -5,7 +7,8 @@ export function strategyPolicy(state){return {...POLICY_DEFAULTS,...state.dailyP
 export function activateDailyPolicy(state,market,now){
   const pending=state.dailyPolicy?.pending;if(!pending||!state.paperModel)return false;
   const today=state.calendar?.result?.today,date=marketDate(now,market),regular=market==='US'?today?.regularMarket:today?.integrated?.regularMarket;
-  const start=Date.parse(regular?.startTime),end=Date.parse(regular?.endTime);
+  const preStart=state.preMarketPolicy?.enabled?(market==='US'?usTradeSessions(today).find(w=>w.kind==='US_PRE')?.start:krPreSession(today)?.start):null;
+  const start=Number.isFinite(preStart)?preStart:Date.parse(regular?.startTime),end=Date.parse(regular?.endTime);
   if(today?.date!==date||date<=pending.sourceDate||!Number.isFinite(start)||!Number.isFinite(end)||now<start-15*60000||now>=end)return false;
   state.dailyPolicy.current={...pending.after};state.dailyPolicy.pending=null;
   state.dailyPolicy.applied??=[];state.dailyPolicy.applied.push({reviewDate:pending.sourceDate,time:now,date,before:pending.before,after:pending.after,reasons:pending.reasons});

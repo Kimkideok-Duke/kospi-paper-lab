@@ -210,8 +210,8 @@ export async function scan(state, slot, client, now) {
   ]);
   if (quotes.size === 0) throw new Error("토스증권에서 유효한 현재가를 받지 못했습니다.");
   const activeWindow=krTradeWindow(day.today,now);
-  const afterMarket=activeWindow?.kind==='NXT_AFTER';
-  if(afterMarket)slot={...slot,afterMarket:true};
+  const nxtSession=['NXT_AFTER','NXT_PRE'].includes(activeWindow?.kind);
+  if(nxtSession)slot={...slot,sessionKind:activeWindow.kind};
   const regular = day.today.integrated.regularMarket;
   const regularStart = activeWindow?.start??Date.parse(regular.startTime);
   const regularEnd = activeWindow?.end??Date.parse(regular.singlePriceAuctionStartTime ?? regular.endTime);
@@ -219,7 +219,7 @@ export async function scan(state, slot, client, now) {
     ? rankings.rankings.map(item => [item.symbol, item]) : []);
   const index = indicators?.find(item => item.symbol === "KOSPI");
   const benchmark = indexCandles?.candles?.find(item => item.timestamp.slice(0, 10) < slot.date);
-  const indexChange = index && benchmark ? rate(Number(index.lastPrice), Number(benchmark.closePrice)) : null;
+  const indexChange = activeWindow?.kind!=="NXT_PRE" && index && benchmark ? rate(Number(index.lastPrice), Number(benchmark.closePrice)) : null;
   activateDailyPolicy(state, "KR", now);
   const context = { ranked, indexChange, news, state, event: slot.event, eventSymbols: state.eventWatch?.pending?.symbols };
   const flow = flows?.records?.[0];
@@ -230,7 +230,7 @@ export async function scan(state, slot, client, now) {
   let eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
     new Set(state.positions.map(p => p.symbol)), state.cash) : [];
   let allowedSymbols=null;
-  if(afterMarket){
+  if(nxtSession){
     const check=[...new Set([...eligible.slice(0,30).map(s=>s.symbol),...state.positions.map(p=>p.symbol),
       ...(state.paperOrders??[]).filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])];
     allowedSymbols=new Set(await nxtEligibleSymbols(state,client,check,Date.now()));
@@ -240,7 +240,7 @@ export async function scan(state, slot, client, now) {
   for (const stock of eligible.slice(0, 7)) {
     if (client.requests >= 40) break;
     const candidate = await assess(client, stock, slot, regularStart, context);
-    if (candidate) candidates.push(afterMarket?{...candidate,reason:'NXT 지원종목 애프터 · 통합 시세 모의 · '+candidate.reason}:candidate);
+    if (candidate) candidates.push(nxtSession?{...candidate,reason:'NXT 지원종목 '+(activeWindow.kind==='NXT_PRE'?'프리':'애프터')+' · 통합 시세 모의 · '+candidate.reason}:candidate);
     if (candidates.length >= 5) break;
   }
   candidates.sort((a, b) => b.score - a.score);
@@ -261,7 +261,7 @@ export async function scan(state, slot, client, now) {
   if (state.paperModel?.enabled) markPaper(state, "KR", quotes, null, finish);
   const baselineEquity = account(state).total;
   const trades = execute(state, { now: finish, regularStart, regularEnd, quotes, previous: prior, candidates,
-    riskSessionStart:activeWindow?.riskStart,allowedSymbols,sessionKind:afterMarket?'NXT_AFTER':null,
+    riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,
     review: phase === "review", manual: slot.manual, event: slot.event, books,
     openingExit: (position, price) => eventExitReason(state, position, price, prior?.[position.symbol], finish, "KR") ?? (news ? openingExitReason(news, position, price, ranked.get(position.symbol)?.price?.basePrice) : null) });
   const freshQuotes = [...quotes.entries()].filter(([, q]) => fresh(q, finish, regularStart));
@@ -285,7 +285,7 @@ export async function scan(state, slot, client, now) {
   ], baselineEquity);
   recordReviewEvidence(state, "KR", quotes, {rate:1}, finish, candidates);
   observeClosingStudy(state,quotes,finish);
-  if(phase==='trade'&&!afterMarket&&!slot.manual&&!slot.event) {
+  if(phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event) {
     try { await collectClosingCandidates(state,client,{date:slot.date,start:regularStart,end:regularEnd,
       nextDay:day.nextBusinessDay,quotes,rankings,universe,now:Date.now()}); }
     catch { /* Optional observation must not fail or change the trading result. */ }

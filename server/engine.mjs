@@ -15,7 +15,7 @@ function campaignSlot(now) {
   const date = local.slice(0, 10);
   const hour = Number(local.slice(11, 13));
   const minute = Math.floor(Number(local.slice(14, 16)) / ANALYSIS_MINUTES) * ANALYSIS_MINUTES;
-  if (date < START || date >= END || hour < 9 || hour > 20) return null;
+  if (date < START || date >= END || hour < 8 || hour > 20) return null;
   if ([0, 6].includes(new Date(date).getUTCDay())) return null;
   if (hour === 20 && minute !== 0) return null;
   return { date, hour, minute, id: local.slice(0, 13) + ":" + String(minute).padStart(2, "0") };
@@ -110,9 +110,10 @@ function tradeRow(state, position, side, quote, reason, time, realized, manual) 
   };
 }
 
-export function execute(state, { now, regularStart, regularEnd, riskSessionStart, allowedSymbols, sessionKind, quotes, previous, candidates, review, openingExit, manual, books, monitor, event }) {
+export function execute(state, { now, regularStart, regularEnd, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, quotes, previous, candidates, review, openingExit, manual, books, monitor, event }) {
+  if(sessionKind==='NXT_PRE'&&(!(allowedSymbols instanceof Set)||!state.paperModel?.enabled))return [];
   if (state.paperModel?.enabled) return executePaper(state, { market: "KR", now, regularStart, regularEnd, quotes, previous,
-    candidates, review, openingExit, manual, books, monitor, event, riskSessionStart, allowedSymbols, sessionKind, reasonFor: sellReason });
+    candidates, review, openingExit, manual, books, monitor, event, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, reasonFor: sellReason });
   mark(state, quotes, now);
   const trades = [];
   if (review || now < regularStart || now >= regularEnd) return trades;

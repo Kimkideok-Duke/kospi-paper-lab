@@ -26,6 +26,7 @@ export function upgradePaper(state, market, now) {
   activateDailyPolicy(state, market, now);
   if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
   if(market==='US')state.usAfterPolicy??={enabled:true,appliedAt:now,eligibilityTtlMs:60000,calendarSource:'TOSS_US_AFTER'};
+  state.preMarketPolicy??={enabled:true,appliedAt:now};
   if (state.monitorPolicy?.intervalMs !== 5000) {
     state.monitorPolicy = { intervalMs: 5000, appliedAt: now };
     if (hadModel) state.versions.push({ id: 'monitor-5s:' + (state.versions.length + 1), time: now, baseline: paperTotal(state, market),
@@ -99,7 +100,7 @@ function observeExecution(row, book, now, currency) {
 
 export function executePaper(state, { market, now, regularStart, regularEnd, quotes, books = new Map(), candidates = [], previous,
   review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit,
-  riskSessionStart=regularStart,allowedSymbols=null,sessionKind=null }) {
+  riskSessionStart=regularStart,riskRegularStart=null,allowedSymbols=null,sessionKind=null }) {
   const config = state.paperModel.config;
   if (market === "KR") fx ??= { rate: 1, from: now, until: now + 60000 };
   if (!fx || !Number.isFinite(fx.rate) || !(fx.rate > 0) || !Number.isFinite(fx.from) || !Number.isFinite(fx.until)
@@ -115,6 +116,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const equity = paperTotal(state, market);
   const tradable=symbol=>!allowedSymbols||allowedSymbols.has(symbol);
   const valuationsFresh = state.positions.every(p => !tradable(p.symbol)||fresh(quotes.get(p.symbol)));
+  if(risk?.enabled&&state.riskSession?.start===riskRegularStart&&riskSessionStart<riskRegularStart)state.riskSession.start=riskSessionStart;
   if (risk?.enabled && valuationsFresh && state.riskSession?.start !== riskSessionStart) {
     state.riskSession = { start:riskSessionStart, baseline:equity, initializedAt:now, paused:false };
   }
@@ -328,7 +330,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         strategyVersion: order.strategyVersion, source: order.source === "event" ? "event" : source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
-        ...(sessionKind?{sessionKind,priceSource:sessionKind==='NXT_AFTER'?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
+        ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
         reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };

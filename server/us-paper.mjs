@@ -7,7 +7,7 @@ import { recordReviewEvidence } from "./daily-review.mjs";
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { markPaper } from "./paper-model.mjs";
-import {usTradeWindow,usAfterEligibleSymbols} from './us-sessions.mjs';
+import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
 export async function loadUsPrices(client, symbols) {
@@ -46,8 +46,8 @@ async function assess(client, stock, slot, context) {
     validPrice: price => Math.abs(rate(price, stock.q.price)) <= 0.8 };
 }
 export async function scanUs(state, slot, client, calendar) {
-  const after=slot.sessionKind==='US_AFTER';
-  if(after&&!slot.review&&usTradeWindow(calendar?.today,Date.now())?.kind!=='US_AFTER')return {status:'outside',message:'확인된 미국 애프터마켓 시간이 아닙니다.',trades:[]};
+  const extended=['US_AFTER','US_PRE'].includes(slot.sessionKind);
+  if(extended&&!slot.review&&usTradeWindow(calendar?.today,Date.now())?.kind!==slot.sessionKind)return {status:'outside',message:'확인된 미국 프리·애프터마켓 시간이 아닙니다.',trades:[]};
   if (Date.now() < slot.regularStart || (!slot.review && Date.now() >= slot.regularEnd)) {
     return { status: "outside", message: "미국 정규장 연속매매 시간이 아닙니다.", trades: [] };
   }
@@ -72,11 +72,11 @@ export async function scanUs(state, slot, client, calendar) {
   const [quotes, currency, news] = await Promise.all([
     loadUsPrices(client, symbols),
     client.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }),
-    slot.opening && !slot.review && !after ? state.scans.findLast(log => log.news?.until === slot.regularStart)?.news
+    slot.opening && !slot.review && !extended ? state.scans.findLast(log => log.news?.until === slot.regularStart)?.news
       ?? collectOpeningNews(calendar, slot, { until: slot.regularStart, previousClose: Date.parse(calendar.previousBusinessDay?.regularMarket?.endTime) }) : null,
   ]);
   const fx = validFx(currency, Date.now());
-  const allowedSymbols=after&&!slot.review?new Set(await usAfterEligibleSymbols(state,client,symbols,Date.now())):null;
+  const allowedSymbols=extended&&!slot.review?new Set(await usExtendedEligibleSymbols(state,client,symbols,Date.now())):null;
   const spy = quotes.get("SPY"), spyBase = Number(ranked.get("SPY")?.price?.basePrice);
   const indexChange = fresh(spy, Date.now(), slot.regularStart) && spyBase > 0 ? rate(spy.price, spyBase) : null;
   const previous = state.previous?.date === slot.date && (state.previous.index === slot.index - 1 || (slot.manual && state.previous.index === slot.index)) ? state.previous.prices : null;
