@@ -8,14 +8,16 @@ export function rememberSession(state,market){
   const day=state.calendar?.result?.today,regular=market==='US'?day?.regularMarket:day?.integrated?.regularMarket;
   const start=Date.parse(regular?.startTime),end=Date.parse(regular?.endTime);
   if(!day?.date||!Number.isFinite(start)||!Number.isFinite(end))return;
-  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,nextDate:state.calendar.result.nextBusinessDay?.date??null};
+  const afterEnd=Date.parse(day.integrated?.afterMarket?.endTime);
+  const tradingEnd=market==='KR'&&state.nxtPolicy?.enabled&&Number.isFinite(afterEnd)?Math.max(end,afterEnd):end;
+  state.reviewSessions??={};state.reviewSessions[day.date]={...closingSession(day,market),date:day.date,start,end,tradingEnd,nextDate:state.calendar.result.nextBusinessDay?.date??null};
 }
 export function reviewSymbols(state,market,now){const date=marketDate(now,market);return [...new Set([...state.positions.map(p=>p.symbol),...state.trades.filter(t=>marketDate(t.time,market)===date).map(t=>t.symbol)])].slice(0,30);}
 export function recordReviewEvidence(state,market,quotes,fx,now,candidates=null){
-  rememberSession(state,market);const date=marketDate(now,market),session=state.reviewSessions?.[date];if(!session||now<session.start||now>session.end+15*60000)return;
+  rememberSession(state,market);const date=marketDate(now,market),session=state.reviewSessions?.[date];if(!session||now<session.start||now>(session.tradingEnd??session.end)+15*60000)return;
   state.reviewEvidence??={};const evidence=state.reviewEvidence[date]??={points:[],analyses:[]};
   const wanted=new Set([...reviewSymbols(state,market,now),...(candidates??[]).slice(0,5).map(c=>c.symbol)]);
-  for(const symbol of wanted){const q=quotes.get(symbol);if(!q||!(q.price>0)||q.time<session.start||q.time>session.end||q.time>now+3000||now-q.time>90000)continue;
+  for(const symbol of wanted){const q=quotes.get(symbol);if(!q||!(q.price>0)||q.time<session.start||q.time>(session.tradingEnd??session.end)||q.time>now+3000||now-q.time>90000)continue;
     const point={symbol,time:q.time,observedAt:now,price:q.price,fx:market==='US'?fx?.rate??null:1},bucket=Math.floor(q.time/60000);
     const index=evidence.points.findLastIndex(p=>p.symbol===symbol&&Math.floor(p.time/60000)===bucket);
     if(index<0)evidence.points.push(point);else if(evidence.points[index].time<q.time)evidence.points[index]=point;
@@ -83,7 +85,7 @@ export function syncDailyReviews(state,market,now,{pastOnly=false}={}){
   rememberSession(state,market);state.reviews??={};const today=marketDate(now,market);
   const dates=[...new Set([...state.trades.map(t=>marketDate(t.time,market)),...(state.daily??[]).map(d=>d.date)])].filter(Boolean).sort();
   for(const date of dates){if(state.reviews[date]||date>today||(pastOnly&&date===today))continue;
-    const session=state.reviewSessions?.[date];if(date===today&&(!session||now<session.end+60000))continue;
+    const session=state.reviewSessions?.[date];if(date===today&&(!session||now<(session.tradingEnd??session.end)+60000))continue;
     const active=state.trades.some(t=>marketDate(t.time,market)===date)||state.scans.some(s=>marketDate(s.time,market)===date)||(session&&(state.daily??[]).some(d=>d.date===date&&d.time>=session.start));
     if(!active)continue;const report=buildReport(state,market,date,now);state.reviews[date]=report;
     // Only the newest completed day may schedule a future change; old backfills cannot overwrite a newer decision.

@@ -1,5 +1,6 @@
 import { executePaper, STOP_LOSS_PCT, MAX_POSITIONS } from "./paper-model.mjs";
 import { ANALYSIS_MINUTES } from './analysis-health.mjs';
+import { krTradeWindow } from './kr-sessions.mjs';
 export const INITIAL = 10_000_000;
 export const LIMIT = MAX_POSITIONS;
 export const START = "2026-11-25";
@@ -14,21 +15,21 @@ function campaignSlot(now) {
   const date = local.slice(0, 10);
   const hour = Number(local.slice(11, 13));
   const minute = Math.floor(Number(local.slice(14, 16)) / ANALYSIS_MINUTES) * ANALYSIS_MINUTES;
-  if (date < START || date >= END || hour < 9 || hour > 16) return null;
+  if (date < START || date >= END || hour < 9 || hour > 20) return null;
   if ([0, 6].includes(new Date(date).getUTCDay())) return null;
-  if (hour === 16 && minute !== 0) return null;
+  if (hour === 20 && minute !== 0) return null;
   return { date, hour, minute, id: local.slice(0, 13) + ":" + String(minute).padStart(2, "0") };
 }
 
 export function slotFor(now) {
   const slot = campaignSlot(now);
   if (!slot || now >= slotTime(slot) + 3 * 60_000) return null;
-  return { ...slot, review: slot.hour === 16 };
+  return { ...slot, review: (slot.hour === 16 || slot.hour === 20) && slot.minute === 0 };
 }
 
 export function manualSlotFor(now, requestId) {
   const slot = campaignSlot(now);
-  if (!slot || slot.hour === 16) return null;
+  if (!slot || slot.hour === 20) return null;
   return { ...slot, id: "manual:" + requestId, manual: true, review: false };
 }
 
@@ -55,6 +56,7 @@ export function account(state) {
 export function marketPhase(calendar, time, slot) {
   const day = calendar?.today;
   if (day?.date !== slot.date) return "closed";
+  if (krTradeWindow(day,time)) return 'trade';
   const regular = day.integrated?.regularMarket;
   if (!regular) return "closed";
   if (slot.review) return "review";
@@ -108,9 +110,9 @@ function tradeRow(state, position, side, quote, reason, time, realized, manual) 
   };
 }
 
-export function execute(state, { now, regularStart, regularEnd, quotes, previous, candidates, review, openingExit, manual, books, monitor, event }) {
+export function execute(state, { now, regularStart, regularEnd, riskSessionStart, allowedSymbols, sessionKind, quotes, previous, candidates, review, openingExit, manual, books, monitor, event }) {
   if (state.paperModel?.enabled) return executePaper(state, { market: "KR", now, regularStart, regularEnd, quotes, previous,
-    candidates, review, openingExit, manual, books, monitor, event, reasonFor: sellReason });
+    candidates, review, openingExit, manual, books, monitor, event, riskSessionStart, allowedSymbols, sessionKind, reasonFor: sellReason });
   mark(state, quotes, now);
   const trades = [];
   if (review || now < regularStart || now >= regularEnd) return trades;

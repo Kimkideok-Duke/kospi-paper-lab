@@ -142,7 +142,7 @@ function tradeList(trades, emptyText, grouped = true) {
   if (!trades.length) return emptyImage("list", emptyText, "기록된 거래의 금액과 손익이 여기에 표시됩니다.");
   return table(["체결 시각", "종목", "구분", "거래 금액", "매매 이유", "거래 실현손익", "총 평가자산"], trades.map(t => {
     const buy = t.side === "BUY";
-    return '<tr class="trade-chart-row" data-trade-chart="' + safe(t.id) + '"><td>' + stamp(t.time) + (t.source === "manual" ? '<div class="small">수동 실행</div>' : t.source === "event" ? '<div class="small">뉴스·공시 반응</div>' : t.source === "monitor" ? '<div class="small">보유 감시 체결</div>' : '') +
+    return '<tr class="trade-chart-row" data-trade-chart="' + safe(t.id) + '"><td>' + stamp(t.time) + (t.sessionKind === "NXT_AFTER" ? '<div class="small">NXT 지원종목 애프터 · 통합 시세 모의</div>' : '') + (t.source === "manual" ? '<div class="small">수동 실행</div>' : t.source === "event" ? '<div class="small">뉴스·공시 반응</div>' : t.source === "monitor" ? '<div class="small">보유 감시 체결</div>' : '') +
       '</td><td class="symbol"><button type="button" class="trade-chart-link" data-trade-chart="' + safe(t.id) + '" aria-label="' + safe(t.name) + ' ' + (buy ? '매수' : '매도') + ' 차트 보기">' + safe(t.name) + ' <span aria-hidden="true">차트</span></button><span class="small">' +
       safe(t.symbol) + " · " + safe(t.type) + '</span></td><td><span class="side ' + (buy ? "buy" : "sell") + '">' +
       (buy ? "매수" : "매도") + '</span></td><td><strong>' + money(t.amount) + '</strong><div class="small">' +
@@ -199,8 +199,10 @@ function render() {
   setText("#market-footer", us ? "토스증권 Open API · 미국 주식·ETF 모의투자 · 실주문 없음" : "토스증권 Open API · 코스피 · ETF · 모의투자");
   setText("#conditions-period", us ? "2026.11.25 — 2026.12.24 · 미국 현지 거래일" : "2026.11.25 — 2026.12.24 · 한국 시간");
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·ETF");
-  setText("#conditions-schedule", us ? "개장 +3분 첫 분석, 이후 개장 기준 5분 · 보유 감시 5초" : "09:03, 이후 5분 간격 · 보유 감시 5초");
+  setText("#conditions-schedule", us ? "개장 +3분 첫 분석, 이후 개장 기준 5분 · 보유 감시 5초" : "정규장·NXT 지원종목 애프터 · 5분 분석 / 5초 감시");
   $("#us-session").hidden = !us;
+  $("#kr-session").hidden = us;
+  if(!us){const a=s.krSession?.afterMarket;setText("#kr-session", "국내 모의매매 · "+(s.krSession?.kind==="NXT_AFTER"?"애프터마켓 운영 중 · ":"")+(a?.singlePriceAuctionEndTime?"NXT 지원종목 애프터 "+stamp(Date.parse(a.singlePriceAuctionEndTime))+"–"+stamp(Date.parse(a.endTime)):"NXT 애프터 일정 확인 대기")+" · 통합 시세 기반 · 시간외 단일가 아님");}
   if (us) {
     const regular = s.session?.regularMarket;
     const hours = regular ? "정규장 " + stamp(Date.parse(regular.startTime)) + "–" + stamp(Date.parse(regular.endTime)) + " (한국 시간)"
@@ -231,7 +233,7 @@ function render() {
   manual.hidden = !isDashboard();
   manual.disabled = manualRunning || preview || !loaded || Boolean(failure) || !data.connected || data.finished;
   manual.title = !data.connected ? "토스증권 API를 먼저 연결해 주세요."
-    : preview ? "실제 계좌 화면에서 사용하세요." : "정규장 연속매매 시간에 모의 거래를 한 번 실행합니다.";
+    : preview ? "실제 계좌 화면에서 사용하세요." : "지원되는 세션에서 모의 거래를 한 번 실행합니다.";
   manual.lastChild.textContent = manualRunning ? "분석 중" : "거래 실행";
   $("#manual-result").hidden = preview || !$("#manual-message").textContent;
   $("#demo-toggle").disabled = manualRunning;
@@ -380,7 +382,7 @@ function renderAnalytics(s) {
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");
-  setText("#conditions-rules", (isUs() ? "미국 현지 정규장만 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장 연속매매 시간에 운영합니다. ")
+  setText("#conditions-rules", (isUs() ? "미국 현지 정규장만 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장과 NXT 지원 종목 애프터마켓에서 모의 운영합니다. 애프터는 KRX+NXT 통합 시세·호가 기준이며 NXT 단독 체결을 재현하지 않습니다. ")
     + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 보유분은 +5% 목표가에 당일 매도 주문을 미리 두며 손절·악재·추세 약화 시 취소하고 보호 매도를 우선합니다. 최대 20종목·종목별 비중 상한 없이 가용 현금 내 주문, 주가 기준 −7% 손절·+5% 익절을 적용합니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
   const version = selectedMarket + ":" + (model?.version ?? "default");
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {

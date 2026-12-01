@@ -24,7 +24,7 @@ test("ten-minute KR schedule has distinct stable IDs, opening delay and no late 
   assert.equal(slotFor(at("09:10")).id, "2026-11-25T09:10");
   assert.equal(slotFor(at("09:20")).id, "2026-11-25T09:20");
   assert.equal(slotFor(at("09:14")), null);
-  assert.equal(slotFor(at("16:10")), null);
+  assert.equal(slotFor(at("16:10")).review, false);
   assert.equal(slotFor(at("16:00")).review, true);
 });
 test("upgrading preserves historical fills, cash and positions without retroactive charges", () => {

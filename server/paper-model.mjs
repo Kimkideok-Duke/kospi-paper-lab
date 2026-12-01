@@ -1,6 +1,6 @@
 import { activateDailyPolicy } from "./strategy-policy.mjs";
 export const STOP_LOSS_PCT = 7;
-export const MODEL_VERSION = "paper-v11-unrestricted-buy-20";
+export const MODEL_VERSION = "paper-v12-nxt-after";
 export const MAX_POSITIONS = 20;
 export const defaults = market => ({ commissionBps: market === "US" ? 10 : 1.5, taxBps: market === "US" ? 0 : 20,
   fxSpreadBps: market === "US" ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 });
@@ -21,9 +21,10 @@ export function upgradePaper(state, market, now) {
     state.capitalRisk = { enabled:true, sizingLimits:false, maxPositions:MAX_POSITIONS, dailyPausePct:state.capitalRisk?.dailyPausePct ?? 1 };
     state.paperModel = { enabled: true, code: MODEL_VERSION, version: MODEL_VERSION + ":" + (state.versions.length + 1), config, appliedAt: now };
     state.versions.push({ id: state.paperModel.version, time: now, baseline: paperTotal(state, market),
-      tradeCount: state.trades.length, config: { ...config }, rules: "5분 분석 · 5초 보유 감시 · 호가 잔량 10% · 최대20종목 · 매수 금액 상한 해제(수수료·예약금 제외 가용 현금) · 일손실1% 매수중지 · 장중 뉴스 2분/공시 1분 · 급등 추격 제한 · 손절 후 30분 대기 · 보호 매도 잔량 재평가 · −7%/+5%" });
+      tradeCount: state.trades.length, config: { ...config }, rules: "5분 분석 · 5초 보유 감시 · 호가 잔량 10% · 최대20종목 · 매수 금액 상한 해제(수수료·예약금 제외 가용 현금) · 일손실1% 매수중지 · 국내 NXT 지원종목 애프터마켓(통합 시세 모의) · 장중 뉴스 2분/공시 1분 · 급등 추격 제한 · 손절 후 30분 대기 · 보호 매도 잔량 재평가 · −7%/+5%" });
   }
   activateDailyPolicy(state, market, now);
+  if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
   if (state.monitorPolicy?.intervalMs !== 5000) {
     state.monitorPolicy = { intervalMs: 5000, appliedAt: now };
     if (hadModel) state.versions.push({ id: 'monitor-5s:' + (state.versions.length + 1), time: now, baseline: paperTotal(state, market),
@@ -96,7 +97,8 @@ function observeExecution(row, book, now, currency) {
 }
 
 export function executePaper(state, { market, now, regularStart, regularEnd, quotes, books = new Map(), candidates = [], previous,
-  review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit }) {
+  review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit,
+  riskSessionStart=regularStart,allowedSymbols=null,sessionKind=null }) {
   const config = state.paperModel.config;
   if (market === "KR") fx ??= { rate: 1, from: now, until: now + 60000 };
   if (!fx || !Number.isFinite(fx.rate) || !(fx.rate > 0) || !Number.isFinite(fx.from) || !Number.isFinite(fx.until)
@@ -110,12 +112,13 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   if (review || now < regularStart || now >= regularEnd) return [];
   const risk = state.capitalRisk;
   const equity = paperTotal(state, market);
-  const valuationsFresh = state.positions.every(p => fresh(quotes.get(p.symbol)));
-  if (risk?.enabled && valuationsFresh && state.riskSession?.start !== regularStart) {
-    state.riskSession = { start:regularStart, baseline:equity, initializedAt:now, paused:false };
+  const tradable=symbol=>!allowedSymbols||allowedSymbols.has(symbol);
+  const valuationsFresh = state.positions.every(p => !tradable(p.symbol)||fresh(quotes.get(p.symbol)));
+  if (risk?.enabled && valuationsFresh && state.riskSession?.start !== riskSessionStart) {
+    state.riskSession = { start:riskSessionStart, baseline:equity, initializedAt:now, paused:false };
   }
   const session = state.riskSession;
-  if (risk?.enabled && valuationsFresh && session?.start === regularStart && session.baseline > 0) {
+  if (risk?.enabled && valuationsFresh && session?.start === riskSessionStart && session.baseline > 0) {
     session.lossPct = Math.max(0,(1-equity/session.baseline)*100);
     session.paused ||= session.lossPct >= risk.dailyPausePct;
   }
@@ -130,6 +133,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       executionStyle: plan.style ?? "MARKETABLE_LIMIT",
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
+    if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
   }
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     const q = quotes.get(o.symbol);
@@ -139,6 +143,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   for (const p of [...state.positions]) {
+    if(!tradable(p.symbol))continue;
     const q = quotes.get(p.symbol);
     if (!fresh(q)) continue;
     const reason = openingExit?.(p, q.price) ?? reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
@@ -173,6 +178,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if (!monitor) for (const c of candidates) {
+    if(!tradable(c.symbol))continue;
     const signal = quotes.get(c.symbol);
     if (!fresh(signal)) continue;
     const observation = {symbol:c.symbol, session:regularStart, time:now, price:signal.price, score:c.score ?? null,
@@ -234,6 +240,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   }
   const orders = state.paperOrders.filter(activeOrder).sort((a, b) => (a.side === "SELL" ? 0 : 1) - (b.side === "SELL" ? 0 : 1));
   for (const order of orders) {
+    if(!tradable(order.symbol)){order.note='NXT 지원·거래 가능 상태 미확인으로 체결 보류';continue;}
     if (risk?.enabled && order.side === 'BUY' && state.riskSession?.paused) {
       order.status = 'CANCELED';
       order.note = '당일 손실 한도 도달';
@@ -320,6 +327,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         strategyVersion: order.strategyVersion, source: order.source === "event" ? "event" : source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
+        ...(sessionKind?{sessionKind,priceSource:sessionKind==='NXT_AFTER'?'KRX_NXT_CONSOLIDATED':undefined}:{}),
         reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };

@@ -13,7 +13,7 @@ export function closingTargets(state, market, date, session, now=Date.now()) {
   const holdings = new Map(), targets = new Map();
   let cash = INITIAL, ledgerComplete = true;
   for (const t of [...state.trades].sort((a,b) => a.time-b.time || Number(a.id)-Number(b.id))) {
-    if (!Number.isFinite(t.time) || t.time > session.end) continue;
+    if (!Number.isFinite(t.time) || t.time > (session.tradingEnd??session.end)) continue;
     const amount = t.cashAmount ?? t.amount;
     if (Number.isFinite(amount)) cash += t.side === 'BUY' ? -amount : amount; else ledgerComplete=false;
     const row = holdings.get(t.symbol) ?? { symbol: t.symbol, name: t.name, quantity: 0 };

@@ -5,6 +5,7 @@ import { markPaper } from "./paper-model.mjs";
 import { strategyPolicy, activateDailyPolicy } from "./strategy-policy.mjs";
 import { recordReviewEvidence } from "./daily-review.mjs";
 import { collectClosingCandidates, observeClosingStudy } from './closing-study.mjs';
+import { krTradeWindow, nxtEligibleSymbols } from './kr-sessions.mjs';
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { marketTransport, MarketTransportError } from "./market-transport.mjs";
@@ -180,7 +181,7 @@ export async function scan(state, slot, client, now) {
   const phase = marketPhase(day, now, slot);
   if (phase === "closed") {
     const status = day?.today?.date === slot.date && day.today.integrated?.regularMarket ? "outside" : "closed";
-    return { status, message: status === "closed" ? "토스증권 장 운영 일정상 휴장일입니다." : "정규장 연속매매 시간이 아닙니다." };
+    return { status, message: status === "closed" ? "토스증권 장 운영 일정상 휴장일입니다." : "정규장 또는 NXT 지원종목 애프터 접속매매 시간이 아닙니다." };
   }
 
   if (state.universe?.date !== slot.date) {
@@ -208,9 +209,12 @@ export async function scan(state, slot, client, now) {
     slot.hour === 9 && phase === "trade" ? priorNews ?? collectOpeningNews(day, slot) : null,
   ]);
   if (quotes.size === 0) throw new Error("토스증권에서 유효한 현재가를 받지 못했습니다.");
+  const activeWindow=krTradeWindow(day.today,now);
+  const afterMarket=activeWindow?.kind==='NXT_AFTER';
+  if(afterMarket)slot={...slot,afterMarket:true};
   const regular = day.today.integrated.regularMarket;
-  const regularStart = Date.parse(regular.startTime);
-  const regularEnd = Date.parse(regular.singlePriceAuctionStartTime ?? regular.endTime);
+  const regularStart = activeWindow?.start??Date.parse(regular.startTime);
+  const regularEnd = activeWindow?.end??Date.parse(regular.singlePriceAuctionStartTime ?? regular.endTime);
   const ranked = new Map(nearby(Date.parse(rankings?.rankedAt), Date.now(), 20 * 60_000)
     ? rankings.rankings.map(item => [item.symbol, item]) : []);
   const index = indicators?.find(item => item.symbol === "KOSPI");
@@ -223,13 +227,20 @@ export async function scan(state, slot, client, now) {
   const prior = state.previous?.date === slot.date && Number.isFinite(state.previous.time)
     && now - state.previous.time >= 0 && now - state.previous.time <= 13 * 60_000 ? state.previous.prices : null;
   const current = Date.now();
-  const eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
+  let eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
     new Set(state.positions.map(p => p.symbol)), state.cash) : [];
+  let allowedSymbols=null;
+  if(afterMarket){
+    const check=[...new Set([...eligible.slice(0,30).map(s=>s.symbol),...state.positions.map(p=>p.symbol),
+      ...(state.paperOrders??[]).filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])];
+    allowedSymbols=new Set(await nxtEligibleSymbols(state,client,check,Date.now()));
+    eligible=eligible.filter(s=>allowedSymbols.has(s.symbol));
+  }
   const candidates = [];
   for (const stock of eligible.slice(0, 7)) {
     if (client.requests >= 40) break;
     const candidate = await assess(client, stock, slot, regularStart, context);
-    if (candidate) candidates.push(candidate);
+    if (candidate) candidates.push(afterMarket?{...candidate,reason:'NXT 지원종목 애프터 · 통합 시세 모의 · '+candidate.reason}:candidate);
     if (candidates.length >= 5) break;
   }
   candidates.sort((a, b) => b.score - a.score);
@@ -242,7 +253,7 @@ export async function scan(state, slot, client, now) {
       const fillQuotes = await loadPrices(client, interested);
       for (const symbol of interested) quotes.delete(symbol);
       for (const [symbol, quote] of fillQuotes) quotes.set(symbol, quote);
-      if (state.paperModel?.enabled) for (const symbol of interested) books.set(symbol, await client.get("orderbook", { symbol }));
+      if (state.paperModel?.enabled) for (const symbol of interested) if(!allowedSymbols||allowedSymbols.has(symbol))books.set(symbol, await client.get("orderbook", { symbol }));
     }
   }
 
@@ -250,6 +261,7 @@ export async function scan(state, slot, client, now) {
   if (state.paperModel?.enabled) markPaper(state, "KR", quotes, null, finish);
   const baselineEquity = account(state).total;
   const trades = execute(state, { now: finish, regularStart, regularEnd, quotes, previous: prior, candidates,
+    riskSessionStart:activeWindow?.riskStart,allowedSymbols,sessionKind:afterMarket?'NXT_AFTER':null,
     review: phase === "review", manual: slot.manual, event: slot.event, books,
     openingExit: (position, price) => eventExitReason(state, position, price, prior?.[position.symbol], finish, "KR") ?? (news ? openingExitReason(news, position, price, ranked.get(position.symbol)?.price?.basePrice) : null) });
   const freshQuotes = [...quotes.entries()].filter(([, q]) => fresh(q, finish, regularStart));
@@ -273,7 +285,7 @@ export async function scan(state, slot, client, now) {
   ], baselineEquity);
   recordReviewEvidence(state, "KR", quotes, {rate:1}, finish, candidates);
   observeClosingStudy(state,quotes,finish);
-  if(phase==='trade'&&!slot.manual&&!slot.event) {
+  if(phase==='trade'&&!afterMarket&&!slot.manual&&!slot.event) {
     try { await collectClosingCandidates(state,client,{date:slot.date,start:regularStart,end:regularEnd,
       nextDay:day.nextBusinessDay,quotes,rankings,universe,now:Date.now()}); }
     catch { /* Optional observation must not fail or change the trading result. */ }

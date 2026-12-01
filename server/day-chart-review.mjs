@@ -19,10 +19,11 @@ export async function collectDayCharts(state,market,client,scope,now,{budget=6,m
         if(!session)throw Error('missing-session');state.reviewSessions??={};state.reviewSessions[date]=session;
       }catch{state.reviewDayCharts[date]={...old,date,market,status:'partial',records:old?.records??{},nextAttempt:now+300000,reason:'해당 거래일 장 일정 확인 대기'};continue;}
     }
+    session={...session,end:session.tradingEnd??session.end};
     if(session.end<=session.start||session.end-session.start>24*3600000||now<session.end+MINUTE)continue;
     const symbols=[...new Map(state.trades.filter(t=>marketDate(t.time,market)===date).map(t=>[t.symbol,{symbol:t.symbol,name:t.name}])).values()];
     const prior=state.reviewDayCharts[date];
-    const audit=state.reviewDayCharts[date]={...prior,version:DAY_CHART_VERSION,date,market,source:'Toss /candles 1m adjusted=false · 정규장 · 봉 종료 시각',
+    const audit=state.reviewDayCharts[date]={...prior,version:DAY_CHART_VERSION,date,market,source:'Toss /candles 1m adjusted=false · 저장된 매매 세션 · 봉 종료 시각',
       session:{start:session.start,end:session.end},targets:symbols,records:prior?.records??{},reason:null};
     for(const target of symbols){
       if(requests>=budget||processed>=maxSymbols)break;
