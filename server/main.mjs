@@ -17,6 +17,7 @@ import { loadChartCandles } from "./chart-candles.mjs";
 import { tradeChart } from "./trade-chart.mjs";
 import { collectClosingAudits, closingReview } from "./closing-audit.mjs";
 import { collectDayCharts } from "./day-chart-review.mjs";
+import { closingStudySymbols, observeClosingStudy, closingStudyView } from './closing-study.mjs';
 
 const encode = new TextEncoder();
 const decode = new TextDecoder();
@@ -415,7 +416,7 @@ async function runMonitor(env, now = Date.now()) {
           if (draft.eventWatch.sources.some(s => s.status !== "ok")) alertPaper(draft, "event-feed-error", "일부 뉴스·공시 피드를 확인하지 못했습니다. 장중 뉴스·공시 상태를 확인해 주세요.", now);
           const auxiliary = !draft.operations.lastAuxiliary || now - draft.operations.lastAuxiliary >= 60000;
           const symbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),
-            ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500"])] : [])])];
+            ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now)])] : [])])];
           const quotes = market === "US" ? await loadUsPrices(reads, symbols) : await loadPrices(reads, symbols);
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
           const books = new Map();
@@ -426,6 +427,7 @@ async function runMonitor(env, now = Date.now()) {
             if (!q || Date.now() - q.time > 90_000 || q.time < start) alertPaper(draft, "stale-quote:" + symbol, symbol + "의 최신 정규장 시세가 없어 체결을 보류했습니다.", now);
           }
           const finish = Date.now();
+          if(market==='KR')observeClosingStudy(draft,quotes,finish);
           markPaper(draft, market, quotes, fx, finish);
           const baselineEquity = market === "US" ? usAccount(draft).total : account(draft).total;
           const previous = draft.previous?.date === date ? (draft.previous.prices ?? draft.previous) : null;
@@ -500,7 +502,7 @@ function view(row, env) {
     start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
     connected: Boolean(row?.secrets), totals: account(state),
-    positions: state.positions, trades: state.trades,
+    positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),
     history: state.history, scans: state.scans.slice(-100),
     openingNews: state.scans.findLast(item => item.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError,
@@ -669,7 +671,7 @@ async function handler(request, env) {
     return new Response(content, { headers: { ...protect, "content-type": type,
       "cache-control": pathname === "/" ? "no-store" : "public, max-age=300" } });
   }
-  if (request.method === "GET" && ["/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(pathname)) {
+  if (request.method === "GET" && ["/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(pathname)) {
     return new Response(assets["/"][1], { headers: { ...protect, "content-type": assets["/"][0], "cache-control": "no-store" } });
   }
   return new Response("페이지를 찾을 수 없습니다.", { status: 404, headers: protect });

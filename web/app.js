@@ -179,6 +179,13 @@ function openingNewsBrief(news) {
     (items.length ? '<ul class="news-items">' + items.join('') + '</ul>' : '');
 }
 
+function renderClosingStudy(study) {
+  const summary=study?.summary??{days:0,candidates:0,observed:0,meanPct:null};
+  $('#closing-study-summary').innerHTML=[['관측 일수',summary.days+'일'],['선정 후보 / 개장 +5분 관측',summary.candidates+' / '+summary.observed+'건'],['개장 +5분 비용 반영 평균',summary.meanPct===null?'표본 대기':pct(summary.meanPct)]].map(([label,value])=>'<article class="metric card"><div><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div></article>').join('');
+  const outcome=o=>!o?'다음 관측 대기':o.status==='missed'?'<span class="small">자료 없음</span>':'<strong class="'+tone(o.costAdjustedPct)+'">'+pct(o.costAdjustedPct)+'</strong><div class="small">'+money(o.price)+' · '+stamp(o.time)+'<br>비용 전 '+pct(o.grossPct)+'</div>';
+  $('#closing-study-days').innerHTML=study?.days?.length?study.days.map(day=>'<article class="card data-card"><div class="card-heading"><div><h2>'+safe(day.date)+'</h2><p>'+stamp(day.capturedAt)+' 선정 · 다음 거래일 '+safe(day.nextDate)+' · '+day.checked+'개 검사 · '+(day.status==='complete'?'조회 완료':day.status==='partial'?'일부 자료 부족':'조회 불가')+'</p></div><span class="plain-badge">'+day.candidates.length+'개 후보</span></div>'+(day.candidates.length?table(['종목 / 기준가','선정 근거','다음 개장 +5분','+30분','마감 전'],day.candidates.map(c=>'<tr><td><strong>'+safe(c.name)+'</strong><div class="small">'+safe(c.symbol)+' · '+money(c.referencePrice)+'<br>'+stamp(c.referenceAt)+'</div></td><td>30분 '+pct(c.signal.momentumPct)+'<div class="small">고점 거리 '+fixed.format(c.signal.distanceToHighPct)+'% · 거래대금 '+fixed.format(c.signal.amountRatio)+'배<br>최근15분 약 '+money(Math.round(c.signal.last15Amount))+'</div></td><td>'+outcome(c.outcomes.early)+'</td><td>'+outcome(c.outcomes.halfHour)+'</td><td>'+outcome(c.outcomes.late)+'</td></tr>')):'<p>조건을 충족한 후보가 없습니다.'+(day.errors?' 일부 조회가 누락되어 후보 없음과 구분해 기록합니다.':'')+'</p>')+'</article>').join(''):emptyImage('eye','첫 관측을 기다리고 있습니다','앞으로 마감 전 선정한 후보부터 쌓입니다. 과거에 샀다고 소급 기록하지 않습니다.');
+}
+
 function render() {
   const s = current();
   const us = isUs();
@@ -278,6 +285,7 @@ function render() {
     emptyImage("timer", "분석 기록이 없습니다", "API를 연결한 뒤 시간별 결과를 확인할 수 있습니다.");
   renderAnalytics(s);
   renderReviewCalendar(s);
+  renderClosingStudy(data.closingStudy);
   patternPanel.update(page, selectedMarket, data.trades);
   draw();
 }
@@ -290,15 +298,16 @@ function selectPage(url, push = false) {
     preview = false; announced = null; manualRequestId = null; modelFormVersion = null; lastAlertId = null; setText("#manual-message", "");
     Promise.resolve(refreshTask).finally(() => refresh());
   }
-  page = ["/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
+  page = ["/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
   if (push && location.pathname !== page) history.pushState({}, "", page);
-  const views = { "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
+  const views = { "/closing-study":"closing-study", "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
   for (const name of new Set(Object.values(views))) $("#" + name).hidden = name !== views[page];
   $$(".nav a").forEach(link => {
     if (link.getAttribute("href") === page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   const titles = {
+    "/closing-study":["종가 베팅 관측","국내장 후보를 실제 매매와 분리해 저장하고 다음 거래일 가격을 비교합니다."],
     "/patterns": ["차트패턴 분석", "국내장 거래에 패턴 조건을 적용한 가상 결과를 비교하세요."],
     "/us/patterns": ["미국장 차트패턴 분석", "미국장 거래의 수량·비용·환율을 유지한 가상 비교입니다."],
     "/": ["모의투자 대시보드", "토스증권 시세로 진행하는 한 달간의 자동 모의투자입니다."],
@@ -311,7 +320,7 @@ function selectPage(url, push = false) {
   };
   setText("#title", titles[page][0]);
   setText("#subtitle", titles[page][1]);
-  $("#dashboard-actions").hidden = page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
+  $("#dashboard-actions").hidden = page === "/closing-study" || page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
   if (page === "/settings") {
     preview = false;
     $("#api-form").reset();

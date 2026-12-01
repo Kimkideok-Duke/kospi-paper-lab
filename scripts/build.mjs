@@ -39,6 +39,7 @@ await Promise.all([
   copy("server/trading-days.mjs", "dist/server/trading-days.mjs"),
   copy("web/trading-time.mjs", "dist/web/trading-time.mjs"),
   copy("server/toss.mjs", "dist/server/toss.mjs"),
+  copy("server/closing-study.mjs", "dist/server/closing-study.mjs"),
   copy("server/us-news.mjs", "dist/server/us-news.mjs"),
   copy("server/us-engine.mjs", "dist/server/us-engine.mjs"),
   copy("server/us-paper.mjs", "dist/server/us-paper.mjs"),

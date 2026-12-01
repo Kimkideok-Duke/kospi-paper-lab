@@ -4,6 +4,7 @@ import { recordAnalytics } from "./paper-analytics.mjs";
 import { markPaper } from "./paper-model.mjs";
 import { strategyPolicy, activateDailyPolicy } from "./strategy-policy.mjs";
 import { recordReviewEvidence } from "./daily-review.mjs";
+import { collectClosingCandidates, observeClosingStudy } from './closing-study.mjs';
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { marketTransport, MarketTransportError } from "./market-transport.mjs";
@@ -271,6 +272,12 @@ export async function scan(state, slot, client, now) {
     ...(index ? [{ symbol: "KOSPI", name: "코스피", price: Number(index.lastPrice), time: Date.parse(index.timestamp), fx: 1 }] : []),
   ], baselineEquity);
   recordReviewEvidence(state, "KR", quotes, {rate:1}, finish, candidates);
+  observeClosingStudy(state,quotes,finish);
+  if(phase==='trade'&&!slot.manual&&!slot.event) {
+    try { await collectClosingCandidates(state,client,{date:slot.date,start:regularStart,end:regularEnd,
+      nextDay:day.nextBusinessDay,quotes,rankings,universe,now:Date.now()}); }
+    catch { /* Optional observation must not fail or change the trading result. */ }
+  }
   const message = phase === "review" ? "16시 모의 계좌 평가를 기록했습니다."
     : finish >= regularEnd ? "분석 중 연속매매 시간이 끝나 모의 주문을 건너뛰었습니다."
     : trades.length ? trades.length + "건의 모의 거래를 기록했습니다."
