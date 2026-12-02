@@ -6,6 +6,10 @@ import {historicalContext,validateArchive,researchBook,researchSpread} from './e
 import {completedCycles} from '../server/chart-patterns.mjs';
 
 export const REFERENCE_PARAMETERS=Object.freeze({momentum:.15,spread:.2,pattern:false});
+export const REPLAY_STRATEGY='fixed-v12';
+const strategyErrors=strategy=>strategy===REPLAY_STRATEGY?[]:[
+  '요청한 기준 전략 '+String(strategy)+'의 재현은 지원하지 않습니다. 현재 재현기는 fixed-v12 국내 정규장 규칙만 실행하며 종목별 동적 기준·세션 관측을 재현하지 않습니다.'
+];
 
 export function qualification(trial,reference){
   const reasons=[],train=trial.train,validation=trial.validation,baseline=reference.validation;
@@ -24,11 +28,11 @@ export function qualification(trial,reference){
   return {qualified:!reasons.length,reasons};
 }
 
-export function replay(archive,parameters,{from,until}) {
-  const errors=validateArchive(archive);
-  if(errors.length) return {status:'blocked',errors};
+export function replay(archive,parameters,{from,until,strategy=REPLAY_STRATEGY}) {
+  const errors=[...validateArchive(archive),...strategyErrors(strategy)];
+  if(errors.length) return {status:'blocked',errors,strategy};
   const rows=archive.snapshots.filter(r=>r.date>=from&&r.date<=until).sort((a,b)=>a.time-b.time);
-  if(!rows.length)return {status:'blocked',parameters,from,until,errors:['선택한 기간의 과거 스냅샷 없음']};
+  if(!rows.length)return {status:'blocked',strategy,parameters,from,until,errors:['선택한 기간의 과거 스냅샷 없음']};
   const state=initialState(),quotes=new Map(),books=new Map();
   let peak=10000000,drawdown=0;
   const decisions=[];
@@ -61,14 +65,14 @@ export function replay(archive,parameters,{from,until}) {
   const complete=completedCycles(state.trades).complete.filter(c=>!c.invalid&&c.sells.every(t=>Number.isFinite(t.realized)));
   const completedDays=new Set(complete.map(c=>new Date(c.sells.at(-1).time+9*3600000).toISOString().slice(0,10))).size;
   const costs=state.costs??{};
-  return {status:'complete',parameters,from,until,returnPct:(equity/10000000-1)*100,
+  return {status:'complete',strategy,parameters,from,until,returnPct:(equity/10000000-1)*100,
     maxDrawdownPct:drawdown,sellOrders,completedTrips:complete.length,completedDays,
     explicitCosts:(costs.commission??0)+(costs.transactionTax??0)+(costs.fxSpread??0),
     slippage:costs.slippage??0,fills:state.trades.length,decisions};
 }
-export function searchArchive(archive,end,{referenceParameters=REFERENCE_PARAMETERS}={}) {
-  const errors=validateArchive(archive);
-  if(errors.length)return {status:'blocked',errors,promote:false};
+export function searchArchive(archive,end,{referenceParameters=REFERENCE_PARAMETERS,referenceStrategy=REPLAY_STRATEGY}={}) {
+  const errors=[...validateArchive(archive),...strategyErrors(referenceStrategy)];
+  if(errors.length)return {status:'blocked',errors,promote:false,referenceStrategy,replayStrategy:REPLAY_STRATEGY};
   const trials=[];
   for(const momentum of [.15,.2,.25])for(const spread of [.1,.15,.2])for(const pattern of [false,true]){
     const parameters={momentum,spread,pattern};
@@ -85,9 +89,9 @@ export function searchArchive(archive,end,{referenceParameters=REFERENCE_PARAMET
   qualified.sort((a,b)=>b.validation.returnPct-a.validation.returnPct);
   const best=qualified[0];
   const incomplete=trials.some(t=>t.train.status!=='complete'||t.validation.status!=='complete')||reference.train.status!=='complete'||reference.validation.status!=='complete';
-  return {status:incomplete?'blocked':'complete',...(incomplete?{errors:[...new Set(trials.flatMap(t=>[...(t.train.errors??[]),...(t.validation.errors??[])]))]}:{}),trials,promote:false,reference,
+  return {status:incomplete?'blocked':'complete',...(incomplete?{errors:[...new Set(trials.flatMap(t=>[...(t.train.errors??[]),...(t.validation.errors??[])]))]}:{}),trials,promote:false,reference,referenceStrategy,replayStrategy:REPLAY_STRATEGY,
     candidate:best?.parameters??null,
     holdout:best?replay(archive,best.parameters,{from:'2026-11-01',until:end}):null,
     referenceHoldout:best?replay(archive,reference.parameters,{from:'2026-11-01',until:end}):null,
-    note:'코드 기본 기준선 또는 명시한 기준선과 동일 자료·별도 현금 시작 구간 비교. 완결 매매 표본·수익·낙폭·명시 비용·가격 반영 슬리피지를 검사한다. 선정 후보는 운영 적용 전 독립 검토 필요. 전체 전략 재현 범위는 입력 archive의 품질에 의존.'};
+    note:'fixed-v12 국내 정규장 고정 규칙의 명시한 기준선과 동일 자료·별도 현금 시작 구간 비교. 종목별 동적 기준과 프리·애프터 전체 운영 전략의 재현이 아니다. 완결 매매 표본·수익·낙폭·명시 비용·가격 반영 슬리피지를 검사한다. 선정 후보는 운영 적용 전 독립 검토 필요. 재현 범위는 입력 archive의 품질에 의존.'};
 }

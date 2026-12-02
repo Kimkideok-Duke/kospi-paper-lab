@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860">
+  <rect width="1280" height="860" fill="#f4f7fb"/>
+  <text x="64" y="70" font-size="36" font-weight="700" fill="#182c45">빼도 되는 대기와, 지켜야 하는 대기</text>
+  <text x="64" y="112" font-size="23" fill="#526780">수집기와 차트 조회가 같은 전송기를 사용 · 길이는 시간 비율이 아님</text>
+  <rect x="48" y="150" width="1184" height="124" rx="18" fill="#ffffff"/>
+  <text x="72" y="188" font-size="24" font-weight="700" fill="#182c45">변경 전</text>
+  <rect x="72" y="210" width="290" height="44" rx="8" fill="#ffe2d8"/>
+  <text x="217" y="240" text-anchor="middle" font-size="22" fill="#914c33">수집기 고정 400ms 대기</text>
+  <text x="385" y="241" font-size="25" fill="#526780">→</text>
+  <rect x="440" y="210" width="704" height="44" rx="8" fill="#d5e9ff"/>
+  <text x="792" y="240" text-anchor="middle" font-size="22" fill="#20568b">공통 전송기에서 호출 간격과 응답 한도를 다시 확인</text>
+  <text x="64" y="331" font-size="25" font-weight="700" fill="#182c45">변경 후: 중복 대기는 제거하고, 공통 제한과 저장 순서는 유지</text>
+  <rect x="72" y="370" width="320" height="76" rx="14" fill="#d0eee6"/>
+  <text x="232" y="416" text-anchor="middle" font-size="26" font-weight="700" fill="#216655">과거 분봉 다음 페이지</text>
+  <rect x="72" y="476" width="320" height="76" rx="14" fill="#e8edf4"/>
+  <text x="232" y="522" text-anchor="middle" font-size="24" fill="#526780">다른 차트 조회</text>
+  <line x1="405" y1="408" x2="486" y2="438" stroke="#3c7394" stroke-width="4"/>
+  <line x1="405" y1="514" x2="486" y2="474" stroke="#3c7394" stroke-width="4"/>
+  <rect x="510" y="370" width="680" height="182" rx="18" fill="#d5e9ff"/>
+  <text x="540" y="418" font-size="29" font-weight="700" fill="#20568b">공통 MARKET_DATA_CHART 대기열</text>
+  <text x="540" y="463" font-size="23" fill="#20568b">그룹별 최소 간격 · 더 낮은 실제 응답 한도</text>
+  <text x="540" y="505" font-size="23" fill="#20568b">잔여량 소진과 Reset · 429 재시도 대기</text>
+  <line x1="850" y1="565" x2="850" y2="606" stroke="#3c7394" stroke-width="4"/>
+  <polygon points="839,598 861,598 850,616" fill="#3c7394"/>
+  <rect x="510" y="632" width="680" height="95" rx="16" fill="#d0eee6"/>
+  <text x="540" y="670" font-size="25" font-weight="700" fill="#216655">응답을 받은 수집 페이지 저장</text>
+  <text x="540" y="705" font-size="22" fill="#216655">압축 파일 확정 → 진행 상태 저장 → 다음 페이지</text>
+  <text x="72" y="674" font-size="23" font-weight="700" fill="#182c45">수집 요청은 순차 진행</text>
+  <text x="72" y="710" font-size="21" fill="#526780">별도 토큰·운영 인스턴스 없음</text>
+  <text x="64" y="803" font-size="21" fill="#526780">코드 기반 설명도 · 실제 시세·계좌·성과 자료 없음 · 대기열과 저장 순서 설명</text>
+</svg>

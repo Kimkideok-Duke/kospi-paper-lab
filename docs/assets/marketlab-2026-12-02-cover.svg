@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#101b31"/>
+  <rect x="64" y="62" width="306" height="42" rx="12" fill="#243650"/>
+  <text x="86" y="91" font-size="21" font-weight="700" fill="#8fe5d0">MARKETLAB · DEVLOG 07</text>
+  <text x="64" y="214" font-size="55" font-weight="700" fill="#ffffff">거래 시간을 넓히고,</text>
+  <text x="64" y="292" font-size="47" font-weight="700" fill="#e4ecf8">판단과 비교의 기준을 맞추다</text>
+  <text x="67" y="352" font-size="24" fill="#aebdd3">장외 세션 · 종목별 기준 · 첫날 비교 · 분봉 수집</text>
+  <rect x="64" y="414" width="360" height="170" rx="20" fill="#1e3049"/>
+  <text x="88" y="465" font-size="29" font-weight="700" fill="#8fe5d0">같은 거래일</text>
+  <text x="88" y="514" font-size="22" fill="#e4ecf8">프리 → 정규 → 애프터</text>
+  <text x="88" y="552" font-size="21" fill="#aebdd3">일손실 중단은 이어서 유지</text>
+  <rect x="460" y="414" width="360" height="170" rx="20" fill="#1e3049"/>
+  <text x="484" y="465" font-size="29" font-weight="700" fill="#8fe5d0">각 종목의 자료</text>
+  <text x="484" y="514" font-size="22" fill="#e4ecf8">방향 · 변동폭 · 거래량</text>
+  <text x="484" y="552" font-size="21" fill="#aebdd3">부족한 근거는 미확인으로</text>
+  <rect x="856" y="414" width="360" height="170" rx="20" fill="#1e3049"/>
+  <text x="880" y="465" font-size="29" font-weight="700" fill="#8fe5d0">공통 호출 제한</text>
+  <text x="880" y="514" font-size="22" fill="#e4ecf8">중복 대기만 제거</text>
+  <text x="880" y="552" font-size="21" fill="#aebdd3">저장한 지점에서 이어받기</text>
+  <text x="66" y="657" font-size="21" fill="#aebdd3">2026.12.02 개발 기록 · 구현 설명용 표지 · 실제 계좌·시세 자료 없음</text>
+</svg>
