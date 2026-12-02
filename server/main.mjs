@@ -1,3 +1,4 @@
+import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
@@ -327,6 +328,20 @@ async function refreshReviewCharts(env,market,date){
     return {date,...progress,status:a?.status??'waiting',confirmed:a?.confirmed??0,total:a?.targets?.length??0};
   });
 }
+async function refreshBenchmarkHistory(env,market){
+  return locked(env,async(credentials,write,owner)=>{
+    const row=market==='US'?await usRecord(env):credentials,state=row?JSON.parse(row.state):null;
+    if(!state)throw new RequestError(404,'계좌 자료가 없습니다.');
+    const token=credentials.access_token?await openSecret(env,credentials.access_token,'toss:token'):null;
+    if(!token?.value||token.expires<=Date.now()+10000)throw new RequestError(503,'유효한 시세 연결이 필요합니다.');
+    const result=await backfillBenchmarkStart(state,market,marketClient(token.value),Date.now());
+    if(market==='US'){
+      const saved=await env.DB.prepare('UPDATE us_campaign SET state=? WHERE id=1 AND EXISTS(SELECT 1 FROM campaign WHERE id=1 AND lock_owner=? AND lock_until>?)').bind(JSON.stringify(state),owner,Date.now()).run();
+      if(!saved.meta.changes)throw new RequestError(409,'비교 자료 저장 잠금 시간이 초과되었습니다.');
+    }else await write(state,credentials.secrets,credentials.access_token);
+    return result;
+  });
+}
 async function runMonitor(env, now = Date.now()) {
   const results = [], triggers = [];
   for (const market of ["KR", "US"]) {
@@ -638,6 +653,7 @@ async function handler(request, env) {
     }
     if (request.method === "POST") {
       requireSameOrigin(request);
+      if(['/api/benchmarks/history','/api/us/benchmarks/history'].includes(pathname))return json(await refreshBenchmarkHistory(env,pathname.includes('/us/')?'US':'KR'));
       if(['/api/reviews/charts','/api/us/reviews/charts'].includes(pathname)){
         const {date}=(await body(request))??{};
         if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+'T00:00:00Z'))||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)throw new RequestError(400,'거래일 형식을 확인해 주세요.');

@@ -1,3 +1,4 @@
+import { benchmarkViews } from './benchmark-history.mjs';
 import { paperTotal, upgradePaper, activeOrder } from "./paper-model.mjs";
 const day = (now, market) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: market === "US" ? "America/New_York" : "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now).map(p => [p.type, p.value]));
@@ -74,7 +75,7 @@ export function analyticsView(state, market) {
     estimatedCapitalTax, afterEstimatedTax: total - estimatedCapitalTax,
     attribution: { pricePnl, fxPnl, costPnl: attributedRealized + openPnl - pricePnl - fxPnl,
       total: attributedRealized + openPnl, legacyRealized: sells.filter(t => !t.strategyVersion).reduce((sum, t) => sum + t.realized, 0) },
-    daily, benchmarks: Object.values(state.benchmarks ?? {}).map(b => ({ ...b, points: b.points.slice(-500) })),
+    daily, benchmarks: benchmarkViews(state),
     versions: (state.versions ?? []).map((v, i, all) => {
       const fills = state.trades.filter(t => t.strategyVersion === v.id);
       const end = all[i + 1];
@@ -84,5 +85,5 @@ export function analyticsView(state, market) {
     }), model: state.paperModel ?? null,
     pendingOrders: (state.paperOrders ?? []).filter(activeOrder), orders: (state.paperOrders ?? []).slice(-100).reverse(),
     alerts: (state.alerts ?? []).slice(-50).reverse(), operations: state.operations ?? {},
-    notes: "기존 거래는 소급 변경하지 않음 · 벤치마크는 표시된 측정 시작 이후의 원화 가격수익률(비용·배당 제외) · 통계는 매도 체결별 기준 · 해외 양도세는 이 모의계좌만의 연간 공제 250만원·22% 추정, 현금 미차감 · ETF 보유기간 과세·배당세·미국 제비용 등 미포함" };
+    notes: "기존 거래는 소급 변경하지 않음 · 벤치마크는 첫 계좌 관측부터 누적 비교(시작 시세 미확인 대상은 표시된 측정 시작부터); 원화 가격수익률(비용·배당 제외) · 통계는 매도 체결별 기준 · 해외 양도세는 이 모의계좌만의 연간 공제 250만원·22% 추정, 현금 미차감 · ETF 보유기간 과세·배당세·미국 제비용 등 미포함" };
 }

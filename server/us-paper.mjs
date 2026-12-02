@@ -1,3 +1,4 @@
+import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { fresh, rate, percentage, weight } from "./engine.mjs";
 import { executeUs, usAccount, usdQuoteMap, validFx } from "./us-engine.mjs";
@@ -138,6 +139,7 @@ export async function scanUs(state, slot, client, calendar) {
     selection: "NASDAQ·NYSE·AMEX의 거래대금 상위 100종목 중 주식·ETF",sessionKind:slot.sessionKind??'REGULAR' };
   if (state.paperModel?.enabled) recordAnalytics(state, "US", finish, ["SPY", "QQQ"].flatMap(symbol => quotes.has(symbol)
     ? [{ symbol, name: symbol === "SPY" ? "SPY · S&P 500" : "QQQ · NASDAQ 100", price: quotes.get(symbol).price, time: quotes.get(symbol).time, fx: fillFx.rate }] : []), baselineEquity);
+  if(!slot.manual&&!slot.event)await backfillBenchmarkStart(state,'US',client,Date.now());
   recordReviewEvidence(state, "US", quotes, fillFx, finish, candidates);
   return { status: slot.review ? "review" : "ok", trades, totals, news,
     message: slot.review ? "미국장 마감 모의 계좌 평가를 기록했습니다."

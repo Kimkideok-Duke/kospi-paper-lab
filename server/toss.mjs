@@ -1,3 +1,4 @@
+import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { account, execute, fresh, kst, marketPhase, percentage, quoteMap, rate, weight } from "./engine.mjs";
 import { collectOpeningNews, openingExitReason, openingSignal } from "./us-news.mjs";
@@ -290,6 +291,7 @@ export async function scan(state, slot, client, now) {
     ...(quotes.has("069500") ? [{ symbol: "069500", name: "KODEX 200", price: quotes.get("069500").price, time: quotes.get("069500").time, fx: 1 }] : []),
     ...(index ? [{ symbol: "KOSPI", name: "코스피", price: Number(index.lastPrice), time: Date.parse(index.timestamp), fx: 1 }] : []),
   ], baselineEquity);
+  if(!slot.manual&&!slot.event)await backfillBenchmarkStart(state,'KR',client,Date.now());
   recordReviewEvidence(state, "KR", quotes, {rate:1}, finish, candidates);
   observeClosingStudy(state,quotes,finish);
   if(phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event) {

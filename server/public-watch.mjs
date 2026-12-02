@@ -1,3 +1,4 @@
+import { benchmarkViews } from './benchmark-history.mjs';
 import {randomBytes} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
@@ -16,8 +17,8 @@ export function publicPortfolio(state,market){
   const value=positions.reduce((n,p)=>n+(p.valueKrw??0),0),cash=number(state.cash),total=cash==null?null:cash+value;
   return {market,currency:market==='US'?'USD':'KRW',initial:10000000,cash,total,pnl:total==null?null:total-10000000,positions,tradingDays:days,tradingSessions:sessions,
     history:(state.history??[]).filter(h=>open(h.time)).slice(-240).map(h=>({time:number(h.time),total:number(h.total)})),
-    benchmarks:Object.values(state.benchmarks??{}).slice(0,4).map(b=>({symbol:symbol(b.symbol),name:instrument(b.name),since:number(b.since),time:number(b.time),strategyPct:number(b.strategyPct),returnPct:number(b.returnPct),
-      points:(b.points??[]).filter(p=>open(p.time)).slice(-500).map(p=>({time:number(p.time),strategyPct:number(p.strategyPct),benchmarkPct:number(p.benchmarkPct)}))})),
+    benchmarks:benchmarkViews(state).slice(0,4).map(b=>({symbol:symbol(b.symbol),name:instrument(b.name),since:number(b.since),time:number(b.time),strategyPct:number(b.strategyPct),returnPct:number(b.returnPct),
+      points:(b.points??[]).filter(p=>open(p.time)).map(p=>({time:number(p.time),strategyPct:number(p.strategyPct),benchmarkPct:number(p.benchmarkPct)}))})),
     trades:(state.trades??[]).filter(t=>['BUY','SELL'].includes(t.side)).slice(-5).reverse().map(t=>({time:number(t.time),symbol:symbol(t.symbol),name:instrument(t.name),side:t.side,quantity:number(t.quantity),price:number(market==='US'?t.priceUsd:t.price),realized:t.side==='SELL'?number(t.realized):null}))};
 }
 

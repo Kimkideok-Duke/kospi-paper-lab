@@ -56,6 +56,7 @@ test('public charts label money/time axes, preserve irregular elapsed time and c
   assert.ok(Math.abs((coords[1][0]-coords[0][0])/(coords[2][0]-coords[0][0])-.1)<.00001);
   assert.ok(chart.children.some(n=>n.textContent==='금액 (원)'));assert.ok(chart.children.some(n=>n.textContent==='시간 (한국)'));
   assert.ok(get('#benchmark-chart').children.some(n=>n.textContent==='수익률 (%)'));
+  assert.ok(get('#benchmark-chart').children.some(n=>n.textContent==='날짜 (한국)'));
   assert.equal(get('#benchmark-rows').children[0].children.at(-1).textContent,'-1%p');
   // Pointer coordinates can be CSS-scaled; show the nearest saved observation, not interpolated money.
   chart.getBoundingClientRect=()=>({left:20,width:450});

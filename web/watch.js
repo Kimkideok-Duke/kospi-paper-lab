@@ -47,10 +47,10 @@ function plot(svg,series,{percent=false}={}){
   const ticks=width<600?2:4;
   for(let i=0;i<=ticks;i++){const t=timeline.decode(from+(until-from)*i/ticks),x=left+(width-left-right)*i/ticks;svgNode(svg,'line',{x1:x,x2:x,y1:bottom,y2:bottom+5,stroke:'#92a5b7'});
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:market==='US'?'America/New_York':'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(t).map(p=>[p.type,p.value]));
-    svgNode(svg,'text',{x,y:bottom+23,'text-anchor':'middle',class:'axis-label'},parts.month+'/'+parts.day);svgNode(svg,'text',{x,y:bottom+40,'text-anchor':'middle',class:'axis-label'},parts.hour+':'+parts.minute);
+    svgNode(svg,'text',{x,y:bottom+23,'text-anchor':'middle',class:'axis-label'},parts.month+'/'+parts.day);if(!percent)svgNode(svg,'text',{x,y:bottom+40,'text-anchor':'middle',class:'axis-label'},parts.hour+':'+parts.minute);
   }
   svgNode(svg,'line',{x1:left,x2:left,y1:top,y2:bottom,stroke:'#92a5b7'});svgNode(svg,'line',{x1:left,x2:width-right,y1:bottom,y2:bottom,stroke:'#92a5b7'});
-  svgNode(svg,'text',{x:8,y:16,class:'axis-label'},percent?'수익률 (%)':'금액 (원)');svgNode(svg,'text',{x:width-right,y:height-3,'text-anchor':'end',class:'axis-label'},market==='US'?'시간 (미국 동부)':'시간 (한국)');
+  svgNode(svg,'text',{x:8,y:16,class:'axis-label'},percent?'수익률 (%)':'금액 (원)');svgNode(svg,'text',{x:width-right,y:height-3,'text-anchor':'end',class:'axis-label'},percent?(market==='US'?'날짜 (미국 동부)':'날짜 (한국)'):(market==='US'?'시간 (미국 동부)':'시간 (한국)'));
   for(const s of series){const rows=s.points.filter(p=>timeline.accept(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);if(!rows.length)continue;
     svgNode(svg,'polyline',{points:rows.map(p=>X(p.time)+','+Y(p.value)).join(' '),fill:'none',stroke:s.color,'stroke-width':2.5});if(rows.length===1)svgNode(svg,'circle',{cx:X(rows[0].time),cy:Y(rows[0].value),r:3,fill:s.color});
   }if(!percent)bindEquityHover(svg,(series[0]?.points??[]).filter(p=>timeline.accept(p.time)),{width,left,right,top,bottom,from,until,X,Y,encode:timeline.encode});return true;
@@ -61,14 +61,14 @@ function renderComparison(p){
   for(const [i,b] of benchmarks.entries()){
     const row=document.createElement('tr');cell(row,b.name||b.symbol);const period=cell(row,time(b.since)),observed=document.createElement('small');observed.textContent='최근 시세 '+time(b.time);period.append(observed);cell(row,percentage(b.strategyPct));cell(row,percentage(b.returnPct));
     const difference=Number.isFinite(b.strategyPct)&&Number.isFinite(b.returnPct)?b.strategyPct-b.returnPct:null;cell(row,difference==null?'—':(difference>0?'+':'')+n.format(difference)+'%p',difference==null?'':difference>=0?'gain':'loss');body.append(row);
-    // Match the original dashboard: the strategy line uses the first benchmark's period.
-    // The table retains every benchmark's own saved starting equity and FX period.
+    // The full-period strategy and market series share the saved campaign anchor.
+    // Missing historical anchors keep their actual, explicitly displayed start.
     if(i===0)series.push({name:'전략 · '+(b.name||b.symbol)+' 기준',color:'#6545e2',points:(b.points??[]).map(v=>({time:v.time,value:v.strategyPct}))});
     series.push({name:b.name||b.symbol,color:colors[i],points:(b.points??[]).map(v=>({time:v.time,value:v.benchmarkPct}))});
   }
   for(const s of series){const label=document.createElement('span');label.textContent=s.name;label.className=s.color==='#6545e2'?'legend-strategy':'legend-market'+colors.indexOf(s.color);legend.append(label);}
   const hasPoints=plot($('#benchmark-chart'),series,{percent:true});
-  text('#benchmark-note',hasPoints?'기존 대시보드와 같은 저장 기준 · 비교 대상별 측정 시작 이후 원화 가격수익률입니다. 미국 ETF는 환율 변동을 포함하며 배당 재투자 수익률은 아닙니다.':'정규장 비교 데이터 수집 대기 · 관람 화면에서 시세를 추가 조회하지 않습니다.');
+  text('#benchmark-note',hasPoints?'첫 거래일 전체 기간 비교 · 시작 시세를 확인하지 못한 대상은 표시된 측정 시작부터 비교합니다. 미국 ETF는 환율 변동을 포함하며 배당 재투자 수익률은 아닙니다.':'정규장 비교 데이터 수집 대기 · 관람 화면에서 시세를 추가 조회하지 않습니다.');
 }
 function render(){
   if(!data)return;const p=data.markets.find(p=>p.market===market);if(!p)return;

@@ -371,7 +371,7 @@ function renderAnalytics(s) {
   setText("#fx-attribution", "주가 기여 " + signed(fx.pricePnl ?? 0) + " + 환율 기여 " + signed(fx.fxPnl ?? 0) + " + 비용·반올림 " + signed(fx.costPnl ?? 0)
     + " = 분석 대상 손익 " + signed(fx.total ?? 0) + " · 이전 방식 실현손익 " + signed(fx.legacyRealized ?? 0));
   const benchmarks = a.benchmarks ?? [];
-  $("#benchmark-table").innerHTML = benchmarks.length ? table(["비교 대상", "측정 시작", "전략 원화 수익률", "시장 원화 가격수익률", "차이"], benchmarks.map(b => '<tr><td>' + safe(b.name) + '</td><td>' + stamp(b.since) + '</td><td>' + pct(b.strategyPct) + '</td><td>' + pct(b.returnPct) + '</td><td>' + pct(b.strategyPct - b.returnPct) + 'p</td></tr>')) : emptyImage("chart", "비교 데이터 수집 대기", "업데이트 이후 정규장 최신 시세부터 같은 기간의 비교를 시작합니다.");
+  $("#benchmark-table").innerHTML = benchmarks.length ? table(["비교 대상", "측정 시작", "전략 원화 수익률", "시장 원화 가격수익률", "차이"], benchmarks.map(b => '<tr><td>' + safe(b.name) + '</td><td>' + stamp(b.since) + '</td><td>' + pct(b.strategyPct) + '</td><td>' + pct(b.returnPct) + '</td><td>' + pct(b.strategyPct - b.returnPct) + 'p</td></tr>')) : emptyImage("chart", "비교 데이터 수집 대기", "첫 거래일의 실제 비교 시세를 확인한 뒤 전체 기간을 표시합니다.");
   $("#daily-table").innerHTML = (a.daily ?? []).length ? table(["거래일", "시작 관측 자산", "마지막 관측 자산", "전일 관측 대비 손익", "수익률"], [...a.daily].reverse().slice(0, 35).map(row => '<tr><td>' + safe(row.date) + '</td><td>' + money(row.open) + '</td><td>' + money(row.close) + '</td><td>' + signed(row.pnl) + '</td><td>' + pct(row.returnPct) + '</td></tr>')) : '<p class="rules">일별 성과는 새 모델 적용 이후 관측치부터 기록합니다.</p>';
   $("#version-table").innerHTML = (a.versions ?? []).length ? table(["전략 버전", "적용 시각", "기간 평가수익률", "체결 수", "실현손익"], [...a.versions].reverse().map(v => '<tr><td>' + safe(v.id) + '</td><td>' + stamp(v.time) + '</td><td>' + (v.periodReturn == null ? "—" : pct(v.periodReturn)) + '</td><td>' + v.fillCount + '</td><td>' + signed(v.realized) + '</td></tr>')) + '<p class="rules">' + safe(a.notes) + '</p>' : "";
   const states = { PENDING: "미체결", PARTIAL_FILLED: "부분 체결", FILLED: "체결 완료", EXPIRED: "만료", CANCELED: "취소" };
@@ -415,9 +415,13 @@ function drawBenchmark(benchmarks,days,sessions) {
   const values = all.flatMap(p => [p.benchmarkPct, p.strategyPct]);
   const min = Math.min(-0.1, ...values), max = Math.max(0.1, ...values), pad = Math.max((max - min) * .2, .1);
   const X = t => 52 + (width - 67) * (timeline.encode(t)-timeline.from)/(timeline.until-timeline.from);
-  const Y = p => 22 + (height - 50) * (max + pad - p) / (max - min + 2 * pad);
+  const Y = p => 22 + (height - 75) * (max + pad - p) / (max - min + 2 * pad);
   ctx.font = "12px system-ui";
   for (const value of [min, 0, max]) { const y = Y(value); ctx.strokeStyle = "#e9e9f2"; ctx.beginPath(); ctx.moveTo(48, y); ctx.lineTo(width - 10, y); ctx.stroke(); ctx.fillStyle = "#62657b"; ctx.fillText(value.toFixed(1) + "%", 3, y + 4); }
+  ctx.fillStyle='#62657b';ctx.textAlign='center';
+  const dateAxis=new Intl.DateTimeFormat('ko-KR',{timeZone:isUs()?'America/New_York':'Asia/Seoul',month:'2-digit',day:'2-digit'});
+  for(let i=0,ticks=width<460?3:5;i<ticks;i++){const fraction=i/(ticks-1),t=timeline.decode(timeline.from+fraction*(timeline.until-timeline.from));ctx.fillText(dateAxis.format(t),52+fraction*(width-67),height-25);}
+  ctx.textAlign='left';
   const lines = [{ name: "전략", points: benchmarks[0].points, key: "strategyPct", color: "#6545e2" }, ...benchmarks.map((b, i) => ({ name: b.name, points: b.points, key: "benchmarkPct", color: ["#168679", "#c68020"][i % 2] }))];
   lines.forEach((line, i) => { ctx.strokeStyle = line.color; ctx.lineWidth = 2; ctx.beginPath(); line.points.filter(p=>timeline.accept(p.time)).forEach((p, j) => j ? ctx.lineTo(X(p.time), Y(p[line.key])) : ctx.moveTo(X(p.time), Y(p[line.key]))); ctx.stroke(); ctx.fillStyle = line.color; ctx.fillText(line.name, 55 + i * 140, height - 5); });
   canvas.setAttribute("aria-label", lines.map(line => line.name + " " + pct(line.points.at(-1)?.[line.key] ?? 0)).join(", "));
