@@ -71,7 +71,9 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
           const symbolDir=join(dir,symbol);await mkdir(symbolDir,{recursive:true});
           let finished=false;
           while(!item.stop&&!finished){
-            await delay(400); // One request at a time; the existing common transport applies further pacing.
+            // readPage shares the process-wide chart queue, which applies API
+            // limits and response cooldowns. Commit each page before requesting
+            // the next; an extra fixed sleep would duplicate that pacing.
             let page,deferred=false;
             for(let attempt=0;attempt<3&&!item.stop;attempt++){
               try { page=await readPage(env,'candles',{symbol,before:progress.before});consecutiveFailures=0;break; }

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
 import {scryptSync} from 'node:crypto';
 import {createLocalResearch,researchRange} from '../server/local-research.mjs';
+import {createMarketTransport} from '../server/market-transport.mjs';
 import {createLocalHost} from '../server/local-host.mjs';
 import '../scripts/build.mjs';
 const {readResearchData}=await import('../dist/server/index.js');
@@ -29,6 +30,30 @@ test('research stores raw pages, checkpoints and isolates tenants without modify
  await service.start('owner',env,range);await settled(service);assert.equal(calls,2);
  assert.deepEqual((await readdir(root)).sort(),['research']);await assert.rejects(()=>service.status('../owner'),e=>e.status===400);
 });
+test('research delegates pacing to the shared chart queue and commits pages before advancing, even at reduced API limits',async t=>{
+ for(const limit of [20,1]){
+  let time=0;const sent=[],waits=[];
+  const times=['2026-10-01T09:01:00+09:00','2026-09-01T09:01:00+09:00','2026-05-04T09:01:00+09:00'];
+  const transport=createMarketTransport({now:()=>time,wallNow:()=>time,sleep:async ms=>{time+=ms;},fetchImpl:async url=>{
+   const index=sent.length;
+   assert.equal(url.pathname,'/api/v1/candles');
+   assert.equal(url.searchParams.get('before'),index?times[index-1]:new Date(researchRange(range.start,range.end,now()).until).toISOString());
+   if(index){
+    const checkpoint=JSON.parse(await readFile(join(root,'research','manifest.json'),'utf8'));
+    assert.equal(checkpoint.pages,index);assert.equal(checkpoint.current.before,times[index-1]);
+    const raw=JSON.parse(gunzipSync(await readFile(join(root,'research','005930',String(index-1).padStart(5,'0')+'.json.gz'))));
+    assert.equal(raw.candles[0].timestamp,times[index-1]);
+   }
+   sent.push(time);
+   return Response.json({candles:[candle(times[index])],nextBefore:times[index+1]?times[index]:null},{headers:{'X-RateLimit-Limit':String(limit),'X-RateLimit-Remaining':String(limit-1),'X-RateLimit-Reset':'1'}});
+  }});
+  const {root,service}=await fixture(t,async(env,kind,p)=>kind==='stocks'?[{symbol:'005930'}]:transport.request('/api/v1/candles?'+new URLSearchParams(p)),{delay:async ms=>{waits.push(ms);}});
+  await service.start('owner',{},range);const done=await settled(service);
+  assert.equal(done.status,'finished');assert.equal(done.pages,3);assert.equal(done.bars,3);
+  const gap=Math.ceil(1100/limit);assert.deepEqual(sent,[0,gap,gap*2]);assert.deepEqual(waits,[]);
+ }
+});
+
 test('research rejects concurrent starts and resumes at failed page without double counting',async t=>{
  let failed=false;const requests=[];
  const {service}=await fixture(t,async(env,kind,p)=>{
@@ -72,7 +97,7 @@ test('transient server errors retry with backoff but authentication and rate lim
   if(calls<3)throw Object.assign(Error('upstream'),{status:calls===1?502:504});
   return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};
  },{delay:async ms=>{waits.push(ms);}});
- await service.start('owner',{},range);const done=await settled(service);assert.equal(done.status,'finished');assert.equal(calls,3);assert.deepEqual(done.deferred,[]);assert.deepEqual(waits,[400,1000,2000]);
+ await service.start('owner',{},range);const done=await settled(service);assert.equal(done.status,'finished');assert.equal(calls,3);assert.deepEqual(done.deferred,[]);assert.deepEqual(waits,[1000,2000]);
  for(const status of [401,403,429,503]){
   let attempted=0;const f=await fixture(t,async(env,kind)=>{if(kind==='stocks')return [{symbol:'005930'},{symbol:'000020'}];attempted++;throw Object.assign(Error('stop'),{status});});
   await f.service.start('owner',{},range);const paused=await settled(f.service);assert.equal(paused.status,'paused');assert.equal(paused.errorStatus,status);assert.equal(attempted,1);assert.deepEqual(paused.deferred,[]);
