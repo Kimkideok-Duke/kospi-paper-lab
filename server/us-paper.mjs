@@ -1,3 +1,4 @@
+import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { fresh, rate, percentage, weight } from "./engine.mjs";
 import { executeUs, usAccount, usdQuoteMap, validFx } from "./us-engine.mjs";
 import { collectOpeningNews, openingSignal, openingExitReason } from "./us-news.mjs";
@@ -29,7 +30,9 @@ async function assess(client, stock, slot, context) {
   const asks = book.asks?.filter(item => Number(item.price) > 0 && Number(item.volume) > 0).map(item => Number(item.price)) ?? [];
   const bids = book.bids?.filter(item => Number(item.price) > 0 && Number(item.volume) > 0).map(item => Number(item.price)) ?? [];
   const ask = Math.min(...asks), bid = Math.max(...bids);
-  const spread = rate(ask, bid), policy = strategyPolicy(context.state);
+  observeCandles(context.state,stock.symbol,series,{now,start:slot.regularStart,currency:'USD'});
+  const spread = rate(ask, bid), policy = strategyPolicy(context.state,stock.symbol);
+  if(policy.adaptive&&!policy.adaptive.canBuy)return null;
   if (!Number.isFinite(spread) || spread < 0 || spread > policy.maximumSpreadPct || !(bid > 0 && ask >= bid)) return null;
   const candles = (series?.candles ?? []).filter(c => c.currency === "USD" && Date.parse(c.timestamp) >= slot.regularStart
     && recent(Date.parse(c.timestamp), now, 70 * 60_000) && Number(c.closePrice) > 0).sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
@@ -80,6 +83,10 @@ export async function scanUs(state, slot, client, calendar) {
   const spy = quotes.get("SPY"), spyBase = Number(ranked.get("SPY")?.price?.basePrice);
   const indexChange = fresh(spy, Date.now(), slot.regularStart) && spyBase > 0 ? rate(spy.price, spyBase) : null;
   const previous = state.previous?.date === slot.date && (state.previous.index === slot.index - 1 || (slot.manual && state.previous.index === slot.index)) ? state.previous.prices : null;
+  if(!slot.review&&!slot.manual&&!slot.event){
+    observeMarket(state,{market:'US',date:slot.date,kind:slot.sessionKind??'REGULAR',start:slot.regularStart,now:Date.now(),quotes});
+    await observeHeldCandles(state,client,{now:Date.now(),start:slot.regularStart,currency:'USD'});
+  }
   activateDailyPolicy(state, "US", Date.now());
   const context = { fx, indexChange, state };
   const candidates = [];

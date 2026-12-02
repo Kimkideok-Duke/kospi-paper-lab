@@ -1,3 +1,4 @@
+import { adaptivePlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
 import { activateDailyPolicy } from "./strategy-policy.mjs";
 export const STOP_LOSS_PCT = 7;
 export const MODEL_VERSION = "paper-v12-nxt-after";
@@ -102,6 +103,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit,
   riskSessionStart=regularStart,riskRegularStart=null,allowedSymbols=null,sessionKind=null }) {
   const config = state.paperModel.config;
+  const adaptiveState=state.adaptiveStrategy;
+  if(adaptiveState?.enabled&&adaptiveState.start!==regularStart){adaptiveState.start=regularStart;adaptiveState.session=null;adaptiveState.samples=[];adaptiveState.assets={};adaptiveState.regime="WARMUP";adaptiveState.at=now;}
   if (market === "KR") fx ??= { rate: 1, from: now, until: now + 60000 };
   if (!fx || !Number.isFinite(fx.rate) || !(fx.rate > 0) || !Number.isFinite(fx.from) || !Number.isFinite(fx.until)
     || fx.until <= now || fx.from > now + 3000 || fx.until <= fx.from) throw new Error("체결에 유효한 환율이 필요합니다.");
@@ -129,6 +132,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const source = event ? "event" : monitor ? "monitor" : manual ? "manual" : "batch", trades = [], sold = new Set();
   const pending = (symbol, side) => state.paperOrders.some(o => activeOrder(o) && o.symbol === symbol && o.side === side);
   function newOrder(stock, side, quantity, quote, reason, plan = {}) {
+    if(state.adaptiveStrategy?.enabled){const plan=adaptivePlan(state,stock.symbol,now);reason+=' · 종목별 '+plan.mode+' / 시장 '+plan.marketRegime+(plan.volatility!==undefined?' / 5분 변동폭 '+plan.volatility?.toFixed(2)+'%':'');}
     state.nextPaperOrder = (state.nextPaperOrder ?? 0) + 1;
     state.paperOrders.push({ id: "sim:" + market + ":" + state.nextPaperOrder, symbol: stock.symbol, name: stock.name, type: stock.type,
       side, quantity, filledQuantity: 0, status: "PENDING", reference: quote.price,
@@ -137,10 +141,12 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
     if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
+    if(state.adaptiveStrategy?.enabled)state.paperOrders.at(-1).adaptive=structuredClone(stock.adaptive?{version:stock.adaptive.version,appliedAt:stock.adaptive.appliedAt,originalEntry:stock.adaptive.originalEntry,stopPrice:stock.adaptive.stopPrice,targetPrice:stock.adaptive.targetPrice,trailingStop:stock.adaptive.trailingStop??null,plan:stock.adaptive.plan??null}:adaptivePlan(state,stock.symbol,now));
   }
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     const q = quotes.get(o.symbol);
-    if (riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
+    const adaptive=adaptivePlan(state,o.symbol,now);
+    if ((adaptive&&!adaptive.canBuy) || riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
       (o.executionStyle === "RESTING_ENTRY" && fresh(q) && (q.price < o.reference * .985 || q.price > o.reference * 1.01))) {
       o.status = "CANCELED"; o.note = "악재 또는 주문 기준가 이탈로 매수 잔량 취소";
     }
@@ -149,23 +155,25 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(!tradable(p.symbol))continue;
     const q = quotes.get(p.symbol);
     if (!fresh(q)) continue;
-    const reason = openingExit?.(p, q.price) ?? reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
-      previous?.[p.symbol], manual);
+    const managed=manageAdaptivePosition(state,p,q,{market,now});
+    const dynamicReason=typeof managed==='string'?managed:null;
+    const reason = openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
+      previous?.[p.symbol], manual));
     const sells = state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "SELL");
     if (sells.some(o => o.executionStyle !== "RESTING_TAKE_PROFIT")) continue;
-    if (reason && !reason.includes("익절")) {
+    if (reason && (!reason.includes("익절") || reason.includes("추적"))) {
       for (const o of sells) { o.status = "CANCELED"; o.note = "보호 매도 우선: " + reason; }
     } else if (sells.length) {
-      const target = (market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
-      if (sells.every(o => o.quantity - o.filledQuantity === p.quantity && Math.abs(o.limitPrice - target) < 1e-7)) continue;
+      const target = p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
+      if (sells.every(o => (!p.adaptive||o.adaptive?.version===p.adaptive.version) && o.quantity - o.filledQuantity === p.quantity && Math.abs(o.limitPrice - target) < 1e-7)) continue;
       for (const o of sells) { o.status = "CANCELED"; o.note = "보유 수량·평균 매수가 변경으로 목표가 재설정"; }
     }
     if (reason) {
       for (const order of state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "BUY")) { order.status = "CANCELED"; order.note = "매도 신호 발생"; }
       newOrder(p, "SELL", p.quantity, q, reason);
     } else {
-      const target = (market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
-      if (Number.isFinite(target) && target > 0) newOrder(p, "SELL", p.quantity, q, "매수가 대비 +5% 목표가 사전 지정 주문", {
+      const target = p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
+      if (Number.isFinite(target) && target > 0) newOrder(p, "SELL", p.quantity, q, p.adaptive?"종목별 동적 목표가 사전 익절 주문":"매수가 대비 +5% 목표가 사전 지정 주문", {
         style: "RESTING_TAKE_PROFIT", limitPrice: target, ttlSeconds: (regularEnd - now) / 1000 });
     }
   }
@@ -194,6 +202,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       observation.decision = '손절 후 30분 대기';
       continue;
     }
+    const adaptive=adaptivePlan(state,c.symbol,now);
+    if(adaptive&&!adaptive.canBuy){observation.decision='종목별 동적 기준: '+adaptive.note;continue;}
     if (riskPause) {
       observation.decision = '당일 손실 한도 또는 평가 자료 확인 대기';
       continue;
@@ -331,7 +341,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
-        reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
+        adaptive:order.adaptive??null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };
       state.trades.push(trade); trades.push(trade);

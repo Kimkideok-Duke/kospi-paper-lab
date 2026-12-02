@@ -1,3 +1,4 @@
+import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
@@ -132,6 +133,7 @@ async function runMarketCheck(env, slot) {
   return locked(env, async (row, write) => {
     const state = JSON.parse(row.state);
     upgradePaper(state, "KR", Date.now());
+    enableAdaptive(state,Date.now());
     syncDailyReviews(state, "KR", Date.now(), {pastOnly:true});
     const previous = state.scans.find(item => (item.id === slot.id || (!slot.manual && slot.minute === 0 && item.id === slot.id.slice(0, -3))) && item.status !== "error");
     if (previous && slot.manual) {
@@ -215,6 +217,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
     const row = await usRecord(env);
     const state = row ? JSON.parse(row.state) : initialUsState();
     upgradePaper(state, "US", Date.now());
+    enableAdaptive(state,Date.now());
     syncDailyReviews(state, "US", Date.now(), {pastOnly:true});
     let tokenPayload = credentials.access_token;
     const writeUs = async value => {
@@ -302,7 +305,7 @@ function usView(row, credentials, env) {
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,
-    tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
+    tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
     fxMode: "거래 시점 매매기준율로 원화 정산", selection: "NASDAQ·NYSE·AMEX 거래대금 상위 100종목 중 주식·ETF" };
@@ -333,6 +336,7 @@ async function runMonitor(env, now = Date.now()) {
         const state = market === "US" ? usRow ? JSON.parse(usRow.state) : initialUsState() : JSON.parse(credentials.state);
         const monitorPolicyChanged = state.monitorPolicy?.intervalMs !== 5000,prePolicyChanged=!state.preMarketPolicy?.enabled;
         upgradePaper(state, market, now);
+        const adaptiveChanged=enableAdaptive(state,now);
         ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
         let tokenPayload = credentials.access_token;
@@ -354,7 +358,7 @@ async function runMonitor(env, now = Date.now()) {
           const knownDay = draft.calendar?.result?.today;
           const knownRegular = market === "US" ? knownDay?.regularMarket : knownDay?.integrated?.regularMarket;
           const knownOpen = knownDay?.date === date && Boolean(market==='KR'?krTradeWindow(knownDay,now):usTradeWindow(knownDay,now));
-          if (!monitorPolicyChanged && !prePolicyChanged && previousMonitor && now >= previousMonitor && now - previousMonitor < 60000 && draft.calendar?.date === date
+          if (!monitorPolicyChanged && !prePolicyChanged && !adaptiveChanged && previousMonitor && now >= previousMonitor && now - previousMonitor < 60000 && draft.calendar?.date === date
             && !knownOpen && ["closed", "waiting", "finished"].includes(draft.operations.status)) return { status: "outside" };
           draft.operations.lastMonitor = now;
           if(market==='KR')observeClosingStudy(draft,new Map(),now);
@@ -526,7 +530,7 @@ function view(row, env) {
     history: state.history, scans: state.scans.slice(-100),
     openingNews: state.scans.findLast(item => item.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError,
-    tradingDays:tradingDays(state,"KR"), tradingSessions:tradingSessions(state,"KR"), analysisHealth:analysisHealthView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
+    tradingDays:tradingDays(state,"KR"), tradingSessions:tradingSessions(state,"KR"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
     finished: date >= END,
   };
 }

@@ -1,3 +1,4 @@
+import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { account, execute, fresh, kst, marketPhase, percentage, quoteMap, rate, weight } from "./engine.mjs";
 import { collectOpeningNews, openingExitReason, openingSignal } from "./us-news.mjs";
 import { recordAnalytics } from "./paper-analytics.mjs";
@@ -137,7 +138,9 @@ async function assess(client, stock, slot, phaseStart, context) {
   if (!Array.isArray(warnings) || warnings.length || !Number.isFinite(limitTime) || kst(limitTime).slice(0, 10) !== slot.date) return null;
   const spread = orderbookSpread(book, now);
   const candles = minuteStats(series, now, phaseStart, stock.q.price);
-  const policy = strategyPolicy(context.state);
+  observeCandles(context.state,stock.symbol,series,{now:Date.now(),start:phaseStart,currency:'KRW'});
+  const policy = strategyPolicy(context.state,stock.symbol);
+  if(policy.adaptive&&!policy.adaptive.canBuy)return null;
   const minimumMomentum = stock.news.caution ? Math.max(0.45, policy.minimumMomentumPct) : policy.minimumMomentumPct;
   if (spread === null || spread > policy.maximumSpreadPct || !candles || candles.amount < 20_000_000 || candles.momentum <= minimumMomentum) return null;
   if (stock.hourly !== null && stock.hourly < 0.2) return null;
@@ -220,6 +223,10 @@ export async function scan(state, slot, client, now) {
   const index = indicators?.find(item => item.symbol === "KOSPI");
   const benchmark = indexCandles?.candles?.find(item => item.timestamp.slice(0, 10) < slot.date);
   const indexChange = activeWindow?.kind!=="NXT_PRE" && index && benchmark ? rate(Number(index.lastPrice), Number(benchmark.closePrice)) : null;
+  if(phase==='trade'&&!slot.manual&&!slot.event){
+    observeMarket(state,{market:'KR',date:slot.date,kind:activeWindow?.kind??'REGULAR',start:regularStart,now:Date.now(),quotes});
+    await observeHeldCandles(state,client,{now:Date.now(),start:regularStart,currency:'KRW'});
+  }
   activateDailyPolicy(state, "KR", now);
   const context = { ranked, indexChange, news, state, event: slot.event, eventSymbols: state.eventWatch?.pending?.symbols };
   const flow = flows?.records?.[0];

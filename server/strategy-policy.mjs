@@ -1,9 +1,10 @@
+import { adaptiveEntry } from './adaptive-strategy.mjs';
 import {usTradeSessions} from './us-sessions.mjs';
 import {krPreSession} from './kr-sessions.mjs';
 export const POLICY_DEFAULTS=Object.freeze({minimumMomentumPct:.15,maximumSpreadPct:.65});
 const formatters=Object.fromEntries(['KR','US'].map(m=>[m,new Intl.DateTimeFormat('en-CA',{timeZone:m==='US'?'America/New_York':'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'})]));
 export function marketDate(time,market){if(!Number.isFinite(time))return null;const parts=Object.fromEntries(formatters[market].formatToParts(time).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;}
-export function strategyPolicy(state){return {...POLICY_DEFAULTS,...state.dailyPolicy?.current};}
+export function strategyPolicy(state,symbol=null){const base={...POLICY_DEFAULTS,...state.dailyPolicy?.current};return symbol?adaptiveEntry(state,symbol,base):base;}
 export function activateDailyPolicy(state,market,now){
   const pending=state.dailyPolicy?.pending;if(!pending||!state.paperModel)return false;
   const today=state.calendar?.result?.today,date=marketDate(now,market),regular=market==='US'?today?.regularMarket:today?.integrated?.regularMarket;
@@ -15,7 +16,7 @@ export function activateDailyPolicy(state,market,now){
   state.dailyPolicy.applied=state.dailyPolicy.applied.slice(-120);
   for(const order of state.paperOrders??[])if(order.side==='BUY'&&['PENDING','PARTIAL_FILLED'].includes(order.status)){order.status='CANCELED';order.note='일별 복기 전략 적용';}
   const equity=state.cash+state.positions.reduce((n,p)=>n+(market==='US'?p.valueKrw:p.price*p.quantity),0);
-  state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1);
+  state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+(state.adaptiveStrategy?.enabled?':'+state.adaptiveStrategy.version:'');
   state.versions.push({id:state.paperModel.version,time:now,baseline:equity,tradeCount:state.trades.length,config:{...state.paperModel.config},dailyPolicy:{...pending.after},reviewDate:pending.sourceDate,rules:'일별 복기 보완: '+pending.reasons.join(' · ')});
   return true;
 }

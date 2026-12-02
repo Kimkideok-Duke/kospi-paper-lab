@@ -156,12 +156,19 @@ function tradeList(trades, emptyText, grouped = true) {
   }));
 }
 
+function adaptivePositionText(p){
+  const r=p.adaptive;if(!r)return '';
+  const names={UP:'상승 추세',DOWN:'하락 추세',RANGE:'횡보',VOLATILE:'변동성 확대',THIN:'거래량 부족',WARMUP:'자료 확인 중'};
+  const price=v=>isUs()?dollars(v):money(v);
+  return '<span class="small">'+safe(names[r.mode]??'자료 확인 중')+' · 손절 '+price(r.stopPrice)+' · 목표 '+price(r.targetPrice)+(r.trailingStop?' · 추적 보호 '+price(r.trailingStop):'')+'</span>';
+}
+
 function positionsList(positions) {
   if (!positions.length) return emptyImage("layers", "보유 종목이 없습니다", "모의 매수가 체결되면 이곳에서 확인할 수 있습니다.");
   return table(["종목", "수량", "매수가", "최근 체결가", "평가금액", "평가손익"], positions.map(p => {
     const pnl = isUs() ? p.valueKrw - p.costKrw : (p.price - p.entry) * p.quantity;
     return '<tr><td class="symbol"><strong>' + safe(p.name) + '</strong><span class="small">' + safe(p.symbol) + " · " +
-      safe(p.type) + "</span></td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
+      safe(p.type) + "</span>" + adaptivePositionText(p) + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
       "</td><td>" + (isUs() ? dollars(p.priceUsd) : money(p.price)) + '<div class="small">' + stamp(p.quoteTime) + "</div></td><td>" + money(isUs() ? p.valueKrw : p.quantity * p.price) +
       '</td><td class="' + tone(pnl) + '">' + signed(pnl) + " (" + pct(100 * pnl / (p.entry * p.quantity)) + ")</td></tr>";
   }));
@@ -386,7 +393,7 @@ function renderAnalytics(s) {
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");
   setText("#conditions-rules", (isUs() ? "미국 프리·정규·애프터마켓에서 모의 운영하며, 매 거래 시점 환율로 원화 정산합니다. " : "국내 정규장과 NXT 지원 종목 프리·애프터마켓에서 모의 운영합니다. 애프터는 KRX+NXT 통합 시세·호가 기준이며 NXT 단독 체결을 재현하지 않습니다. ")
-    + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 보유분은 +5% 목표가에 당일 매도 주문을 미리 두며 손절·악재·추세 약화 시 취소하고 보호 매도를 우선합니다. 최대 20종목·종목별 비중 상한 없이 가용 현금 내 주문, 주가 기준 −7% 손절·+5% 익절을 적용합니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
+    + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 종목별 변동성·거래량·추세에 따라 진입 문턱과 목표가·추적 익절을 조정합니다. 자료 확인 중에는 신규 매수를 보류하고 기존 보유분은 −7% 보호 기준을 유지하며, 확인된 종목별 손절선은 아래로 내리지 않습니다. 최대 20종목·종목별 비중 상한 없이 가용 현금 내 주문하며 물타기는 하지 않습니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
   const version = selectedMarket + ":" + (model?.version ?? "default");
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
