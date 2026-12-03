@@ -45,10 +45,27 @@ test('max holding/cooldown count exchange trading sessions including holidays, n
   const s=state(),p={symbol:'A',entryPrice:100,entryTime:Date.parse('2026-11-26T09:35:00+09:00')};assert.match(manageReversalPosition(s,p,{price:100},now),/5거래일/);
   s.trades=[{symbol:'B',side:'SELL',time:p.entryTime,reason:'손절'}];assert.equal(reversalCanEnter(s,'B',now),false);s.trades[0].time=Date.parse('2026-11-25T09:35:00+09:00');assert.equal(reversalCanEnter(s,'B',now),true);
 });
-test('entire domestic stock account uses two slots, 50% tickets, costs/reserves and no averaging; day-loss pause still blocks',()=>{
-  const s=state();executePaper(s,ctx());assert.equal(s.positions.length,2);assert.ok(s.positions.every(p=>p.costKrw<=5000000&&p.reversal.stopPct>7));assert.ok(s.cash>=0);assert.equal(s.paperOrders.some(o=>o.executionStyle==='RESTING_TAKE_PROFIT'),false);
+test('domestic reversal permits more than 50% allocation, retains costs/reserves and no averaging; day-loss pause still blocks',()=>{
+  const s=state();executePaper(s,ctx());assert.ok(s.positions[0].costKrw>5000000);assert.ok(s.positions.every(p=>p.reversal.stopPct>7));assert.ok(s.cash>=0);assert.equal(s.paperOrders.some(o=>o.executionStyle==='RESTING_TAKE_PROFIT'),false);
   const quantities=s.positions.map(p=>p.quantity);executePaper(s,{...ctx(),now:now+5000,monitor:true});assert.deepEqual(s.positions.map(p=>p.quantity),quantities);
   const paused=state();paused.riskSession={start,baseline:10000000,paused:true};executePaper(paused,ctx());assert.equal(paused.positions.length,0);assert.equal(paused.riskSession.paused,true);
+});
+test('allocation migration preserves frozen ATR, caches, decisions, all orders, cash and ledger, and runs once',()=>{
+  const s=state();s.positions=[{symbol:'A',quantity:10,entry:100,price:100,reversal:{stopPct:10,stopPrice:90,frozenAt:now}}];
+  s.paperOrders=[{side:'BUY',status:'PARTIAL_FILLED',quantity:100,filledQuantity:2},{side:'SELL',status:'PENDING'}];s.riskSession={start,baseline:10000000,paused:true};s.domesticReversal.lastDecision={date:'2026-12-03',signals:3};
+  delete s.domesticReversal.allocationVersion;s.capitalRisk.maxPositions=2;
+  const preserved=JSON.stringify({cash:s.cash,trades:s.trades,positions:s.positions,orders:s.paperOrders,risk:s.riskSession,assets:s.domesticReversal.assets,decision:s.domesticReversal.lastDecision});
+  const count=s.versions.length;assert.equal(enableDomesticReversal(s,'KR',now+1),true);assert.equal(s.capitalRisk.maxPositions,20);assert.equal(s.versions.length,count+1);
+  assert.equal(JSON.stringify({cash:s.cash,trades:s.trades,positions:s.positions,orders:s.paperOrders,risk:s.riskSession,assets:s.domesticReversal.assets,decision:s.domesticReversal.lastDecision}),preserved);assert.equal(enableDomesticReversal(s,'KR',now+2),false);
+});
+test('domestic reversal allows twentieth stock and caps both reserved symbols and actual fills at twenty',()=>{
+  const s=state();const held=Array.from({length:19},(_,i)=>'H'+i);
+  s.positions=held.map(symbol=>({symbol,name:symbol,type:'주식',quantity:1,entry:100,entryPrice:100,price:100,quoteTime:now,costKrw:100,nativeCost:100,entryTime:now}));s.cash-=1900;
+  const c=ctx([...held,'A','B']);c.candidates=c.candidates.filter(p=>['A','B'].includes(p.symbol));executePaper(s,c);
+  assert.equal(s.positions.length,20);assert.ok(s.positions.some(p=>p.symbol==='A'));assert.equal(s.paperOrders.some(o=>o.symbol==='B'),false);
+  // A stale competing pending BUY may not produce a twenty-first holding.
+  const buy=s.paperOrders.find(o=>o.side==='BUY');s.paperOrders.push({...buy,id:'overflow',symbol:'B',quantity:1,filledQuantity:0,status:'PENDING',createdAt:now});
+  executePaper(s,{...c,now:now+5000,monitor:true,candidates:[]});assert.equal(s.positions.length,20);assert.equal(s.trades.some(t=>t.symbol==='B'),false);assert.ok(s.cash>=0);
 });
 test('fresh bids execute adopted stop while stale books defer; unfilled liquidation keeps its reason',()=>{
   const s=state();s.positions=[{symbol:'A',name:'A',type:'주식',quantity:10,entryPrice:100,entry:100,price:100,costKrw:1000,nativeCost:1000,entryTime:now,quoteTime:now}];s.cash-=1000;
@@ -83,7 +100,7 @@ test('production scan replaces momentum shortlist for ordinary stocks and makes 
     return null;
   }};
   const slot={date:'2026-12-03',hour:9,minute:35,id:'2026-12-03T09:35'};
-  await scan(s,slot,client,now);assert.equal(s.positions.length,2);assert.ok(s.trades.every(t=>t.reason.includes('전일 RSI5')));assert.equal(s.domesticReversal.lastDecision.signals,3);
+  await scan(s,slot,client,now);assert.equal(s.positions.length,1);assert.ok(s.positions[0].costKrw>5000000);assert.ok(s.trades.every(t=>t.reason.includes('전일 RSI5')));assert.equal(s.domesticReversal.lastDecision.signals,3);
   assert.equal(calls.some(p=>p.includes('orders')),false);
   // Event/manual scans do not introduce another entry strategy.
   s.positions=[];s.paperOrders=[];s.cash=10000000;await scan(s,{...slot,event:true},client,now);assert.equal(s.positions.length,0);

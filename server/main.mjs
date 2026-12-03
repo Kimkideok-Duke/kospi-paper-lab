@@ -539,7 +539,7 @@ function view(row, env) {
     }
   }
   return {
-    start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: state.domesticReversal?.enabled?2:LIMIT,
+    start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
     connected: Boolean(row?.secrets), totals: account(state), domesticReversal:reversalView(state,now),
     positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),

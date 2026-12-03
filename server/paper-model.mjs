@@ -224,12 +224,11 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       continue;
     }
     const occupied = new Set([...state.positions.map(p => p.symbol), ...state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY").map(o => o.symbol)]);
-    if (occupied.size >= (reversal?2:MAX_POSITIONS) || occupied.has(c.symbol) || sold.has(c.symbol) || pending(c.symbol, "SELL") || (state.eventWatch?.blocks?.[c.symbol]?.until ?? 0) > now) continue;
+    if (occupied.size >= MAX_POSITIONS || occupied.has(c.symbol) || sold.has(c.symbol) || pending(c.symbol, "SELL") || (state.eventWatch?.blocks?.[c.symbol]?.until ?? 0) > now) continue;
     const q = quotes.get(c.symbol);
     if (!fresh(q) || !c.validPrice(q.price)) continue;
     const reserved = state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0);
     let budget = Math.max(0, state.cash - reserved);
-    if(reversal)budget=Math.min(budget,equity*.5);
     if (risk?.enabled) {
       const book = books.get(c.symbol);
       const stamp = Date.parse(book?.timestamp);
@@ -298,7 +297,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       let costs = amounts(level.price, quantity, order.side, order.type, market, fx.rate, order.config);
       const otherReserved = order.side === "BUY" ? state.paperOrders.filter(o => o !== order && activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0) : 0;
       let available = Math.max(0, state.cash - otherReserved);
-      if (order.side === 'BUY' && !position && state.positions.length >= (reversal?2:MAX_POSITIONS)) continue;
+      if (order.side === 'BUY' && !position && state.positions.length >= MAX_POSITIONS) continue;
       while (quantity > 0 && order.side === "BUY" && costs.settlement > available) costs = amounts(level.price, --quantity, order.side, order.type, market, fx.rate, order.config);
       if (quantity < 1) continue;
       let realized = 0, priceEffectKrw = 0, fxEffectKrw = 0;

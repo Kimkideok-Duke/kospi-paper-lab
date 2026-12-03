@@ -273,7 +273,7 @@ export async function scan(state, slot, client, now) {
     if (client.requests >= 40) break;
     const candidate = reversal?await assessReversal(client,state,stock,quotes,slot):await assess(client, stock, slot, regularStart, context);
     if (candidate) candidates.push(nxtSession?{...candidate,reason:'NXT 지원종목 '+(activeWindow.kind==='NXT_PRE'?'프리':'애프터')+' · 통합 시세 모의 · '+candidate.reason}:candidate);
-    if (candidates.length >= (reversal?2:5)) break;
+    if (candidates.length >= 5) break;
   }
   candidates.sort((a, b) => b.score - a.score);
 

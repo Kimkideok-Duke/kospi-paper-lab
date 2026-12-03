@@ -398,7 +398,7 @@ function renderAnalytics(s) {
   const version = selectedMarket + ":" + (model?.version ?? "default");
   setText('#conditions-limit',(s.limit??20)+'종목');
   if(!isUs()&&s.domesticReversal){const r=s.domesticReversal;setText('#conditions-rules',
-    '국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. 전일 RSI5≤25와 종가<5일선에서 진입하며 개장 31분 이후 첫 5분 분석에서 하루 한 번 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 전일 종가 5일선 회복 또는 최대 5거래일 보유 후 청산합니다. 최대 2종목·종목당 평가자산 50%이며 기존 초과 보유분은 강제 정리 없이 새 청산 규칙으로 관리합니다. 손절 후 5거래일 대기·물타기 없음·일손실1% 신규매수 중단·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 NXT 세션에도 적용합니다. 통합 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
+    '국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. 전일 RSI5≤25와 종가<5일선에서 진입하며 개장 31분 이후 첫 5분 분석에서 하루 한 번 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 전일 종가 5일선 회복 또는 최대 5거래일 보유 후 청산합니다. 최대 20종목·종목별 비중 상한 없이 수수료와 대기 매수 예약금을 뺀 가용 현금으로 주문합니다. 20종목 균등 배분을 뜻하지 않으며 후보 순서상 첫 종목에 현금 대부분이 배정될 수 있습니다. 손절 후 5거래일 대기·물타기 없음·일손실1% 신규매수 중단·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 NXT 세션에도 적용합니다. 통합 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;

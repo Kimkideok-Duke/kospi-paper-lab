@@ -1,14 +1,28 @@
 // Paper-only operating variant: consolidated Toss daily OHLC, never intraday daily bars.
 export const REVERSAL_VERSION = 'kr-reversal-atr5-ma5-v1';
+export const REVERSAL_ALLOCATION_VERSION = 'free-allocation-20-v1';
 const active = o => ['PENDING','PARTIAL_FILLED'].includes(o.status);
 export const reversalEnabled = s => s.domesticReversal?.enabled === true;
 const dateOf = time => Number.isFinite(time) ? new Date(time+9*3600000).toISOString().slice(0,10) : null;
 const clamp = n => Math.max(1,Math.min(20,n));
 
 export function enableDomesticReversal(state, market, now) {
-  if(market!=='KR'||state.domesticReversal?.version===REVERSAL_VERSION)return false;
-  state.domesticReversal={enabled:true,version:REVERSAL_VERSION,appliedAt:now,source:'TOSS_KRX_NXT_DAILY',assets:{},attempts:{},decisions:{}};
-  if(state.capitalRisk)state.capitalRisk.maxPositions=2;
+  if(market!=='KR')return false;
+  if(state.domesticReversal?.version===REVERSAL_VERSION){
+    const a=state.domesticReversal;
+    if(a.allocationVersion===REVERSAL_ALLOCATION_VERSION)return false;
+    // Allocation-only migration: never reinitialize frozen ATR, signals or the ledger.
+    a.allocationVersion=REVERSAL_ALLOCATION_VERSION;a.allocationAppliedAt=now;
+    if(state.capitalRisk){state.capitalRisk.maxPositions=20;state.capitalRisk.sizingLimits=false;}
+    state.versions??=[];
+    state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+REVERSAL_VERSION+':'+REVERSAL_ALLOCATION_VERSION;
+    state.versions.push({id:state.paperModel.version,time:now,tradeCount:state.trades.length,
+      baseline:state.cash+state.positions.reduce((s,p)=>s+p.price*p.quantity,0),
+      rules:'국내 반등 전략 비중 수정 · 최대20종목 · 종목별50% 제한 해제 · 수수료/예약금 제외 가용 현금 · 확정ATR/기존 주문/거래/당일손실 기준 보존'});
+    return true;
+  }
+  state.domesticReversal={enabled:true,version:REVERSAL_VERSION,allocationVersion:REVERSAL_ALLOCATION_VERSION,allocationAppliedAt:now,appliedAt:now,source:'TOSS_KRX_NXT_DAILY',assets:{},attempts:{},decisions:{}};
+  if(state.capitalRisk){state.capitalRisk.maxPositions=20;state.capitalRisk.sizingLimits=false;}
   if(state.adaptiveStrategy)state.adaptiveStrategy.enabled=false;
   for(const o of state.paperOrders??[])if(active(o)&&(o.side==='BUY'||o.executionStyle==='RESTING_TAKE_PROFIT')){
     o.status='CANCELED';o.note='국내 반등 전략 교체: 이전 진입·목표가 주문 재평가';
@@ -22,7 +36,7 @@ export function enableDomesticReversal(state, market, now) {
   state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+REVERSAL_VERSION;
   state.versions.push({id:state.paperModel.version,time:now,tradeCount:state.trades.length,
     baseline:state.cash+state.positions.reduce((s,p)=>s+p.price*p.quantity,0),
-    rules:'국내계좌 전체 반등 전략 교체 · 기존 원장 보존 · 전일 RSI5≤25/종가<SMA5 · ATR5×1(1~20%) · 전일 5일선 회복/5거래일 청산 · 최대2종목/각50% · 통합일봉 운영 변형(ETF 연구와 다름)'});
+    rules:'국내계좌 전체 반등 전략 교체 · 기존 원장 보존 · 전일 RSI5≤25/종가<SMA5 · ATR5×1(1~20%) · 전일 5일선 회복/5거래일 청산 · 최대20종목/비중 제한 없이 가용 현금 · 통합일봉 운영 변형(ETF 연구와 다름)'});
   return true;
 }
 
@@ -121,6 +135,6 @@ export function reversalView(state,now){
   const a=state.domesticReversal;
   return {version:a.version,appliedAt:a.appliedAt,source:a.source,scope:'국내계좌 전체 · 기존 코스피·ETF 대상',
     ready:Object.keys(a.assets).filter(s=>reversalMetrics(state,s,now)).length,total:state.universe?.stocks?.length??0,lastRefresh:a.lastRefresh??null,
-    maxPositions:2,positionWeightPct:50,lastDecision:a.lastDecision??null,
+    maxPositions:20,positionWeightPct:null,allocationVersion:a.allocationVersion,allocationAppliedAt:a.allocationAppliedAt,lastDecision:a.lastDecision??null,
     note:'통합 일봉 운영 변형 · 전체 종목 성과 미검증 · 당일 일봉 제외 · 자료 부족 시 신규 진입 보류'};
 }
