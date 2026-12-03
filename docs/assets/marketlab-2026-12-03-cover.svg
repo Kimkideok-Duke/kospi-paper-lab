@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#101c32"/>
+<rect x="76" y="64" width="204" height="48" rx="12" fill="#223b55"/>
+<text x="98" y="96" font-size="21" font-weight="700" fill="#a9e4dd">마켓랩 개발기 08</text>
+<text x="1044" y="96" font-size="20" fill="#b7c8dc">2026.12.03</text>
+<text x="76" y="254" font-size="65" font-weight="700" fill="#ffffff">연구 결과를</text>
+<text x="76" y="345" font-size="65" font-weight="700" fill="#ffffff">운영으로 옮길 때</text>
+<text x="80" y="416" font-size="27" fill="#c6d6e8">같은 공식이어도, 같은 모델은 아니다</text>
+<rect x="80" y="464" width="654" height="3" fill="#2b475f"/>
+<text x="80" y="515" font-size="23" fill="#8fd4cd">실패한 재생 → 손절·청산 비교 → 적용 범위 확인</text>
+<rect x="858" y="184" width="336" height="110" rx="18" fill="#223b55"/>
+<text x="886" y="228" font-size="24" font-weight="700" fill="#ffffff">오프라인 연구</text>
+<text x="886" y="266" font-size="20" fill="#b7c8dc">두 ETF · 정규장 분봉</text>
+<line x1="1026" y1="307" x2="1026" y2="352" stroke="#f1c580" stroke-width="3"/>
+<polygon points="1018,348 1034,348 1026,362" fill="#f1c580"/>
+<rect x="858" y="374" width="336" height="122" rx="18" fill="#174b4d"/>
+<text x="886" y="420" font-size="24" font-weight="700" fill="#ffffff">모의 운영에 적용</text>
+<text x="886" y="460" font-size="20" fill="#c5eeea">시장·통화·비중을 다시 확인</text>
+<text x="80" y="650" font-size="19" fill="#9db1c9">MARKETLAB  /  코드 기반 설명 이미지 · 모의매매 · 성과 그래프 아님</text>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 1280 960">
+<rect width="1280" height="960" fill="#f3f6fb"/>
+<text x="64" y="76" font-size="34" font-weight="700" fill="#172b45">연구 조건과 최종 모의 운영 조건을 구분한다</text>
+<text x="64" y="118" font-size="21" fill="#52647a">2026-12-03 소스 기준 · 실제 구현한 경계만 표시</text>
+<rect x="64" y="156" width="548" height="382" rx="20" fill="#ffffff"/>
+<rect x="640" y="156" width="576" height="382" rx="20" fill="#e5f3f0"/>
+<text x="96" y="208" font-size="28" font-weight="700" fill="#293f60">오프라인 연구</text>
+<text x="672" y="208" font-size="28" font-weight="700" fill="#176664">사용자 요청으로 적용한 운영</text>
+<text x="96" y="264" font-size="23" fill="#344d6b">대상: 국내 지수 추종 ETF 두 종목</text>
+<text x="96" y="310" font-size="23" fill="#344d6b">자료: 정규장 분봉에서 일봉 집계</text>
+<text x="96" y="356" font-size="23" fill="#344d6b">비중: 최대 2종목 · 각 50%</text>
+<text x="96" y="402" font-size="23" fill="#344d6b">손절 23조건 → ATR5×1 선발</text>
+<text x="96" y="448" font-size="23" fill="#344d6b">청산 49조건 → 5일선 회복 선발</text>
+<text x="96" y="496" font-size="19" fill="#687d96">사후 탐색·비용·표본 한계는 그대로 남는다</text>
+<text x="672" y="264" font-size="23" fill="#245856">국내: 기존 코스피 주식·ETF 전체</text>
+<text x="672" y="310" font-size="23" fill="#245856">미국: 기존 거래대금 상위 100 대상</text>
+<text x="672" y="356" font-size="23" fill="#245856">최대 20종목 · 비중 상한 없는 가용 현금</text>
+<text x="672" y="402" font-size="23" fill="#245856">국내 통합 일봉 / 미국 USD 완료 일봉</text>
+<text x="672" y="448" font-size="23" fill="#245856">실제 호가·비용·시장별 거래일로 판단</text>
+<text x="672" y="496" font-size="19" fill="#397976">앞선 연구 수익률을 운영 성과로 옮기지 않는다</text>
+<rect x="64" y="572" width="1152" height="108" rx="18" fill="#fff0d7"/>
+<text x="96" y="616" font-size="25" font-weight="700" fill="#82531f">자동 승격이 아니다</text>
+<text x="96" y="653" font-size="22" fill="#82531f">연구 결과 확인 → 명시적 적용 요청 → 별도 버전 기록 → 이후 성과 관측</text>
+<rect x="64" y="716" width="1152" height="146" rx="18" fill="#172b45"/>
+<text x="96" y="760" font-size="25" font-weight="700" fill="#ffffff">원장을 보존하며 바꾼다</text>
+<text x="96" y="802" font-size="22" fill="#c5d6e9">현금·거래·취득가·당일 손실 기준 유지 / 당일 일봉 제외 / 자료 부족 시 새 진입 보류</text>
+<text x="96" y="838" font-size="20" fill="#9fc8d2">일봉 지표와 5초 보호 감시는 서로 다른 입력과 주기로 동작한다</text>
+<text x="64" y="918" font-size="18" fill="#63758b">직접 작성한 코드 도식 · 실제 계좌/가격/거래 정보 없음 · 지수 초과수익 검증을 뜻하지 않음</text>
+</svg>
