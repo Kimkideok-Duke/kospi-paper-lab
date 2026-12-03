@@ -10,3 +10,4 @@
 - 제작/검수일: 2026-12-04(Asia/Seoul). 두 PNG를 로컬 이미지 뷰어로 열어 문구·잘림·대비·정렬을 확인했다.
 - 소스·SVG·직접 제작한 PNG의 이용 조건은 저장소의 라이선스 및 고지를 따른다. 외부 이미지 라이선스는 적용되지 않는다.
 - 공개 주소: `https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-03-cover.png`, `https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-03-research-operation.png`.
+- 공개 확인: 2026-12-04 인증 없는 두PNG의HTTP200·82,299/173,624바이트 및 로컬SHA-256 일치를 확인했다. GitHub 원문도HTTP200이고 로컬 원고와 일치한다. Velog 발행은 브라우저 연결 오류로 대기 중이므로 Velog에서의 대표 이미지 업로드·본문 로딩은 확인하지 못했다.
