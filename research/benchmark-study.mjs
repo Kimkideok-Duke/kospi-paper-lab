@@ -134,14 +134,14 @@ function firstGaps(features,stocks,day,minute){
   for(const s of stocks){for(let d=1;d<=day;d++){const c=features.rows[d][s.index],p=features.rows[d-1][s.index];if(!c||!p||d===day&&c.firstMinute>minute)continue;if(Math.abs(change(c.open,p.close))>35){out.push(s.symbol);break;}}}
   return out;
 }
-export async function simulatePhase(cache,features,phase,{strategies=STRATEGIES,slippageBps=5}={}){
-  const accounts=strategies.map(s=>new StudyAccount(cache.stocks,s,slippageBps));
+export async function simulatePhase(cache,features,phase,{strategies=STRATEGIES,slippageBps=5,accountClass=StudyAccount,choose=chooseWeights,sparseBars=false,quiet=false}={}){
+  const accounts=strategies.map(s=>new accountClass(cache.stocks,s,slippageBps));
   for(let day=0;day<cache.days.length;day++){
     const date=cache.days[day];if(date<phase.start||date>phase.end)continue;
     const data=await loadDay(cache,date),pointers=new Map([...data.keys()].map(i=>[i,0]));
     const priorQuarantine=firstGaps(features,cache.stocks,day,-1),events=[];
     if(day>0)for(const s of cache.stocks){const c=features.rows[day][s.index],p=features.rows[day-1][s.index];if(c&&p&&Math.abs(change(c.open,p.close))>35)events.push({symbol:s.symbol,minute:c.firstMinute});}
-    for(const a of accounts){a.beginDay(date);a.dayIndex=day;a.quarantine=new Set(priorQuarantine);}
+    for(const a of accounts){a.beginDay(date);a.dayIndex=day;a.quarantine=new Set(priorQuarantine);a.beforeSession?.(day,date);}
     let knownQuotes=new Map();
     for(let minute=0;minute<=390;minute++){
       const required=new Set(accounts.flatMap(a=>[...a.state.positions.map(p=>p.index),...a.orders.map(o=>o.index)]));
@@ -150,17 +150,20 @@ export async function simulatePhase(cache,features,phase,{strategies=STRATEGIES,
       for(const [index,rows]of data){if(minute>30&&!required.has(index))continue;let at=pointers.get(index);while(at<rows.length&&rows[at+1]<minute)at+=7;if(at<rows.length&&rows[at+1]===minute){const b={open:rows[at+2],high:rows[at+3],low:rows[at+4],close:rows[at+5],volume:rows[at+6]};if(required.has(index)||minute===30)bars.set(index,b);if(minute<=30&&b.volume>0)knownQuotes.set(cache.stocks[index].symbol,{price:b.close,time:(accounts[0]?.start??0)+(minute+1)*60000});at+=7;}pointers.set(index,at);}
       for(const a of accounts){
         for(const e of events)if(e.minute===minute){a.quarantine.add(e.symbol);if(a.state.positions.some(p=>p.symbol===e.symbol))a.breaks.push({date,symbol:e.symbol,held:true});}
-        a.executeBars(bars,minute);const now=a.markBars(bars,minute);a.protect(now);
+        const own=sparseBars&&minute!==30?new Set([...a.state.positions.map(p=>p.index),...a.orders.map(o=>o.index)]):null;
+        const local=own?new Map([...bars].filter(([i])=>own.has(i))):bars;
+        a.executeBars(local,minute);const now=a.markBars(local,minute);a.protect(now);
         if(minute===30){
           for(const p of a.state.positions)if(a.quarantine.has(p.symbol)&&!a.breaks.some(b=>b.symbol===p.symbol))a.breaks.push({date,symbol:p.symbol,held:true});
           // Price sizing uses only positive-volume quotes already completed at this instant.
           for(const [s,q]of knownQuotes)a.quotes.set(s,q);
-          const weights=chooseWeights(a,features,cache.stocks,day,now);if(weights)a.rebalance(weights,now);a.week=weekKey(date);
+          const weights=choose(a,features,cache.stocks,day,now);if(weights)a.rebalance(weights,now);a.week=weekKey(date);
         }
       }
     }
     for(const a of accounts)a.endDay();
-    console.log('study',phase.id,date,accounts.map(a=>a.strategy.id+':'+Math.round(a.equity())).join(' '));
+    if(!quiet)console.log('study',phase.id,date,accounts.map(a=>a.strategy.id+':'+Math.round(a.equity())).join(' '));
+    else if((day+1)%20===0)console.log('search-progress',phase.id,date,accounts.length+' accounts');
   }
   return accounts.map(a=>a.summary());
 }
