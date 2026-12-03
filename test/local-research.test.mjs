@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,readdir} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,readdir,rename} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -17,8 +17,55 @@ async function fixture(t,readPage,options={}){const root=await mkdtemp(join(tmpd
 async function settled(service,id='owner'){for(let i=0;i<200;i++){const state=await service.status(id);if(state.status!=='running')return state;await new Promise(r=>setTimeout(r,5));}throw Error('job did not settle');}
 
 test('research refuses invalid, future and excessive ranges',()=>{
- for(const r of [{start:'2026-99-01',end:'2026-11-26'},{start:'2026-02-30',end:'2026-11-26'},{start:'2026-05-01',end:'2026-11-27'},{start:'2022-01-01',end:'2026-11-26'}])assert.throws(()=>researchRange(r.start,r.end,now()),e=>e.status===400);
+ for(const r of [{start:'2026-99-01',end:'2026-11-26'},{start:'2026-02-30',end:'2026-11-26'},{start:'2026-05-01',end:'2026-11-27'},{start:'2022-01-01',end:'2026-11-26'},{start:'2023-01-01',end:'2026-04-30'}])assert.throws(()=>researchRange(r.start,r.end,now()),e=>e.status===400);
  assert.equal(researchRange(range.start,range.end,now()).from,Date.parse('2026-05-01T00:00:00+09:00'));
+ assert.equal(researchRange('2025-01-01','2026-04-30',now()).until,Date.parse('2026-04-30T23:59:59+09:00'));
+});
+test('a separate earlier range inherits the frozen universe, preserves legacy bytes and resumes its own cursor after restart',async t=>{
+ const earlier={start:'2025-01-01',end:'2026-04-30'};let listings=0,earlierCalls=0;
+ const {root,service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks'){listings++;return [{symbol:'005930',name:'Samsung',securityType:'STOCK'}];}
+  if(p.before===new Date(researchRange(range.start,range.end,now()).until).toISOString())return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};
+  earlierCalls++;
+  if(earlierCalls===1)return {candles:[candle('2026-03-02T09:01:00+09:00')],nextBefore:'2026-03-02T09:01:00+09:00'};
+  throw Object.assign(Error('auth'),{status:401});
+ });
+ await service.start('owner',{},range);await settled(service);
+ const legacyManifest=await readFile(join(root,'research','manifest.json')),legacyPage=await readFile(join(root,'research','005930','00000.json.gz'));
+ await service.start('owner',{},earlier);const paused=await settled(service);
+ assert.equal(paused.pages,1);assert.equal(paused.errorStatus,401);assert.equal(listings,1);
+ assert.equal(paused.universe,'inherited-current-KOSPI-not-historical');assert.deepEqual(paused.universeReference,{...range,createdAt:now()});
+ assert.equal((await service.status('owner',range)).bars,1);
+ await service.close();
+ let cursor;
+ const restarted=createLocalResearch({root,now,readPage:async(env,kind,p)=>{assert.equal(kind,'candles');cursor=p.before;return {candles:[candle('2025-01-02T09:01:00+09:00')],nextBefore:null};}});
+ t.after(()=>restarted.close());
+ assert.equal((await restarted.status('owner')).start,earlier.start);
+ await restarted.start('owner',{},earlier);const done=await settled(restarted);
+ assert.equal(done.pages,2,JSON.stringify(done));assert.equal(done.bars,2);assert.equal(cursor,'2026-03-02T09:01:00+09:00');assert.equal(done.datasets.length,2);
+ assert.equal(done.datasets.find(d=>d.start===range.start).status,'finished',JSON.stringify(done.datasets));
+ assert.deepEqual(await readFile(join(root,'research','manifest.json')),legacyManifest);
+ assert.deepEqual(await readFile(join(root,'research','005930','00000.json.gz')),legacyPage);
+ const page=JSON.parse(gunzipSync(await readFile(join(root,'research','ranges','2025-01-01_2026-04-30','005930','00001.json.gz'))));
+ assert.equal(page.candles[0].timestamp,'2025-01-02T09:01:00+09:00');
+ const other='12345678-1234-1234-1234-123456789012';assert.deepEqual((await restarted.status(other,earlier)).datasets,[]);
+ await assert.rejects(()=>restarted.status('owner',{start:'../../owner',end:earlier.end}),e=>e.status===400);
+});
+test('different ranges still share one running collector per authenticated tenant',async t=>{
+ let entered,release;const waiting=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);
+ const {root,service}=await fixture(t,async(env,kind)=>{entered();await gate;return kind==='stocks'?[{symbol:'005930'}]:{candles:[],nextBefore:null};});
+ await service.start('owner',{},range);await waiting;
+ await assert.rejects(()=>service.start('owner',{}, {start:'2025-01-01',end:'2026-04-30'}),e=>e.status===409);
+ release();await settled(service);
+ assert.equal((await service.status('owner')).datasets.length,1);
+ assert.equal((await readdir(join(root,'research'))).includes('ranges'),false);
+});
+test('temporary Windows checkpoint locks retry atomic replacement without repeating market reads',async t=>{
+ let reads=0,locks=0;
+ const {service}=await fixture(t,async(env,kind)=>{reads++;return kind==='stocks'?[{symbol:'005930'}]:{candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};},
+  {renameFile:async(source,target)=>{if(target.endsWith('manifest.json')&&locks++===0)throw Object.assign(Error('locked'),{code:'EPERM'});return rename(source,target);}});
+ await service.start('owner',{},range);const done=await settled(service);
+ assert.equal(done.status,'finished');assert.equal(done.pages,1);assert.equal(reads,2);assert.ok(locks>1);
 });
 test('research stores raw pages, checkpoints and isolates tenants without modifying input environment',async t=>{
  const env={private:'unchanged'};let calls=0;
@@ -129,6 +176,8 @@ test('research host requires session and same origin; ignores caller-selected te
  assert.equal((await req('/api/research')).status,401);assert.equal((await req('/research')).status,303);
  const login=await req('/api/auth/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({username:'owner',password})});assert.equal(login.status,200);const cookie=login.headers.get('set-cookie').split(';')[0];
  assert.equal((await req('/api/research?user=other',{headers:{cookie}})).status,200);
+ assert.equal((await req('/api/research?start=2025-01-01&end=2026-04-30',{headers:{cookie}})).status,200);
+ assert.equal((await req('/api/research?start=../../owner&end=2026-04-30',{headers:{cookie}})).status,400);
  const post={method:'POST',headers:{cookie,origin:'https://evil.test','content-type':'application/json'},body:JSON.stringify({action:'start',...range})};assert.equal((await req('/api/research',post)).status,403);
  assert.equal((await req('/research',{headers:{cookie}})).status,200);
  assert.equal((await req('/api/research',{...post,headers:{...post.headers,origin},body:'{"action":"orders"}'})).status,400);

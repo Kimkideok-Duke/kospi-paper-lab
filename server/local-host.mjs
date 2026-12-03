@@ -36,7 +36,7 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
   const file = (name, type) => new Response(readFileSync(new URL('../web/' + name, import.meta.url)), { headers: { ...headers, 'content-type': type + '; charset=utf-8' } });
   const connecting = new Set();
   async function fetch(request) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url), path = url.pathname;
     const publicView = await watch(request); if (publicView) return publicView;
     if (Object.hasOwn(publicAssets, path) && request.method === 'GET') return file(...publicAssets[path]);
     if (['/app.css', '/mark.svg'].includes(path) && request.method === 'GET') return app.fetch(request, baseEnv);
@@ -47,7 +47,7 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
     if(path==='/research.js'&&request.method==='GET')return file('research.js','text/javascript');
     if(path==='/api/research'){
       try{
-        if(request.method==='GET')return Response.json(await research.status(user.id),{headers});
+        if(request.method==='GET')return Response.json(await research.status(user.id,url.searchParams.has('start')||url.searchParams.has('end')?{start:url.searchParams.get('start'),end:url.searchParams.get('end')}:undefined),{headers});
         if(request.method!=='POST')return Response.json({error:'지원하지 않는 요청입니다.'},{status:405,headers});
         if(request.headers.get('origin')!==new URL(request.url).origin||request.headers.get('sec-fetch-site')==='cross-site')return Response.json({error:'이 사이트에서 요청해 주세요.'},{status:403,headers});
         if(!request.headers.get('content-type')?.startsWith('application/json'))return Response.json({error:'요청 형식을 확인해 주세요.'},{status:400,headers});

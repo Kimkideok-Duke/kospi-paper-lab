@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rename, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { normalizeCandle } from './chart-candles.mjs';
@@ -8,29 +8,63 @@ const fail = (status, message) => Object.assign(Error(message), { status });
 export function researchRange(start, end, now = Date.now()) {
   if (![start, end].every(d => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') && Number.isFinite(Date.parse(d+'T00:00:00Z')) && new Date(d+'T00:00:00Z').toISOString().slice(0,10) === d)) throw fail(400, '날짜를 확인해 주세요.');
   const today = new Date(now + 9*3600000).toISOString().slice(0,10);
-  if (start < '2022-11-23' || start > end || end >= today || Date.parse(end)-Date.parse(start) > 366*86400000) throw fail(400, '완료된 과거 날짜로 최대 1년을 선택해 주세요.');
+  if (start < '2022-11-23' || start > end || end >= today || Date.parse(end)-Date.parse(start) > 731*86400000) throw fail(400, '완료된 과거 날짜로 최대 2년을 선택해 주세요.');
   return { start, end, from: Date.parse(start+'T00:00:00+09:00'), until: Date.parse(end+'T23:59:59+09:00') };
 }
 
 // Local-only files are selected by the authenticated server identity, never a request path.
-export function createLocalResearch({ root, readPage, delay = pause, now = () => Date.now() }) {
+export function createLocalResearch({ root, readPage, delay = pause, now = () => Date.now(), renameFile = rename }) {
   const running = new Map(), starting = new Set();
+  async function replace(source,target){
+    // Windows can briefly deny replacement while a progress reader closes its handle.
+    // Retry the atomic rename only; never remove the last committed checkpoint.
+    for(let attempt=0;;attempt++){
+      try{return await renameFile(source,target);}catch(e){
+        if(!['EPERM','EACCES','EBUSY'].includes(e.code)||attempt>=5)throw e;
+        await pause(10*2**attempt);
+      }
+    }
+  }
   function directory(id) {
     if (id !== 'owner' && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) throw fail(400, '계정을 확인해 주세요.');
     return join(root, ...(id === 'owner' ? [] : ['users', id]), 'research');
   }
-  async function saved(id) { try { return JSON.parse(await readFile(join(directory(id),'manifest.json'),'utf8')); } catch (e) { if (e.code==='ENOENT') return null; throw e; } }
-  async function status(id) {
+  const sameRange=(a,b)=>a?.start===b?.start&&a?.end===b?.end;
+  const rangeKey=range=>range.start+'_'+range.end;
+  async function json(file) { try { return JSON.parse(await readFile(file,'utf8')); } catch (e) { if (e.code==='ENOENT') return null; throw e; } }
+  async function saved(dir) { return json(join(dir,'manifest.json')); }
+  async function rangeDirectory(id,range,legacy) {
+    const base=directory(id);
+    return !legacy||sameRange(legacy,range)?base:join(base,'ranges',rangeKey(range));
+  }
+  async function datasets(id) {
+    const base=directory(id),legacy=await saved(base),all=legacy?[legacy]:[];
+    let entries=[];try {entries=await readdir(join(base,'ranges'),{withFileTypes:true});}catch(e){if(e.code!=='ENOENT')throw e;}
+    for(const entry of entries){
+      if(!entry.isDirectory()||!/^\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/.test(entry.name))continue;
+      const manifest=await saved(join(base,'ranges',entry.name));
+      if(manifest&&rangeKey(manifest)===entry.name)all.push(manifest);
+    }
+    return all.map(m=>({start:m.start,end:m.end,status:running.get(id)&&sameRange(running.get(id).manifest,m)?'running':m.status==='running'?'interrupted':m.status,
+      pages:m.pages,bars:m.bars,total:m.total,completedCount:m.completed?.length??0}));
+  }
+  async function status(id,options) {
+    const base=directory(id);
+    const range=options?researchRange(options.start,options.end,now()):null;
     const item=running.get(id);
-    if(item){
+    const ranges=await datasets(id);
+    if(item&&(!range||sameRange(item.manifest,range))){
       const manifest=structuredClone(item.manifest);
       // A terminal result is resumable only after its final checkpoint has
       // committed and the running slot has been released.
-      return manifest.status==='running'?manifest:{...manifest,status:'running',message:'마지막 진행 상태를 저장하고 있습니다.'};
+      return {...manifest,...(manifest.status==='running'?{}:{status:'running',message:'마지막 진행 상태를 저장하고 있습니다.'}),datasets:ranges};
     }
-    const manifest=await saved(id);
-    if(manifest?.status==='running') return {...manifest,status:'interrupted',message:'서버 재시작으로 중단되었습니다. 이어받기를 누르세요.'};
-    return manifest ?? {status:'idle',message:'기존 연결로 과거 분봉을 수집합니다.'};
+    const legacy=await saved(base),selected=range??await json(join(base,'active-range.json'));
+    // Validate saved selections too; neither a caller nor a damaged pointer can supply a path.
+    if(selected)researchRange(selected.start,selected.end,now());
+    const manifest=selected?await saved(await rangeDirectory(id,selected,legacy)):legacy;
+    if(manifest?.status==='running') return {...manifest,status:'interrupted',message:'서버 재시작으로 중단되었습니다. 이어받기를 누르세요.',datasets:ranges};
+    return {...(manifest??{status:'idle',message:'기존 연결로 과거 분봉을 수집합니다.'}),datasets:ranges};
   }
   async function start(id, env, options) {
     if(typeof readPage !== 'function') throw fail(503,'이 서버에서는 자료 수집을 사용할 수 없습니다.');
@@ -40,14 +74,22 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
   }
   async function begin(id, env, options) {
     const range=researchRange(options.start,options.end,now());
-    const prior=await saved(id);
-    if(prior && (prior.start!==range.start || prior.end!==range.end)) throw fail(409,'기존 수집 범위가 있습니다. 현재 범위로 이어받아 주세요.');
-    const dir=directory(id); await mkdir(dir,{recursive:true});
+    const base=directory(id),legacy=await saved(base);
+    const dir=await rangeDirectory(id,range,legacy); await mkdir(dir,{recursive:true});
+    const prior=await saved(dir);
+    if(prior&&!sameRange(prior,range))throw fail(409,'저장된 수집 범위를 확인해 주세요.');
     const manifest=prior ?? {start:range.start,end:range.end,source:'Toss',universe:'current-KOSPI-not-historical',completed:[],unavailable:[],pages:0,bars:0,createdAt:now()};
+    if(!prior&&legacy?.symbols?.length){
+      manifest.symbols=structuredClone(legacy.symbols);manifest.stocks=structuredClone(legacy.stocks??[]);
+      manifest.universe='inherited-current-KOSPI-not-historical';
+      manifest.universeReference={start:legacy.start,end:legacy.end,createdAt:legacy.createdAt};
+    }
+    const selection=join(base,'active-range.json');
+    await writeFile(selection+'.tmp',JSON.stringify({start:range.start,end:range.end}));await replace(selection+'.tmp',selection);
     manifest.deferred??=[];
-    manifest.status='running';delete manifest.errorStatus;delete manifest.pauseReason;manifest.message='기존 API 연결을 확인하고 있습니다.';
+    manifest.status='running';delete manifest.errorStatus;delete manifest.errorCode;delete manifest.pauseReason;manifest.message='기존 API 연결을 확인하고 있습니다.';
     const item={manifest,stop:false};running.set(id,item);
-    async function persist(){manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest,null,2));await rename(file+'.tmp',file);}
+    async function persist(){manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest,null,2));await replace(file+'.tmp',file);}
     item.task=(async()=>{
       try {
         await persist();
@@ -109,7 +151,7 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
             // Save raw pages separately; inclusive boundary duplicates must be removed during import.
             const file=join(symbolDir,String(progress.pages).padStart(5,'0')+'.json.gz');
             await writeFile(file+'.tmp',gzipSync(JSON.stringify({symbol,before:progress.before,nextBefore:next,checkedAt:now(),candles})));
-            await rename(file+'.tmp',file);
+            await replace(file+'.tmp',file);
             progress.pages++;progress.bars+=candles.length;manifest.pages++;manifest.bars+=candles.length;
             if(next)progress.before=next;
             manifest.message=symbol+' 과거 분봉 수집 중';
@@ -126,7 +168,7 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
           '다른 종목의 조회를 마쳤습니다. 조회 오류로 보류한 '+manifest.deferred.length+'개 종목은 이어받기로 다시 확인해야 합니다.':
           '현재 코스피 목록의 과거 분봉 조회를 마쳤습니다. 당시 전체 종목·상장폐지 및 누락 검증은 별도입니다.';
       }catch(e){
-        manifest.status='paused';manifest.errorStatus=e.status??null;
+        manifest.status='paused';manifest.errorStatus=e.status??null;manifest.errorCode=e.code??null;
         if(e.researchPauseReason){manifest.pauseReason=e.researchPauseReason;manifest.message='3개 종목의 조회가 연속 실패해 추가 요청을 중단했습니다. 공급원 상태를 확인한 뒤 이어받아 주세요.';}
         else manifest.message=[401,403,503].includes(e.status)?'기존 API 인증·연결을 확인한 뒤 이어받아 주세요.':'조회 오류로 중단했습니다. 저장한 페이지부터 이어받을 수 있습니다.';
       }
