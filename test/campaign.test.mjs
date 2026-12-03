@@ -1,4 +1,5 @@
 import { enableAdaptive } from '../server/adaptive-strategy.mjs';
+import { enableDomesticReversal } from '../server/domestic-reversal.mjs';
 import { upgradePaper as upgradeCostFixture } from '../server/paper-model.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -143,6 +144,8 @@ test("opening news informs ETF entry without reducing allocation and an off-sche
   costFixture.capitalRisk.enabled = false;
   // This fixture isolates legacy cost/auth arithmetic; adaptive behavior has separate integration tests.
   enableAdaptive(costFixture,Date.now());costFixture.adaptiveStrategy.enabled=false;
+  // Explicit legacy fixture only: production migration and new signals have dedicated tests.
+  enableDomesticReversal(costFixture,'KR',Date.now());costFixture.domesticReversal.enabled=false;
   database.prepare("UPDATE campaign SET state=? WHERE id=1").run(JSON.stringify(costFixture));
   const first = await runSlot(env);
   assert.equal(first.status, "ok");

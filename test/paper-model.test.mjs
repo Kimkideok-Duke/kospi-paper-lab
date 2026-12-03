@@ -182,6 +182,7 @@ test("monitor initializes both markets without credentials; config changes enfor
 
 test("authenticated monitor protects KR and US holdings, shares tokens and rolls back invalid FX", async t => {
   let monitorNow = now, invalidFx = false;
+  let krLast=10600,krBid=10595;
   const base = performance.now(); t.mock.method(Date, "now", () => monitorNow + Math.floor(performance.now() - base));
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../drizzle/0000_campaign.sql", import.meta.url), "utf8"));
@@ -197,10 +198,10 @@ test("authenticated monitor protects KR and US holdings, shares tokens and rolls
     if (url.pathname.includes("orders")) { orderCalls++; throw new Error("No actual order calls"); }
     assert.ok(!options.method || options.method === "GET");
     const route = url.pathname.replace("/api/v1/", ""); let result;
-    if (route === "prices") result = url.searchParams.get("symbols").split(",").map(symbol => ({ symbol, currency: /^[A-Z]/.test(symbol) ? "USD" : "KRW", lastPrice: /^[A-Z]/.test(symbol) ? "106" : "10600", timestamp }));
+    if (route === "prices") result = url.searchParams.get("symbols").split(",").map(symbol => ({ symbol, currency: /^[A-Z]/.test(symbol) ? "USD" : "KRW", lastPrice: /^[A-Z]/.test(symbol) ? "106" : String(krLast), timestamp }));
     else if (route === "market-calendar/KR") { const date = url.searchParams.get("date"); result = { today: { date, integrated: { regularMarket: { startTime: date + "T09:00:00+09:00", singlePriceAuctionStartTime: date + "T15:20:00+09:00", endTime: date + "T15:30:00+09:00" } } } }; }
     else if (route === "market-calendar/US") { const date = url.searchParams.get("date"); result = { today: { date, regularMarket: { startTime: new Date(usLocalTime(date, "09:30")).toISOString(), endTime: new Date(usLocalTime(date, "16:00")).toISOString() } } }; }
-    else if (route === "orderbook") { const us = /^[A-Z]/.test(url.searchParams.get("symbol")); result = { currency: us ? "USD" : "KRW", timestamp, asks: [{ price: us ? "106.01" : "10605", volume: "1000" }], bids: [{ price: us ? "105.99" : "10595", volume: "1000" }] }; }
+    else if (route === "orderbook") { const us = /^[A-Z]/.test(url.searchParams.get("symbol")); result = { currency: us ? "USD" : "KRW", timestamp, asks: [{ price: us ? "106.01" : String(krBid+10), volume: "1000" }], bids: [{ price: us ? "105.99" : String(krBid), volume: "1000" }] }; }
     else if (route === "exchange-rate") result = { baseCurrency: "USD", quoteCurrency: "KRW", midRate: "1500", validFrom: new Date(Date.now() - 1000).toISOString(), validUntil: new Date(Date.now() + (invalidFx ? -1 : 60000)).toISOString() };
     else if (route === "market-indicators/prices") result = [{ symbol: "KOSPI", lastPrice: "3000", timestamp }];
     else throw new Error("Unexpected endpoint " + route);
@@ -216,10 +217,16 @@ test("authenticated monitor protects KR and US holdings, shares tokens and rolls
   state.analysisHealth={intervalMs:300000,appliedAt:now-3600000,samples:[],missed:[]};
   db.prepare("UPDATE campaign SET state=? WHERE id=1").run(JSON.stringify(state));
   await runMonitor(env, Date.now());
+  const holding = JSON.parse(db.prepare("SELECT state FROM campaign WHERE id=1").get().state);
+  assert.equal(holding.trades.length,1,'new domestic model must not retain fixed +5% exit');
+  assert.equal(holding.positions.length,1);assert.equal(holding.cash,9850000);
+  assert.equal(holding.domesticReversal.enabled,true);
+  krLast=9200;krBid=9195;monitorNow+=5000;
+  await runMonitor(env,Date.now());
   const saved = JSON.parse(db.prepare("SELECT state FROM campaign WHERE id=1").get().state);
   assert.deepEqual(saved.trades[0], originalTrade);
-  assert.equal(saved.trades[1].source, "monitor"); assert.equal(saved.trades[1].realized, 8584);
-  assert.equal(saved.cash, 10008584); assert.equal(saved.positions.length, 0);
+  assert.equal(saved.trades[1].source, "monitor"); assert.equal(saved.trades[1].realized, -12371);
+  assert.equal(saved.cash, 9987629); assert.equal(saved.positions.length, 0);
   assert.ok(saved.alerts.some(a => a.key.startsWith("missed:")));
   assert.ok(saved.alerts.some(a => a.key.startsWith("protective-fill:")));
   assert.equal(saved.operations.status, "monitoring"); assert.equal(orderCalls, 0);

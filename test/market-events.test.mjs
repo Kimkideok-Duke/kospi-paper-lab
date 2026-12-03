@@ -94,7 +94,7 @@ test('material market-wide headlines trigger bounded reevaluation even without a
   assert.equal(fresh.length,1);assert.ok(s.eventWatch.pending);assert.deepEqual(s.eventWatch.pending.symbols,[]);
   assert.equal(s.trades.length,0);
 });
-test('server monitor reacts to a new filing before the next ten-minute slot, records event fills, reanalyses once and preserves the regular reference',async t=>{
+test('new domestic model records filings and reanalyses once without legacy event exits or reference changes',async t=>{
   let clock=now;const started=performance.now();t.mock.method(Date,'now',()=>clock+Math.floor(performance.now()-started));
   const db=new DatabaseSync(':memory:');t.after(()=>db.close());
   for(const file of ['0000_campaign.sql','0001_us_campaign.sql'])db.exec(readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8'));
@@ -125,14 +125,14 @@ test('server monitor reacts to a new filing before the next ten-minute slot, rec
   });
   await runMonitor(env,Date.now());
   let saved=JSON.parse(db.prepare('SELECT state FROM campaign WHERE id=1').get().state);
-  assert.equal(saved.trades.length,1);assert.equal(saved.trades[0].source,'event');assert.equal(saved.trades[0].side,'SELL');assert.match(saved.trades[0].reason,/장중/);
-  assert.equal(saved.positions.length,0);assert.equal(saved.eventWatch.pending,null);assert.deepEqual(saved.previous,previous);
+  assert.equal(saved.trades.length,0);assert.equal(saved.domesticReversal.enabled,true);
+  assert.equal(saved.positions.length,1);assert.equal(saved.eventWatch.pending,null);assert.deepEqual(saved.previous,previous);
   assert.equal(saved.scans.filter(s=>s.source==='event').length,1);
   clock+=60000;await runMonitor(env,Date.now());saved=JSON.parse(db.prepare('SELECT state FROM campaign WHERE id=1').get().state);
-  assert.equal(saved.trades.length,1);assert.equal(saved.scans.filter(s=>s.source==='event').length,1);assert.equal(realOrders,0);
+  assert.equal(saved.trades.length,0);assert.equal(saved.scans.filter(s=>s.source==='event').length,1);assert.equal(realOrders,0);
   const response=await app.fetch(new Request('http://localhost/api/state',{headers:{'oai-authenticated-user-id':'test'}}),env);
   const view=await response.json();assert.ok(view.eventWatch.sources.length);assert.equal(view.eventWatch.reactions.length,1);assert.ok(!JSON.stringify(view).includes('fake-events-test-token'));
   clock=Date.parse('2026-11-26T15:31:30+09:00');await runMonitor(env,Date.now());
   const reviewResponse=await app.fetch(new Request('http://localhost/api/reviews?date=2026-11-26',{headers:{'oai-authenticated-user-id':'test'}}),env);
-  const review=await reviewResponse.json();assert.equal(review.report.status,'final');assert.equal(review.report.decisions.length,1);assert.ok(['partial','waiting'].includes(review.report.closingAudit.status));assert.ok(review.report.quality.some(v=>v.includes('종가')));
+  const review=await reviewResponse.json();assert.equal(review.report.status,'final');assert.equal(review.report.decisions.length,0);assert.ok(['partial','waiting'].includes(review.report.closingAudit.status));assert.ok(review.report.quality.some(v=>v.includes('종가')));
 });

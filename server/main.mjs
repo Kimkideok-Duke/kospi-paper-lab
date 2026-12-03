@@ -1,5 +1,6 @@
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
+import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
@@ -134,7 +135,7 @@ async function runMarketCheck(env, slot) {
   return locked(env, async (row, write) => {
     const state = JSON.parse(row.state);
     upgradePaper(state, "KR", Date.now());
-    enableAdaptive(state,Date.now());
+    enableDomesticReversal(state,'KR',Date.now());
     syncDailyReviews(state, "KR", Date.now(), {pastOnly:true});
     const previous = state.scans.find(item => (item.id === slot.id || (!slot.manual && slot.minute === 0 && item.id === slot.id.slice(0, -3))) && item.status !== "error");
     if (previous && slot.manual) {
@@ -351,7 +352,7 @@ async function runMonitor(env, now = Date.now()) {
         const state = market === "US" ? usRow ? JSON.parse(usRow.state) : initialUsState() : JSON.parse(credentials.state);
         const monitorPolicyChanged = state.monitorPolicy?.intervalMs !== 5000,prePolicyChanged=!state.preMarketPolicy?.enabled;
         upgradePaper(state, market, now);
-        const adaptiveChanged=enableAdaptive(state,now);
+        const adaptiveChanged=market==='KR'?enableDomesticReversal(state,market,now):enableAdaptive(state,now);
         ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
         let tokenPayload = credentials.access_token;
@@ -394,11 +395,11 @@ async function runMonitor(env, now = Date.now()) {
             return token.value;
           };
           let client;
-          const reads = { missing: new Set(), async get(path, params = {}) {
+          const reads = { missing: new Set(), get requests(){return client?.requests??0;}, async get(path, params = {}, optional=false) {
             client ??= marketClient(await getToken(), { paced: true });
-            try { return await client.get(path, params); } catch (error) {
+            try { return await client.get(path, params, optional); } catch (error) {
               if (error.status !== 401) throw error;
-              client = marketClient(await getToken(true), { paced: true }); return client.get(path, params);
+              client = marketClient(await getToken(true), { paced: true }); return client.get(path, params, optional);
             }
           } };
           if (draft.calendar?.date !== date) {
@@ -410,6 +411,8 @@ async function runMonitor(env, now = Date.now()) {
           rememberSession(draft, market);
           activateDailyPolicy(draft, market, now);
           const calendar = draft.calendar.result, regular = market === "US" ? calendar.today.regularMarket : calendar.today.integrated?.regularMarket;
+          if(market==='KR'&&now-(draft.domesticReversal?.lastRefresh??0)>=60000)
+            await refreshReversalDaily(draft,reads,date,now,{limit:12});
           const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):usTradeWindow(calendar.today,now);
           const nxtSession=['NXT_AFTER','NXT_PRE'].includes(activeWindow?.kind),usExtended=['US_AFTER','US_PRE'].includes(activeWindow?.kind);
           const start = activeWindow?.start??Date.parse(regular?.startTime), end = activeWindow?.end??Date.parse(market === "US" ? regular?.endTime : regular?.singlePriceAuctionStartTime ?? regular?.endTime);
@@ -536,9 +539,9 @@ function view(row, env) {
     }
   }
   return {
-    start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
+    start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: state.domesticReversal?.enabled?2:LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
-    connected: Boolean(row?.secrets), totals: account(state),
+    connected: Boolean(row?.secrets), totals: account(state), domesticReversal:reversalView(state,now),
     positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),
     krSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:krTradeWindow(state.calendar?.result?.today,now)?.kind??'CLOSED',preMarket:state.calendar?.result?.today?.integrated?.preMarket??null,afterMarket:state.calendar?.result?.today?.integrated?.afterMarket??null,
       label:'NXT 지원 종목 애프터 · KRX+NXT 통합 시세 기반 모의매매'},

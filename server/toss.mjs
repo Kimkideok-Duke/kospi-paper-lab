@@ -1,5 +1,6 @@
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
+import { reversalEnabled, reversalCanEnter, reversalMetrics, reversalDecisionWindow, refreshReversalDaily } from './domestic-reversal.mjs';
 import { account, execute, fresh, kst, marketPhase, percentage, quoteMap, rate, weight } from "./engine.mjs";
 import { collectOpeningNews, openingExitReason, openingSignal } from "./us-news.mjs";
 import { recordAnalytics } from "./paper-analytics.mjs";
@@ -177,6 +178,21 @@ async function assess(client, stock, slot, phaseStart, context) {
   };
 }
 
+async function assessReversal(client,state,stock,quotes,slot){
+  const q=quotes.get(stock.symbol),m=reversalMetrics(state,stock.symbol,Date.now());
+  if(!q||!m||!reversalCanEnter(state,stock.symbol,Date.now()))return null;
+  const [book,warnings,limits]=await Promise.all([
+    client.get('orderbook',{symbol:stock.symbol},true),
+    client.get('stocks/'+stock.symbol+'/warnings',{},true),
+    client.get('price-limits',{symbol:stock.symbol},true)]);
+  const spread=orderbookSpread(book,Date.now()),lower=Number(limits?.lowerLimitPrice),upper=Number(limits?.upperLimitPrice);
+  const stamp=Date.parse(limits?.timestamp);
+  if(!Array.isArray(warnings)||warnings.length||!Number.isFinite(stamp)||kst(stamp).slice(0,10)!==slot.date||spread===null||spread>.2||!(lower>0&&upper>lower))return null;
+  return {...stock,score:100-m.rsi,reversal:{atr:m.atr,signalDate:m.lastDate,rsi:m.rsi,average:m.average},
+    reason:'국내 반등 · 전일 RSI5 '+m.rsi.toFixed(2)+'≤25 · 전일 종가<5일선 · ATR5×1 손절 · 통합일봉',
+    validPrice:price=>price>lower&&price<upper&&Math.abs(rate(price,q.price))<=.8};
+}
+
 export async function scan(state, slot, client, now) {
   if (state.calendar?.date !== slot.date) {
     state.calendar = { date: slot.date, result: await client.get("market-calendar/KR", { date: slot.date }) };
@@ -235,8 +251,16 @@ export async function scan(state, slot, client, now) {
   const prior = state.previous?.date === slot.date && Number.isFinite(state.previous.time)
     && now - state.previous.time >= 0 && now - state.previous.time <= 13 * 60_000 ? state.previous.prices : null;
   const current = Date.now();
+  const reversal=reversalEnabled(state);
+  if(reversal&&!slot.event&&!slot.manual)await refreshReversalDaily(state,client,slot.date,current);
   let eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
     new Set(state.positions.map(p => p.symbol)), state.cash) : [];
+  if(reversal){
+    const decision=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now())&&state.domesticReversal.lastDecision?.date!==slot.date;
+    eligible=decision?universe.filter(s=>!state.positions.some(p=>p.symbol===s.symbol)&&reversalCanEnter(state,s.symbol,Date.now()))
+      .sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
+    if(decision)state.domesticReversal.lastDecision={date:slot.date,time:Date.now(),signals:eligible.length,ready:Object.keys(state.domesticReversal.assets).filter(s=>reversalMetrics(state,s,Date.now())).length};
+  }
   let allowedSymbols=null;
   if(nxtSession){
     const check=[...new Set([...eligible.slice(0,30).map(s=>s.symbol),...state.positions.map(p=>p.symbol),
@@ -247,9 +271,9 @@ export async function scan(state, slot, client, now) {
   const candidates = [];
   for (const stock of eligible.slice(0, 7)) {
     if (client.requests >= 40) break;
-    const candidate = await assess(client, stock, slot, regularStart, context);
+    const candidate = reversal?await assessReversal(client,state,stock,quotes,slot):await assess(client, stock, slot, regularStart, context);
     if (candidate) candidates.push(nxtSession?{...candidate,reason:'NXT 지원종목 '+(activeWindow.kind==='NXT_PRE'?'프리':'애프터')+' · 통합 시세 모의 · '+candidate.reason}:candidate);
-    if (candidates.length >= 5) break;
+    if (candidates.length >= (reversal?2:5)) break;
   }
   candidates.sort((a, b) => b.score - a.score);
 
