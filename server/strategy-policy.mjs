@@ -6,7 +6,7 @@ const formatters=Object.fromEntries(['KR','US'].map(m=>[m,new Intl.DateTimeForma
 export function marketDate(time,market){if(!Number.isFinite(time))return null;const parts=Object.fromEntries(formatters[market].formatToParts(time).map(p=>[p.type,p.value]));return `${parts.year}-${parts.month}-${parts.day}`;}
 export function strategyPolicy(state,symbol=null){const base={...POLICY_DEFAULTS,...state.dailyPolicy?.current};return symbol?adaptiveEntry(state,symbol,base):base;}
 export function activateDailyPolicy(state,market,now){
-  if(market==='KR'&&state.domesticReversal?.enabled)return false;
+  if(market==='KR'&&state.domesticReversal?.enabled||market==='US'&&state.usReversal?.enabled)return false;
   const pending=state.dailyPolicy?.pending;if(!pending||!state.paperModel)return false;
   const today=state.calendar?.result?.today,date=marketDate(now,market),regular=market==='US'?today?.regularMarket:today?.integrated?.regularMarket;
   const preStart=state.preMarketPolicy?.enabled?(market==='US'?usTradeSessions(today).find(w=>w.kind==='US_PRE')?.start:krPreSession(today)?.start):null;

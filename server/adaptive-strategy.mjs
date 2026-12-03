@@ -4,7 +4,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const median=xs=>{const a=xs.filter(Number.isFinite).sort((a,b)=>a-b);return a.length?a[Math.floor(a.length/2)]:null;};
 const change=(a,b)=>(a/b-1)*100;
 export function enableAdaptive(state,now){
-  if(state.domesticReversal?.enabled)return false;
+  if(state.domesticReversal?.enabled||state.usReversal?.enabled)return false;
   if(state.adaptiveStrategy?.version===ADAPTIVE_VERSION)return false;
   state.adaptiveStrategy={version:ADAPTIVE_VERSION,enabled:true,appliedAt:now,session:null,samples:[],assets:{},volumeHistory:[],transitions:[]};
   for(const o of state.paperOrders??[])if(o.side==='BUY'&&['PENDING','PARTIAL_FILLED'].includes(o.status)){o.status='CANCELED';o.note='종목별 동적 전략 적용 후 재평가';}

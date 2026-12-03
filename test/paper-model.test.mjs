@@ -182,7 +182,7 @@ test("monitor initializes both markets without credentials; config changes enfor
 
 test("authenticated monitor protects KR and US holdings, shares tokens and rolls back invalid FX", async t => {
   let monitorNow = now, invalidFx = false;
-  let krLast=10600,krBid=10595;
+  let krLast=10600,krBid=10595,usLast=106,usBid=105.99;
   const base = performance.now(); t.mock.method(Date, "now", () => monitorNow + Math.floor(performance.now() - base));
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../drizzle/0000_campaign.sql", import.meta.url), "utf8"));
@@ -198,10 +198,10 @@ test("authenticated monitor protects KR and US holdings, shares tokens and rolls
     if (url.pathname.includes("orders")) { orderCalls++; throw new Error("No actual order calls"); }
     assert.ok(!options.method || options.method === "GET");
     const route = url.pathname.replace("/api/v1/", ""); let result;
-    if (route === "prices") result = url.searchParams.get("symbols").split(",").map(symbol => ({ symbol, currency: /^[A-Z]/.test(symbol) ? "USD" : "KRW", lastPrice: /^[A-Z]/.test(symbol) ? "106" : String(krLast), timestamp }));
+    if (route === "prices") result = url.searchParams.get("symbols").split(",").map(symbol => ({ symbol, currency: /^[A-Z]/.test(symbol) ? "USD" : "KRW", lastPrice: /^[A-Z]/.test(symbol) ? String(usLast) : String(krLast), timestamp }));
     else if (route === "market-calendar/KR") { const date = url.searchParams.get("date"); result = { today: { date, integrated: { regularMarket: { startTime: date + "T09:00:00+09:00", singlePriceAuctionStartTime: date + "T15:20:00+09:00", endTime: date + "T15:30:00+09:00" } } } }; }
     else if (route === "market-calendar/US") { const date = url.searchParams.get("date"); result = { today: { date, regularMarket: { startTime: new Date(usLocalTime(date, "09:30")).toISOString(), endTime: new Date(usLocalTime(date, "16:00")).toISOString() } } }; }
-    else if (route === "orderbook") { const us = /^[A-Z]/.test(url.searchParams.get("symbol")); result = { currency: us ? "USD" : "KRW", timestamp, asks: [{ price: us ? "106.01" : String(krBid+10), volume: "1000" }], bids: [{ price: us ? "105.99" : String(krBid), volume: "1000" }] }; }
+    else if (route === "orderbook") { const us = /^[A-Z]/.test(url.searchParams.get("symbol")); result = { currency: us ? "USD" : "KRW", timestamp, asks: [{ price: us ? String(usBid+.02) : String(krBid+10), volume: "1000" }], bids: [{ price: us ? String(usBid) : String(krBid), volume: "1000" }] }; }
     else if (route === "exchange-rate") result = { baseCurrency: "USD", quoteCurrency: "KRW", midRate: "1500", validFrom: new Date(Date.now() - 1000).toISOString(), validUntil: new Date(Date.now() + (invalidFx ? -1 : 60000)).toISOString() };
     else if (route === "market-indicators/prices") result = [{ symbol: "KOSPI", lastPrice: "3000", timestamp }];
     else throw new Error("Unexpected endpoint " + route);
@@ -239,8 +239,11 @@ test("authenticated monitor protects KR and US holdings, shares tokens and rolls
     price: 140000, entryFx: 1400, fxRate: 1400, costKrw: 1400000, valueKrw: 1400000, quoteTime: monitorNow - 10000 });
   db.prepare("UPDATE us_campaign SET state=? WHERE id=1").run(JSON.stringify(us));
   await runMonitor(env, Date.now());
+  const usHolding=JSON.parse(db.prepare("SELECT state FROM us_campaign WHERE id=1").get().state);
+  assert.equal(usHolding.trades.length,0,'US no longer uses old fixed profit exit');assert.equal(usHolding.usReversal.enabled,true);
+  usLast=92;usBid=91.99;monitorNow+=5000;await runMonitor(env,Date.now());
   const usSaved = JSON.parse(db.prepare("SELECT state FROM us_campaign WHERE id=1").get().state);
-  assert.equal(usSaved.trades[0].realized, 186670); assert.equal(usSaved.trades[0].source, "monitor");
+  assert.equal(usSaved.trades[0].realized, -22910); assert.equal(usSaved.trades[0].source, "monitor");assert.match(usSaved.trades[0].reason,/미국 반등/);
   assert.equal(usSaved.positions.length, 0); assert.equal(usSaved.fx.rate, 1500);
   assert.ok(usSaved.benchmarks.SPY); assert.ok(usSaved.benchmarks.QQQ);
   invalidFx = true;

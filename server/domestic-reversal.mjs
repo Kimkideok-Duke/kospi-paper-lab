@@ -1,9 +1,14 @@
 // Paper-only operating variant: consolidated Toss daily OHLC, never intraday daily bars.
+import { marketDate } from './strategy-policy.mjs';
 export const REVERSAL_VERSION = 'kr-reversal-atr5-ma5-v1';
 export const REVERSAL_ALLOCATION_VERSION = 'free-allocation-20-v1';
 const active = o => ['PENDING','PARTIAL_FILLED'].includes(o.status);
-export const reversalEnabled = s => s.domesticReversal?.enabled === true;
-const dateOf = time => Number.isFinite(time) ? new Date(time+9*3600000).toISOString().slice(0,10) : null;
+const model = s => s.usReversal??s.domesticReversal;
+const marketOf = s => s.usReversal?'US':'KR';
+const referenceOf = s => marketOf(s)==='US'?'SPY':'069500';
+const regularOf = s => marketOf(s)==='US'?s.calendar?.result?.today?.regularMarket:s.calendar?.result?.today?.integrated?.regularMarket;
+export const reversalEnabled = (s,market=marketOf(s)) => model(s)?.enabled === true&&market===marketOf(s);
+const dateOf = (time,market='KR') => marketDate(time,market);
 const clamp = n => Math.max(1,Math.min(20,n));
 
 export function enableDomesticReversal(state, market, now) {
@@ -40,14 +45,14 @@ export function enableDomesticReversal(state, market, now) {
   return true;
 }
 
-export function dailyReversalMetrics(series, date, previousDate) {
+export function dailyReversalMetrics(series, date, previousDate,{market='KR'}={}) {
   if(!previousDate||previousDate>=date||!Array.isArray(series?.candles))return null;
   const byDate=new Map();
   for(const c of series.candles){
     const d=String(c.timestamp).slice(0,10);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>=date)continue;
     const row={date:d,open:Number(c.openPrice),high:Number(c.highPrice),low:Number(c.lowPrice),close:Number(c.closePrice),volume:Number(c.volume)};
-    if(c.currency!=='KRW'||![row.open,row.high,row.low,row.close].every(n=>Number.isFinite(n)&&n>0)||!Number.isFinite(row.volume)||row.volume<0||row.high<Math.max(row.open,row.close,row.low)||row.low>Math.min(row.open,row.close))return null;
+    if(c.currency!==(market==='US'?'USD':'KRW')||![row.open,row.high,row.low,row.close].every(n=>Number.isFinite(n)&&n>0)||!Number.isFinite(row.volume)||row.volume<0||row.high<Math.max(row.open,row.close,row.low)||row.low>Math.min(row.open,row.close))return null;
     if(byDate.has(d)&&JSON.stringify(byDate.get(d))!==JSON.stringify(row))return null;
     byDate.set(d,row);
   }
@@ -63,26 +68,27 @@ export function dailyReversalMetrics(series, date, previousDate) {
 }
 
 export function reversalMetrics(state,symbol,now){
-  const a=state.domesticReversal,calendar=state.calendar?.result;
-  const m=a?.assets[symbol],date=dateOf(now);
-  const reference=a?.assets['069500'];
+  const a=model(state),calendar=state.calendar?.result;
+  const m=a?.assets[symbol],date=dateOf(now,marketOf(state));
+  const reference=a?.assets[referenceOf(state)];
   return m?.asOf===date&&m.lastDate===calendar?.previousBusinessDay?.date&&reference?.asOf===date&&
     JSON.stringify(m.sampleDates)===JSON.stringify(reference.sampleDates)?m:null;
 }
 
 export async function refreshReversalDaily(state,client,date,now,{limit=20}={}){
   if(!reversalEnabled(state))return;
-  const a=state.domesticReversal,previousDate=state.calendar?.result?.previousBusinessDay?.date;
+  const a=model(state),market=marketOf(state),reference=referenceOf(state),previousDate=state.calendar?.result?.previousBusinessDay?.date;
   if(!previousDate)return;
   const held=new Set(state.positions.map(p=>p.symbol));
-  const symbols=[...new Set(['069500',...held,...(state.universe?.stocks??[]).map(p=>p.symbol)])]
+  const targets=market==='US'?(a.candidateSymbols??[]):(state.universe?.stocks??[]).map(p=>p.symbol);
+  const symbols=[...new Set([reference,...held,...targets])]
     .filter(s=>a.assets[s]?.asOf!==date&&now-(a.attempts[s]?.time??0)>=300000)
-    .sort((x,y)=>(x==='069500'?-2:held.has(x)?-1:0)-(y==='069500'?-2:held.has(y)?-1:0)||(a.attempts[x]?.time??0)-(a.attempts[y]?.time??0)||x.localeCompare(y));
+    .sort((x,y)=>(x===reference?-2:held.has(x)?-1:0)-(y===reference?-2:held.has(y)?-1:0)||(a.attempts[x]?.time??0)-(a.attempts[y]?.time??0)||x.localeCompare(y));
   let count=0;
   for(const symbol of symbols){
     if(count++>=limit||(client.requests??0)>=32)break;
-    const series=await client.get('candles',{symbol,interval:'1d',count:40,adjusted:false,before:date+'T00:00:00+09:00'},true);
-    const metrics=dailyReversalMetrics(series,date,previousDate);
+    const series=await client.get('candles',{symbol,interval:'1d',count:40,adjusted:false,before:date+(market==='US'?'T00:00:00Z':'T00:00:00+09:00')},true);
+    const metrics=dailyReversalMetrics(series,date,previousDate,{market});
     a.attempts[symbol]={time:now,status:metrics?'ready':'missing'};
     if(metrics)a.assets[symbol]={...metrics,checkedAt:now};
   }
@@ -91,14 +97,14 @@ export async function refreshReversalDaily(state,client,date,now,{limit=20}={}){
 }
 
 function elapsedDays(state,from,now){
-  const m=reversalMetrics(state,'069500',now),date=dateOf(from),today=dateOf(now);
+  const market=marketOf(state),m=reversalMetrics(state,referenceOf(state),now),date=dateOf(from,market),today=dateOf(now,market);
   if(!m||!date||date>today)return null;
   return m.dates.filter(d=>d>date).length+(today>date?1:0);
 }
 export function reversalDecisionWindow(state,now){
-  const day=state.calendar?.result?.today,regular=day?.integrated?.regularMarket;
+  const day=state.calendar?.result?.today,regular=regularOf(state);
   const start=Date.parse(regular?.startTime),end=Date.parse(regular?.singlePriceAuctionStartTime??regular?.endTime);
-  return day?.date===dateOf(now)&&now>=start+31*60000&&now<Math.min(start+37*60000,end);
+  return day?.date===dateOf(now,marketOf(state))&&now>=start+31*60000&&now<Math.min(start+37*60000,end);
 }
 export function reversalCanEnter(state,symbol,now){
   if(!reversalDecisionWindow(state,now))return false;
@@ -109,8 +115,8 @@ export function reversalCanEnter(state,symbol,now){
   return true;
 }
 export function attachReversalPosition(state,p,now,atr=null){
-  p.reversal??={version:REVERSAL_VERSION,adoptedAt:now};
-  const r=p.reversal,entry=p.entryPrice??p.entry;
+  p.reversal??={version:model(state)?.version??REVERSAL_VERSION,market:marketOf(state),adoptedAt:now};
+  const r=p.reversal,entry=marketOf(state)==='US'?(p.entryUsd??p.entryPrice):(p.entryPrice??p.entry);
   if(!r.stopPct){
     const value=atr??reversalMetrics(state,p.symbol,now)?.atr;
     if(value>0&&entry>0){r.atr=value;r.stopPct=clamp(value/entry*100);r.stopPrice=entry*(1-r.stopPct/100);r.frozenAt=now;delete r.temporaryStop;}
@@ -119,22 +125,23 @@ export function attachReversalPosition(state,p,now,atr=null){
 }
 export function manageReversalPosition(state,p,q,now){
   const r=attachReversalPosition(state,p,now),stop=r.stopPrice??r.temporaryStop;
-  if(q.price<=stop){r.stopTriggeredAt??=now;return r.exitReason='국내 반등 ATR5×1 손절'+(r.stopPrice?'':' (ATR 확인 전 기존 보호선)');}
+  const label=marketOf(state)==='US'?'미국 반등':'국내 반등';
+  if(q.price<=stop){r.stopTriggeredAt??=now;return r.exitReason=label+' ATR5×1 손절'+(r.stopPrice?'':' (ATR 확인 전 기존 보호선)');}
   if(r.exitReason)return r.exitReason;
-  const m=reversalMetrics(state,p.symbol,now),start=Date.parse(state.calendar?.result?.today?.integrated?.regularMarket?.startTime);
+  const m=reversalMetrics(state,p.symbol,now),start=Date.parse(regularOf(state)?.startTime);
   // A missed decision is not replayed later in the session. Stops still run every monitor.
   if(m&&now>=start+31*60000&&now<start+37*60000){
     const elapsed=elapsedDays(state,p.entryTime??r.adoptedAt,now);
-    if(m.close>=m.average)return r.exitReason='국내 반등 전일 종가 5일선 회복 청산';
-    if(elapsed!==null&&elapsed>=5)return r.exitReason='국내 반등 최대 5거래일 보유 청산';
+    if(m.close>=m.average)return r.exitReason=label+' 전일 종가 5일선 회복 청산';
+    if(elapsed!==null&&elapsed>=5)return r.exitReason=label+' 최대 5거래일 보유 청산';
   }
   return null;
 }
 export function reversalView(state,now){
   if(!reversalEnabled(state))return null;
-  const a=state.domesticReversal;
-  return {version:a.version,appliedAt:a.appliedAt,source:a.source,scope:'국내계좌 전체 · 기존 코스피·ETF 대상',
-    ready:Object.keys(a.assets).filter(s=>reversalMetrics(state,s,now)).length,total:state.universe?.stocks?.length??0,lastRefresh:a.lastRefresh??null,
+  const a=model(state),us=marketOf(state)==='US';
+  return {version:a.version,appliedAt:a.appliedAt,source:a.source,scope:us?'미국계좌 전체 · 거래대금 상위100 주식·ETF':'국내계좌 전체 · 기존 코스피·ETF 대상',
+    ready:Object.keys(a.assets).filter(s=>reversalMetrics(state,s,now)).length,total:us?new Set(['SPY',...(a.candidateSymbols??[]),...state.positions.map(p=>p.symbol)]).size:state.universe?.stocks?.length??0,lastRefresh:a.lastRefresh??null,
     maxPositions:20,positionWeightPct:null,allocationVersion:a.allocationVersion,allocationAppliedAt:a.allocationAppliedAt,lastDecision:a.lastDecision??null,
-    note:'통합 일봉 운영 변형 · 전체 종목 성과 미검증 · 당일 일봉 제외 · 자료 부족 시 신규 진입 보류'};
+    note:(us?'미국 정규장 일봉 · 미국 전략 성과 미검증':'통합 일봉 운영 변형 · 전체 종목 성과 미검증')+' · 당일 일봉 제외 · 자료 부족 시 신규 진입 보류'};
 }

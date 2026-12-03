@@ -104,7 +104,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit,
   riskSessionStart=regularStart,riskRegularStart=null,allowedSymbols=null,sessionKind=null }) {
   const config = state.paperModel.config;
-  const reversal=market==='KR'&&reversalEnabled(state);
+  const reversal=reversalEnabled(state,market);
   const adaptiveState=state.adaptiveStrategy;
   if(adaptiveState?.enabled&&adaptiveState.start!==regularStart){adaptiveState.start=regularStart;adaptiveState.session=null;adaptiveState.samples=[];adaptiveState.assets={};adaptiveState.regime="WARMUP";adaptiveState.at=now;}
   if (market === "KR") fx ??= { rate: 1, from: now, until: now + 60000 };
@@ -314,8 +314,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.nativeCost += level.price * quantity; position.entryGrossKrw += costs.gross;
         position.entry = position.costKrw / position.quantity;
         position.entryPrice = position.nativeCost / position.quantity;
-        if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
+        if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
         state.cash -= costs.settlement;
       } else {
         const before = position.quantity, ratio = quantity / before;

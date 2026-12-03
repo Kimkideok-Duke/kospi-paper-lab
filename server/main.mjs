@@ -1,6 +1,7 @@
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
+import { enableUsReversal } from './us-reversal.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
@@ -219,7 +220,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
     const row = await usRecord(env);
     const state = row ? JSON.parse(row.state) : initialUsState();
     upgradePaper(state, "US", Date.now());
-    enableAdaptive(state,Date.now());
+    enableUsReversal(state,'US',Date.now());
     syncDailyReviews(state, "US", Date.now(), {pastOnly:true});
     let tokenPayload = credentials.access_token;
     const writeUs = async value => {
@@ -306,7 +307,7 @@ function usView(row, credentials, env) {
     usSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:usTradeWindow(state.calendar?.result?.today,now)?.kind??"CLOSED",enabled:!!state.usAfterPolicy?.enabled}, session: state.calendar?.result?.today ?? null, nextSession: state.calendar?.result?.nextBusinessDay ?? null,
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
-    totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,
+    totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,usReversal:reversalView(state,now),
     tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
@@ -352,7 +353,7 @@ async function runMonitor(env, now = Date.now()) {
         const state = market === "US" ? usRow ? JSON.parse(usRow.state) : initialUsState() : JSON.parse(credentials.state);
         const monitorPolicyChanged = state.monitorPolicy?.intervalMs !== 5000,prePolicyChanged=!state.preMarketPolicy?.enabled;
         upgradePaper(state, market, now);
-        const adaptiveChanged=market==='KR'?enableDomesticReversal(state,market,now):enableAdaptive(state,now);
+        const adaptiveChanged=market==='KR'?enableDomesticReversal(state,market,now):enableUsReversal(state,market,now);
         ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
         let tokenPayload = credentials.access_token;
@@ -411,7 +412,7 @@ async function runMonitor(env, now = Date.now()) {
           rememberSession(draft, market);
           activateDailyPolicy(draft, market, now);
           const calendar = draft.calendar.result, regular = market === "US" ? calendar.today.regularMarket : calendar.today.integrated?.regularMarket;
-          if(market==='KR'&&now-(draft.domesticReversal?.lastRefresh??0)>=60000)
+          if(now-((market==='KR'?draft.domesticReversal:draft.usReversal)?.lastRefresh??0)>=60000)
             await refreshReversalDaily(draft,reads,date,now,{limit:12});
           const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):usTradeWindow(calendar.today,now);
           const nxtSession=['NXT_AFTER','NXT_PRE'].includes(activeWindow?.kind),usExtended=['US_AFTER','US_PRE'].includes(activeWindow?.kind);

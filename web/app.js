@@ -157,7 +157,7 @@ function tradeList(trades, emptyText, grouped = true) {
 }
 
 function adaptivePositionText(p){
-  if(p.reversal){const r=p.reversal;return '<span class="small">국내 반등 · '+(r.stopPrice?'ATR 손절 '+money(r.stopPrice)+' ('+r.stopPct.toFixed(2)+'%)':'ATR 확인 중 · 임시 보호 '+money(r.temporaryStop))+' · 전일 5일선 회복/5거래일 청산</span>';}
+  if(p.reversal){const r=p.reversal,price=isUs()?dollars:money;return '<span class="small">'+(isUs()?'미국':'국내')+' 반등 · '+(r.stopPrice?'ATR 손절 '+price(r.stopPrice)+' ('+r.stopPct.toFixed(2)+'%)':'ATR 확인 중 · 임시 보호 '+price(r.temporaryStop))+' · 전일 5일선 회복/5거래일 청산</span>';}
   const r=p.adaptive;if(!r)return '';
   const names={UP:'상승 추세',DOWN:'하락 추세',RANGE:'횡보',VOLATILE:'변동성 확대',THIN:'거래량 부족',WARMUP:'자료 확인 중'};
   const price=v=>isUs()?dollars(v):money(v);
@@ -397,8 +397,8 @@ function renderAnalytics(s) {
     + "첫 신규 분석은 개장 3분 뒤, 이후 개장 기준 5분 간격, 보유 종목은 5초 간격으로 감시합니다. 최신 호가 잔량의 " + profile.participationPct + "% 이내에서 모의 체결하며, 즉시 체결 우선 주문은 " + profile.ttlSeconds + "초 뒤 만료됩니다. 일반 진입은 기준가보다 " + feeFormat(profile.limitBps) + "% 낮은 지정가로 최대 15분 대기하고, 강한 상승세(최근 분봉 +1% 이상)·뉴스 반응에는 즉시 체결을 우선합니다. 종목별 변동성·거래량·추세에 따라 진입 문턱과 목표가·추적 익절을 조정합니다. 자료 확인 중에는 신규 매수를 보류하고 기존 보유분은 −7% 보호 기준을 유지하며, 확인된 종목별 손절선은 아래로 내리지 않습니다. 최대 20종목·종목별 비중 상한 없이 가용 현금 내 주문하며 물타기는 하지 않습니다. 감시 간격·가격 급변·잔량 부족으로 손절 가격의 체결은 보장하지 않습니다.");
   const version = selectedMarket + ":" + (model?.version ?? "default");
   setText('#conditions-limit',(s.limit??20)+'종목');
-  if(!isUs()&&s.domesticReversal){const r=s.domesticReversal;setText('#conditions-rules',
-    '국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. 전일 RSI5≤25와 종가<5일선에서 진입하며 개장 31분 이후 첫 5분 분석에서 하루 한 번 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 전일 종가 5일선 회복 또는 최대 5거래일 보유 후 청산합니다. 최대 20종목·종목별 비중 상한 없이 수수료와 대기 매수 예약금을 뺀 가용 현금으로 주문합니다. 20종목 균등 배분을 뜻하지 않으며 후보 순서상 첫 종목에 현금 대부분이 배정될 수 있습니다. 손절 후 5거래일 대기·물타기 없음·일손실1% 신규매수 중단·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 NXT 세션에도 적용합니다. 통합 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
+  if(s.usReversal||s.domesticReversal){const r=s.usReversal??s.domesticReversal;setText('#conditions-rules',
+    (isUs()?'미국계좌 반등 전략 · 거래대금 상위100 주식·ETF 대상 · 미국 거래일과 달러 지표/거래 시점 환율로 원화 정산. ':'국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. ')+'전일 RSI5≤25와 종가<5일선에서 진입하며 개장 31분 이후 첫 5분 분석에서 하루 한 번 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 전일 종가 5일선 회복 또는 최대 5거래일 보유 후 청산합니다. 최대 20종목·종목별 비중 상한 없이 수수료와 대기 매수 예약금을 뺀 가용 현금으로 주문합니다. 20종목 균등 배분을 뜻하지 않으며 후보 순서상 첫 종목에 현금 대부분이 배정될 수 있습니다. 손절 후 5거래일 대기·물타기 없음·일손실1% 신규매수 중단·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 시간외 세션에도 적용합니다. 완료 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;

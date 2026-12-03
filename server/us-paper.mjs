@@ -10,6 +10,7 @@ import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { markPaper } from "./paper-model.mjs";
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
+import {reversalEnabled,reversalCanEnter,reversalMetrics,reversalDecisionWindow,refreshReversalDaily} from './domestic-reversal.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
 export async function loadUsPrices(client, symbols) {
@@ -48,6 +49,15 @@ async function assess(client, stock, slot, context) {
     reason: [stock.hourly !== null ? "직전 분석 " + percentage(stock.hourly) : null, "최근 분봉 " + percentage(momentum),
       "호가 간격 " + spread.toFixed(2) + "%", stock.news.reason, "거래 시점 환율로 원화 정산"].filter(Boolean).join(" · "),
     validPrice: price => Math.abs(rate(price, stock.q.price)) <= 0.8 };
+}
+async function assessReversal(client,state,stock,slot){
+  const m=reversalMetrics(state,stock.symbol,Date.now());if(!m)return null;
+  const [book,warnings]=await Promise.all([client.get('orderbook',{symbol:stock.symbol},true),client.get('stocks/'+stock.symbol+'/warnings',{},true)]);
+  const stamp=Date.parse(book?.timestamp),ask=Math.min(...(book?.asks??[]).filter(r=>Number(r.volume)>0).map(r=>Number(r.price))),bid=Math.max(...(book?.bids??[]).filter(r=>Number(r.volume)>0).map(r=>Number(r.price)));
+  if(!Array.isArray(warnings)||warnings.length||book?.currency!=='USD'||!recent(stamp,Date.now(),30000)||stamp<slot.regularStart||!(ask>=bid&&bid>0)||!Number.isFinite(ask)||(ask/bid-1)*100>.2)return null;
+  return {...stock,score:100-m.rsi,reversal:{atr:m.atr,signalDate:m.lastDate,rsi:m.rsi,average:m.average},
+    reason:'미국 반등 · 전일 RSI5 '+m.rsi.toFixed(2)+'≤25 · 전일 종가<5일선 · USD ATR5×1 손절 · 정규장 일봉',
+    validPrice:price=>price>0&&Math.abs(rate(price,stock.q.price))<=.8};
 }
 export async function scanUs(state, slot, client, calendar) {
   const extended=['US_AFTER','US_PRE'].includes(slot.sessionKind);
@@ -92,7 +102,7 @@ export async function scanUs(state, slot, client, calendar) {
   const context = { fx, indexChange, state };
   const candidates = [];
   const budget = state.cash;
-  const shortlisted = liquid.flatMap(stock => {
+  let shortlisted = liquid.flatMap(stock => {
     if(allowedSymbols&&!allowedSymbols.has(stock.symbol))return [];
     const q = quotes.get(stock.symbol);
     if (state.positions.some(p => p.symbol === stock.symbol) || !fresh(q, Date.now(), slot.regularStart)
@@ -107,8 +117,20 @@ export async function scanUs(state, slot, client, calendar) {
     return [{ ...stock, q, hourly, news: signal, score: 2 * weight(hourly ?? 0, -3, 3)
       + 0.5 * weight(change ?? 0, -5, 5) + 0.25 * Math.log10(1 + Number(ranked.get(stock.symbol)?.tradingAmount ?? 0) * fx.rate / 1e8) + signal.score }];
   }).sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
+  const reversal=reversalEnabled(state,'US');
+  if(reversal){
+    const a=state.usReversal;a.candidateSymbols=liquid.map(s=>s.symbol);a.candidateRankedAt=freshRankings?rankings.rankedAt:null;
+    if(!slot.event&&!slot.manual)await refreshReversalDaily(state,client,slot.date,Date.now());
+    const decision=!slot.review&&!extended&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now())&&a.lastDecision?.date!==slot.date;
+    shortlisted=decision?liquid.flatMap(stock=>{
+      const q=quotes.get(stock.symbol);
+      return !state.positions.some(p=>p.symbol===stock.symbol)&&fresh(q,Date.now(),slot.regularStart)&&q.price*fx.rate<=budget&&reversalCanEnter(state,stock.symbol,Date.now())?[{...stock,q}]:[];
+    }).sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
+    if(decision)a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};
+  }
   if (!slot.review) for (const stock of shortlisted.slice(0, 7)) {
-    const candidate = await assess(client, stock, slot, context);
+    if(client.requests>=40)break;
+    const candidate = reversal?await assessReversal(client,state,stock,slot):await assess(client, stock, slot, context);
     if (candidate) candidates.push(candidate);
     if (candidates.length >= 5) break;
   }

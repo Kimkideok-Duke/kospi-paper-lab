@@ -1,4 +1,5 @@
 import { enableAdaptive } from '../server/adaptive-strategy.mjs';
+import { enableUsReversal } from '../server/us-reversal.mjs';
 import { upgradePaper as upgradeCostFixture } from '../server/paper-model.mjs';
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -202,6 +203,8 @@ test("US API persists a separate account, shares one token, and deduplicates man
   costFixture.capitalRisk.enabled = false;
   // This fixture isolates legacy cost/auth arithmetic; adaptive behavior has separate integration tests.
   enableAdaptive(costFixture,Date.now());costFixture.adaptiveStrategy.enabled=false;
+  // Keep this legacy cost/auth fixture explicit; new reversal scan/monitor paths are separate.
+  enableUsReversal(costFixture,'US',Date.now());costFixture.usReversal.enabled=false;
   db.prepare("INSERT OR REPLACE INTO us_campaign(id,state) VALUES(1,?)").run(JSON.stringify(costFixture));
   const domesticBefore = db.prepare("SELECT state FROM campaign WHERE id=1").get().state;
   const payload = { requestId: "00000000-0000-4000-8000-000000000001" };
