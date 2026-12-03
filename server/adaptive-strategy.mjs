@@ -19,8 +19,9 @@ export function observeMarket(state,{market,date,kind='REGULAR',start,now,quotes
   if(a.session!==key){a.session=key;a.market=market;a.date=date;a.kind=kind;a.start=start;a.samples=[];a.regime='WARMUP';a.pending=null;a.assets={};}
   if(now-(a.samples.at(-1)?.time??0)<240000)return;
   const wanted=new Set([...(state.positions??[]).map(p=>p.symbol),...quotes.keys()]);
-  const prices={};for(const symbol of wanted){const q=quotes.get(symbol);if(q&&q.time>=start&&q.time<=now+3000&&now-q.time<=90000&&q.price>0)prices[symbol]=q.price;if(Object.keys(prices).length>=1500)break;}
-  if(!Object.keys(prices).length)return;
+  let count=0;
+  const prices={};for(const symbol of wanted){const q=quotes.get(symbol);if(q&&q.time>=start&&q.time<=now+3000&&now-q.time<=90000&&q.price>0){prices[symbol]=q.price;count++;}if(count>=1500)break;}
+  if(!count)return;
   if(a.samples.length&&now-a.samples.at(-1).time>420000){a.samples=[];a.regime='WARMUP';a.pending=null;}
   a.samples.push({time:now,prices});a.samples=a.samples.slice(-13);
   const old=a.samples.at(-4),last=a.samples.at(-1);
@@ -55,7 +56,8 @@ export function observeCandles(state,symbol,series,{now,start,currency}){
   a.assets[symbol]={at:now,barTime:Date.parse(recent.at(-1).timestamp),volatility,direction,volumeRatio,volumeBasis,bars:recent.length};
   const identity=r=>r.symbol===symbol&&r.kind===a.kind&&r.date===a.date&&r.bucket===bucket;
   if(!a.volumeHistory.some(identity))a.volumeHistory.push({symbol,kind:a.kind,date:a.date,bucket,volume});
-  a.volumeHistory=a.volumeHistory.filter(r=>r.date>=new Date(now-35*86400000).toISOString().slice(0,10)).slice(-12000);
+  const oldestDate=new Date(now-35*86400000).toISOString().slice(0,10);
+  a.volumeHistory=a.volumeHistory.filter(r=>r.date>=oldestDate).slice(-12000);
 }
 export async function observeHeldCandles(state,client,{now,start,currency}){
   const a=state.adaptiveStrategy;if(!a?.enabled)return;
