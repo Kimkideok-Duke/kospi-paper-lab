@@ -43,13 +43,14 @@ export async function auditDownloadedCandles(root,{maxSymbols=3,indexFile='outpu
   const from=Date.parse(manifest.start+'T00:00:00+09:00'),until=Date.parse(manifest.end+'T23:59:59+09:00');
   if(!Number.isFinite(from)||!Number.isFinite(until)||from>until)throw Error('Invalid collected range');
   const dates=index.bars.map(b=>b.date).filter(d=>d>=manifest.start&&d<=manifest.end);
-  const selected=[...(manifest.completed??[]).slice(0,maxSymbols),...(manifest.current?[manifest.current.symbol]:[])];
+  const currents=manifest.currents??(manifest.current?{[manifest.current.symbol]:manifest.current}:{});
+  const selected=[...(manifest.completed??[]).slice(0,maxSymbols),...Object.keys(currents)];
   const results=[];
   for(const symbol of [...new Set(selected)]){
     if(!/^[A-Z0-9]{6}$/.test(symbol))throw Error('Invalid collected symbol');
     const dir=join(root,symbol),complete=(manifest.completed??[]).includes(symbol);
     const files=(await readdir(dir)).filter(f=>/^\d+\.json\.gz$/.test(f)).sort()
-      .filter(f=>complete||Number(f.split('.')[0])<manifest.current.pages);
+      .filter(f=>complete||Number(f.split('.')[0])<currents[symbol].pages);
     const pages=[];
     for(let i=0;i<files.length;i++){
       if(Number(files[i].split('.')[0])!==i)throw Error('Missing checkpoint page');
@@ -60,7 +61,7 @@ export async function auditDownloadedCandles(root,{maxSymbols=3,indexFile='outpu
   }
   return {checkedAt:new Date().toISOString(),range:{start:manifest.start,end:manifest.end},collection:{status:manifest.status,
     finishedSymbols:manifest.completed?.length??0,targetSymbols:manifest.total,storedPages:manifest.pages,rawBars:manifest.bars},
-    checkedSymbols:results.length,scope:'bounded sample of completed symbols plus checkpointed current symbol',results,
+    checkedSymbols:results.length,scope:'bounded sample of completed symbols plus checkpointed current symbols',results,
     note:'가격값은 출력하지 않는 비공개 수집 점검. 미관측 날짜·분 간격은 상장·거래정지·장 일정과 별도 대조해야 하며 전체 구성종목·호가·뉴스 재현 완료가 아니다.'};
 }
 

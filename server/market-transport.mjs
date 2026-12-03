@@ -29,13 +29,36 @@ export class MarketTransportError extends Error {
   }
 }
 export function createMarketTransport({ fetchImpl = (...args) => fetch(...args), now = () => performance.now(), wallNow = () => Date.now(),
-  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), random = Math.random, maxWaitMs = 15000 } = {}) {
+  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), random = Math.random, maxWaitMs = 15000, chartConcurrency = 8 } = {}) {
+  if(!Number.isInteger(chartConcurrency)||chartConcurrency<1||chartConcurrency>8)throw Error('Chart concurrency must be between 1 and 8');
   const groups = new Map(), cache = new Map(), inFlight = new Map();
   const stats = { sent: 0, cacheHits: 0, shared: 0, rateLimited: 0, retries: 0, lastLimited: null };
   const seconds = value => value != null && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
   function lane(group) {
-    if (!groups.has(group)) groups.set(group, { tail: Promise.resolve(), next: 0, limit: limits[group], gap: Math.ceil(1100 / limits[group]) });
+    if (!groups.has(group)) groups.set(group, { tail: Promise.resolve(), admission: Promise.resolve(), pending: new Set(), next: 0, limit: limits[group], gap: Math.ceil(1100 / limits[group]), backoffGap: 0, sequence: 0, headerSequence: 0, limitSequence: 0, lastSentAt: 0, remaining: null, refillAt: 0, confirmed: false });
     return groups.get(group);
+  }
+  function chartPermit(state, deadline, path) {
+    const ticket=state.admission.then(async()=>{
+      // Start with one request until the supplier confirms its current capacity.
+      // The FIFO admission lane is shared by research, charts and trading reads.
+      for(;;){
+        while(state.pending.size >= (state.confirmed?Math.min(chartConcurrency,state.limit):1))await Promise.race(state.pending);
+        const wait=Math.max(0,state.next-now(),state.remaining===0?state.refillAt-now():0);
+        if(now()+wait>deadline)throw new MarketTransportError(429,'MARKET_DATA_CHART',path,Math.max(1,Math.ceil(wait/1000)));
+        if(wait){await sleep(wait);continue;} // Recheck cooldowns learned during the wait.
+        break;
+      }
+      if(state.remaining===0)state.remaining=1; // Reset means one token, not a full bucket.
+      if(state.remaining!==null)state.remaining=Math.max(0,state.remaining-1);
+      const sentAt=now();state.lastSentAt=sentAt;state.next=sentAt+state.gap;
+      state.refillAt=Math.max(state.refillAt,state.next);
+      const sequence=++state.sequence;
+      let release;const done=new Promise(resolve=>{release=resolve;});state.pending.add(done);
+      return {sentAt,sequence,release(){state.pending.delete(done);release();}};
+    });
+    state.admission=ticket.then(()=>{},()=>{});
+    return ticket;
   }
   function lifetime(path) {
     const p = path.split("?")[0];
@@ -67,27 +90,50 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
     const deadline = now() + maxWaitMs;
     const perform = async () => {
       for (let attempt = 0; ; attempt++) {
+        let permit;
+        if(group==='MARKET_DATA_CHART')permit=await chartPermit(state,deadline,path);
+        try {
+        if(!permit){
         const wait = Math.max(0, state.next - now());
         if (now() + wait > deadline) throw new MarketTransportError(429, group, path, Math.ceil(wait / 1000));
         if (wait) await sleep(wait);
-        const sentAt = now();
-        state.next = sentAt + state.gap;
+        state.lastSentAt=now();state.next = state.lastSentAt + state.gap;
+        }
         stats.sent++;
         let response;
         try { response = await fetchImpl(url, { ...options, method, redirect: "error", signal: AbortSignal.timeout(6500) }); }
         catch { throw new Error("토스증권 API에 연결할 수 없습니다."); }
         const limit = seconds(response.headers.get("x-ratelimit-limit"));
-        if (limit && limit >= 1) { state.limit = Math.min(limits[group], limit); state.gap = Math.ceil(1100 / state.limit); }
-        state.next = Math.max(state.next, sentAt + state.gap);
+        if (limit && limit >= 1) {
+          state.limit = Math.min(limits[group],permit&&permit.sequence<state.limitSequence?state.limit:Infinity,limit);
+          if(permit)state.limitSequence=Math.max(state.limitSequence,permit.sequence);
+          state.gap = Math.max(Math.ceil(1100 / state.limit),state.backoffGap);
+        }
+        state.next = Math.max(state.next, state.lastSentAt + state.gap);
         const remaining = seconds(response.headers.get("x-ratelimit-remaining"));
         const reset = seconds(response.headers.get("x-ratelimit-reset"));
+        if(permit&&limit&&remaining!==null&&reset!==null){
+          if(response.ok)state.confirmed=true;
+          // Older responses cannot replenish capacity already reserved by later sends.
+          if(permit.sequence>state.headerSequence){
+            state.headerSequence=permit.sequence;
+            state.remaining=Math.max(0,Math.floor(remaining)-(state.sequence-permit.sequence));
+            state.refillAt=now()+reset*1000+100;
+          }
+        }
         if (remaining === 0 && reset !== null) state.next = Math.max(state.next, now() + reset * 1000 + 100);
         if (response.status === 429) {
+          if(permit){
+            // Actual rejections can reflect shared/external capacity not visible in
+            // the advertised limit. Retain the learned slower rate for this process.
+            state.backoffGap=Math.ceil(state.gap*1.25);state.gap=state.backoffGap;
+          }
           const retry = seconds(response.headers.get("retry-after"));
           const delay = Math.max((retry ?? 0) * 1000, (reset ?? 0) * 1000, 1000 * 2 ** attempt) + 100 + Math.floor(random() * 150);
           state.next = Math.max(state.next, now() + delay);
-          stats.rateLimited++; stats.lastLimited = { group, endpoint: url.pathname, time: wallNow(), retryAfter: Math.ceil(delay / 1000) };
-          await response.arrayBuffer();
+          let code=null;
+          try{const problem=await response.json();if(/^[a-z0-9-]{1,80}$/.test(problem?.error?.code??''))code=problem.error.code;}catch{}
+          stats.rateLimited++; stats.lastLimited = { group, endpoint: url.pathname, time: wallNow(), retryAfter: Math.ceil(delay / 1000),limit:state.limit,remaining,reset,code,minimumGapMs:state.gap };
           // GETs alone can retry. A token issuance or any real order is never blindly repeated.
           if (method !== "GET" || attempt >= 2 || state.next > deadline) throw new MarketTransportError(429, group, path, Math.ceil((state.next - now()) / 1000));
           stats.retries++; continue;
@@ -100,14 +146,15 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
           cache.set(key, { data: structuredClone(data), time: now(), wall: wallNow(), ttl });
         }
         return data;
+        } finally { permit?.release(); }
       }
     };
-    const task = state.tail.then(perform);
-    state.tail = task.catch(() => {});
+    const task = group==='MARKET_DATA_CHART'?perform():state.tail.then(perform);
+    if(group!=='MARKET_DATA_CHART')state.tail = task.catch(() => {});
     if (ttl) inFlight.set(key, task);
     try { return structuredClone(await task); } finally { if (ttl && inFlight.get(key) === task) inFlight.delete(key); }
   }
   return { request, status() { return { ...stats, groups: Object.fromEntries([...groups].map(([group, state]) => [group,
-    { limit: state.limit, minimumGapMs: state.gap, waitMs: Math.max(0, Math.ceil(state.next - now())) }])) }; } };
+    { limit: state.limit, minimumGapMs: state.gap, waitMs: Math.max(0, Math.ceil(state.next - now())), ...(group==='MARKET_DATA_CHART'?{inFlight:state.pending.size,maxInFlight:state.confirmed?Math.min(chartConcurrency,state.limit):1,backoffGapMs:state.backoffGap}:{}) }])) }; } };
 }
 export const marketTransport = createMarketTransport();

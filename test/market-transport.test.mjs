@@ -5,7 +5,7 @@ import { createMarketTransport, rateGroup } from "../server/market-transport.mjs
 function fixture(respond, extra = {}) {
   let time = 0;
   const calls = [];
-  const transport = createMarketTransport({ now: () => time, wallNow: () => time, sleep: async ms => { time += ms; }, random: () => 0,
+  const transport = createMarketTransport({ now: () => time, wallNow: () => time, sleep: async ms => { time += ms; }, random: () => 0, chartConcurrency:4,
     fetchImpl: async (url, options) => { calls.push({ time, path: url.pathname, search: url.search, method: options.method }); return respond(url, options, calls.length); }, ...extra });
   return { transport, calls, advance: ms => { time += ms; } };
 }
@@ -70,4 +70,63 @@ test("the paper transport cannot send orders or follow a different API origin", 
   await assert.rejects(f.transport.request("/api/v1/orders/one/cancel", { method: "POST" }));
   await assert.rejects(f.transport.request("https://other.example/api/v1/prices"));
   assert.equal(f.calls.length, 0);
+});
+
+const chartHeaders={"X-RateLimit-Limit":"20","X-RateLimit-Remaining":"19","X-RateLimit-Reset":"0.05"};
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('chart requests overlap only after confirmed headers, share four slots and preserve global start spacing',async()=>{
+ const releases=new Map();
+ const f=fixture((url,options,count)=>count===1?ok([],chartHeaders):new Promise(resolve=>releases.set(count,()=>resolve(ok([],chartHeaders)))));
+ await f.transport.request('/api/v1/candles?symbol=warm');
+ const jobs=Array.from({length:6},(_,i)=>f.transport.request('/api/v1/candles?symbol='+i));
+ const duplicate=f.transport.request('/api/v1/candles?symbol=0');
+ await flush();assert.equal(f.calls.length,5);assert.equal(f.transport.status().groups.MARKET_DATA_CHART.inFlight,4);
+ assert.deepEqual(f.calls.map(c=>c.time),[0,55,110,165,220]);
+ releases.get(3)();await flush();assert.equal(f.calls.length,6);
+ releases.get(2)();await flush();assert.equal(f.calls.length,7);
+ for(const release of releases.values())release();await Promise.all([...jobs,duplicate]);
+ assert.equal(f.transport.status().shared,1);assert.equal(f.transport.status().groups.MARKET_DATA_CHART.inFlight,0);
+ for(let i=1;i<f.calls.length;i++)assert.ok(f.calls[i].time-f.calls[i-1].time>=55);
+});
+test('out-of-order chart replies cannot undo a lower limit and queued sends wait for all earlier slots',async()=>{
+ const releases=new Map();
+ const f=fixture((url,options,count)=>count===1?ok([],chartHeaders):new Promise(resolve=>releases.set(count,headers=>resolve(ok([],headers)))));
+ await f.transport.request('/api/v1/candles?symbol=warm');
+ const jobs=Array.from({length:5},(_,i)=>f.transport.request('/api/v1/candles?symbol='+i));
+ await flush();assert.equal(f.calls.length,5);
+ releases.get(5)({'X-RateLimit-Limit':'1','X-RateLimit-Remaining':'0','X-RateLimit-Reset':'1'});await flush();
+ releases.get(2)(chartHeaders);releases.get(3)(chartHeaders);await flush();assert.equal(f.calls.length,5);
+ assert.equal(f.transport.status().groups.MARKET_DATA_CHART.limit,1);
+ releases.get(4)(chartHeaders);await flush();assert.equal(f.calls.length,6);assert.ok(f.calls[5].time-f.calls[4].time>=1100);
+ releases.get(6)({'X-RateLimit-Limit':'1','X-RateLimit-Remaining':'0','X-RateLimit-Reset':'1'});await Promise.all(jobs);
+});
+test('chart cooldown retries remain global and failed requests release admission slots',async()=>{
+ const f=fixture((url,options,count)=>count===1?Response.json({}, {status:429,headers:{...chartHeaders,'X-RateLimit-Remaining':'0','Retry-After':'2'}}):ok([],chartHeaders));
+ await Promise.all([f.transport.request('/api/v1/candles?symbol=one'),f.transport.request('/api/v1/candles?symbol=two')]);
+ assert.equal(f.calls.length,3);assert.ok(f.calls[1].time>=2100);assert.equal(f.transport.status().rateLimited,1);
+ let fail=true;
+ const broken=fixture((url,options,count)=>count===1||!fail?ok([],chartHeaders):Promise.reject(Error('network')));
+ await broken.transport.request('/api/v1/candles?symbol=warm');
+ const rejected=await Promise.allSettled(Array.from({length:6},(_,i)=>broken.transport.request('/api/v1/candles?symbol='+i)));
+ assert.ok(rejected.every(r=>r.status==='rejected'));assert.equal(broken.transport.status().groups.MARKET_DATA_CHART.inFlight,0);
+ fail=false;await broken.transport.request('/api/v1/candles?symbol=recovered');
+});
+test('eight chart slots still use one paced lane with supplier capacity reservations',async()=>{
+ const releases=[];
+ const f=fixture((url,options,count)=>count===1?ok([],chartHeaders):new Promise(resolve=>releases.push(()=>resolve(ok([],chartHeaders)))),{chartConcurrency:8});
+ await f.transport.request('/api/v1/candles?symbol=warm');
+ const jobs=Array.from({length:9},(_,i)=>f.transport.request('/api/v1/candles?symbol='+i));
+ await flush();assert.equal(f.calls.length,9);assert.equal(f.transport.status().groups.MARKET_DATA_CHART.inFlight,8);
+ releases[0]();await flush();assert.equal(f.calls.length,10);
+ for(const release of releases)release();await Promise.all(jobs);
+ for(let i=1;i<f.calls.length;i++)assert.ok(f.calls[i].time-f.calls[i-1].time>=55);
+});
+test('chart rejections retain a slower learned rate despite later headers advertising full capacity',async()=>{
+ const f=fixture((url,options,count)=>count===2?Response.json({error:{code:'too-many-requests',message:'not exported'}},{status:429,headers:{...chartHeaders,'X-RateLimit-Remaining':'0','Retry-After':'1'}}):ok([],chartHeaders));
+ await f.transport.request('/api/v1/candles?symbol=warm');
+ await f.transport.request('/api/v1/candles?symbol=limited');
+ await f.transport.request('/api/v1/candles?symbol=after');
+ const status=f.transport.status();assert.equal(status.groups.MARKET_DATA_CHART.minimumGapMs,69);
+ assert.equal(status.groups.MARKET_DATA_CHART.backoffGapMs,69);assert.equal(status.lastLimited.code,'too-many-requests');
+ assert.ok(f.calls.at(-1).time-f.calls.at(-2).time>=69);assert.ok(!JSON.stringify(status).includes('not exported'));
 });

@@ -13,7 +13,8 @@ export function researchRange(start, end, now = Date.now()) {
 }
 
 // Local-only files are selected by the authenticated server identity, never a request path.
-export function createLocalResearch({ root, readPage, delay = pause, now = () => Date.now(), renameFile = rename }) {
+export function createLocalResearch({ root, readPage, delay = pause, now = () => Date.now(), renameFile = rename, concurrency = 8 }) {
+  if(!Number.isInteger(concurrency)||concurrency<1||concurrency>8)throw Error('Research concurrency must be between 1 and 8');
   const running = new Map(), starting = new Set();
   async function replace(source,target){
     // Windows can briefly deny replacement while a progress reader closes its handle.
@@ -87,12 +88,19 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
     const selection=join(base,'active-range.json');
     await writeFile(selection+'.tmp',JSON.stringify({start:range.start,end:range.end}));await replace(selection+'.tmp',selection);
     manifest.deferred??=[];
+    manifest.currents??={};
+    if(manifest.current)manifest.currents[manifest.current.symbol]??=manifest.current;
+    manifest.concurrency=concurrency;
     manifest.status='running';delete manifest.errorStatus;delete manifest.errorCode;delete manifest.pauseReason;manifest.message='기존 API 연결을 확인하고 있습니다.';
     const item={manifest,stop:false};running.set(id,item);
-    async function persist(){manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest,null,2));await replace(file+'.tmp',file);}
+    async function persist(){manifest.current=Object.values(manifest.currents)[0]??null;manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest));await replace(file+'.tmp',file);}
+    let writeTail=Promise.resolve();
+    // All worker mutations/checkpoints commit in one order. A manifest can never
+    // advance another worker's cursor before that worker's raw page is on disk.
+    function commit(change=()=>{}){const operation=writeTail.then(async()=>{await change();await persist();});writeTail=operation.catch(()=>{});return operation;}
     item.task=(async()=>{
       try {
-        await persist();
+        await commit();
         if(!manifest.symbols){
           const listing=await readPage(env,'stocks');
           const stocks=Array.isArray(listing)?listing:listing?.stocks;
@@ -103,24 +111,26 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
           if(!manifest.symbols.length) throw fail(502,'유효한 코스피 종목이 없습니다.');
         }
         manifest.total=manifest.symbols.length;
-        let consecutiveFailures=0;
-        for(const symbol of manifest.symbols){
-          if(item.stop)break;
-          if(manifest.completed.includes(symbol)||manifest.unavailable.some(s=>s.symbol===symbol))continue;
-          let progress=manifest.current?.symbol===symbol?manifest.current:
+        let consecutiveFailures=0,fatal=null;
+        const pending=manifest.symbols.filter(symbol=>!manifest.completed.includes(symbol)&&!manifest.unavailable.some(s=>s.symbol===symbol));
+        // Resume every interrupted cursor first, including the legacy single cursor.
+        pending.sort((a,b)=>Number(!!manifest.currents[b])-Number(!!manifest.currents[a]));
+        let position=0;
+        async function collectSymbol(symbol){
+          let progress=manifest.currents[symbol]??
             manifest.deferred.find(entry=>entry.symbol===symbol)?.progress??{symbol,before:new Date(range.until).toISOString(),pages:0,bars:0};
-          manifest.current=progress;
+          await commit(()=>{manifest.currents[symbol]=progress;});
           const symbolDir=join(dir,symbol);await mkdir(symbolDir,{recursive:true});
           let finished=false;
-          while(!item.stop&&!finished){
+          while(!item.stop&&!fatal&&!finished){
             // readPage shares the process-wide chart queue, which applies API
             // limits and response cooldowns. Commit each page before requesting
             // the next; an extra fixed sleep would duplicate that pacing.
             let page,deferred=false;
-            for(let attempt=0;attempt<3&&!item.stop;attempt++){
+            for(let attempt=0;attempt<3&&!item.stop&&!fatal;attempt++){
               try { page=await readPage(env,'candles',{symbol,before:progress.before});consecutiveFailures=0;break; }
               catch(e){
-                if(e.status===404){manifest.unavailable.push({symbol,status:404});consecutiveFailures=0;finished=true;break;}
+                if(e.status===404){await commit(()=>{manifest.unavailable.push({symbol,status:404});});consecutiveFailures=0;finished=true;break;}
                 // Only upstream server errors are isolated to a symbol. Authentication,
                 // rate limits, network failures and malformed candles still pause the job.
                 if(![500,502,504].includes(e.status))throw e;
@@ -128,15 +138,17 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
                   manifest.message=symbol+' 조회 오류: 잠시 후 재시도 '+(attempt+1)+'/2';
                   await delay(1000*2**attempt);
                 }else{
-                  manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
-                  manifest.deferred.push({symbol,status:e.status,attempts:3,progress:structuredClone(progress),failedAt:now()});
+                  await commit(()=>{
+                    manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
+                    manifest.deferred.push({symbol,status:e.status,attempts:3,progress:structuredClone(progress),failedAt:now()});
+                    delete manifest.currents[symbol];
+                  });
                   deferred=true;
                 }
               }
             }
-            if(item.stop||finished)break;
+            if(item.stop||finished||fatal&&!page&&!deferred)break;
             if(deferred){
-              manifest.current=null;await persist();
               if(++consecutiveFailures>=3)throw Object.assign(fail(502,'연속 공급원 조회 오류'),{researchPauseReason:'consecutive-upstream-errors'});
               break;
             }
@@ -149,20 +161,31 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
             finished=oldest<=range.from||!next;
             if(!finished&&(!times.length||!Number.isFinite(Date.parse(next))||Date.parse(next)>=Date.parse(progress.before)))throw fail(502,'과거 페이지가 진행되지 않아 중단했습니다.');
             // Save raw pages separately; inclusive boundary duplicates must be removed during import.
-            const file=join(symbolDir,String(progress.pages).padStart(5,'0')+'.json.gz');
-            await writeFile(file+'.tmp',gzipSync(JSON.stringify({symbol,before:progress.before,nextBefore:next,checkedAt:now(),candles})));
-            await replace(file+'.tmp',file);
-            progress.pages++;progress.bars+=candles.length;manifest.pages++;manifest.bars+=candles.length;
-            if(next)progress.before=next;
-            manifest.message=symbol+' 과거 분봉 수집 중';
-            await persist();
+            await commit(async()=>{
+              const file=join(symbolDir,String(progress.pages).padStart(5,'0')+'.json.gz');
+              await writeFile(file+'.tmp',gzipSync(JSON.stringify({symbol,before:progress.before,nextBefore:next,checkedAt:now(),candles})));
+              await replace(file+'.tmp',file);
+              progress.pages++;progress.bars+=candles.length;manifest.pages++;manifest.bars+=candles.length;
+              if(next)progress.before=next;
+              manifest.message=symbol+' 과거 분봉 수집 중';
+            });
           }
           if(finished){
-            manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
-            if(!manifest.unavailable.some(s=>s.symbol===symbol))manifest.completed.push(symbol);
-            manifest.current=null;await persist();
+            await commit(()=>{
+              manifest.deferred=manifest.deferred.filter(entry=>entry.symbol!==symbol);
+              if(!manifest.unavailable.some(s=>s.symbol===symbol))manifest.completed.push(symbol);
+              delete manifest.currents[symbol];
+            });
           }
         }
+        async function worker(){
+          while(!item.stop&&!fatal&&position<pending.length){
+            const symbol=pending[position++];
+            try{await collectSymbol(symbol);}catch(e){fatal??=e;}
+          }
+        }
+        await Promise.all(Array.from({length:Math.min(concurrency,pending.length)},()=>worker()));
+        if(fatal)throw fatal;
         manifest.status=item.stop||manifest.deferred.length?'paused':'finished';
         manifest.message=item.stop?'수집을 중단했습니다. 이어받기가 가능합니다.':manifest.deferred.length?
           '다른 종목의 조회를 마쳤습니다. 조회 오류로 보류한 '+manifest.deferred.length+'개 종목은 이어받기로 다시 확인해야 합니다.':
@@ -172,7 +195,7 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
         if(e.researchPauseReason){manifest.pauseReason=e.researchPauseReason;manifest.message='3개 종목의 조회가 연속 실패해 추가 요청을 중단했습니다. 공급원 상태를 확인한 뒤 이어받아 주세요.';}
         else manifest.message=[401,403,503].includes(e.status)?'기존 API 인증·연결을 확인한 뒤 이어받아 주세요.':'조회 오류로 중단했습니다. 저장한 페이지부터 이어받을 수 있습니다.';
       }
-      finally {await persist();running.delete(id);}
+      finally {await commit();running.delete(id);}
     })();
     // Keep rejected filesystem writes from becoming an unhandled process rejection.
     item.task.catch(()=>{running.delete(id);});

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,readdir,rename} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,readdir,rename,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {gunzipSync} from 'node:zlib';
@@ -8,12 +8,13 @@ import {scryptSync} from 'node:crypto';
 import {createLocalResearch,researchRange} from '../server/local-research.mjs';
 import {createMarketTransport} from '../server/market-transport.mjs';
 import {createLocalHost} from '../server/local-host.mjs';
+import {auditDownloadedCandles} from '../research/audit-candles.mjs';
 import '../scripts/build.mjs';
 const {readResearchData}=await import('../dist/server/index.js');
 const now=()=>Date.parse('2026-11-27T12:00:00+09:00');
 const range={start:'2026-05-01',end:'2026-11-26'};
 const candle=time=>({timestamp:time,openPrice:'100',highPrice:'110',lowPrice:'90',closePrice:'101',volume:'3',currency:'KRW'});
-async function fixture(t,readPage,options={}){const root=await mkdtemp(join(tmpdir(),'marketlab-research-'));const service=createLocalResearch({root,readPage,delay:()=>Promise.resolve(),now,...options});t.after(async()=>{await service.close();assert.ok(root.startsWith(join(tmpdir(),'marketlab-research-')));await rm(root,{recursive:true,force:true});});return {root,service};}
+async function fixture(t,readPage,options={}){const root=await mkdtemp(join(tmpdir(),'marketlab-research-'));const service=createLocalResearch({root,readPage,delay:()=>Promise.resolve(),now,concurrency:1,...options});t.after(async()=>{await service.close();assert.ok(root.startsWith(join(tmpdir(),'marketlab-research-')));await rm(root,{recursive:true,force:true});});return {root,service};}
 async function settled(service,id='owner'){for(let i=0;i<200;i++){const state=await service.status(id);if(state.status!=='running')return state;await new Promise(r=>setTimeout(r,5));}throw Error('job did not settle');}
 
 test('research refuses invalid, future and excessive ranges',()=>{
@@ -66,6 +67,63 @@ test('temporary Windows checkpoint locks retry atomic replacement without repeat
   {renameFile:async(source,target)=>{if(target.endsWith('manifest.json')&&locks++===0)throw Object.assign(Error('locked'),{code:'EPERM'});return rename(source,target);}});
  await service.start('owner',{},range);const done=await settled(service);
  assert.equal(done.status,'finished');assert.equal(done.pages,1);assert.equal(reads,2);assert.ok(locks>1);
+});
+test('eight symbol workers overlap reads while every visible cursor has its own committed raw page',async t=>{
+ let active=0,peak=0,releaseFirst;const firstWave=new Promise(resolve=>releaseFirst=resolve),counts=new Map(),symbols=['005930','000020','000040','000050','000070','000080','000087','0000D0','0000H0'];
+ const {root,service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return symbols.map(symbol=>({symbol}));
+  const count=counts.get(p.symbol)??0;counts.set(p.symbol,count+1);
+  if(count){
+   const checkpoint=JSON.parse(await readFile(join(root,'research','manifest.json'),'utf8'));
+   assert.equal(checkpoint.currents[p.symbol].pages,1);assert.equal(checkpoint.currents[p.symbol].before,p.before);
+   const raw=JSON.parse(gunzipSync(await readFile(join(root,'research',p.symbol,'00000.json.gz'))));assert.equal(raw.nextBefore,p.before);
+  }
+  active++;peak=Math.max(peak,active);if(active===8)releaseFirst();await firstWave;await new Promise(resolve=>setTimeout(resolve,8));active--;
+  return {candles:[candle(count?'2026-05-04T09:01:00+09:00':'2026-10-01T09:01:00+09:00')],nextBefore:count?null:'2026-10-01T09:01:00+09:00'};
+ },{concurrency:8});
+ await service.start('owner',{},range);const done=await settled(service);
+ assert.equal(done.status,'finished',JSON.stringify(done));assert.equal(done.pages,18);assert.equal(done.bars,18);
+ assert.deepEqual(done.completed.sort(),[...symbols].sort());assert.deepEqual(done.currents,{});assert.equal(done.current,null);assert.equal(peak,8);
+});
+test('stopping four workers preserves all cursors and restart resumes each without overwriting committed pages',async t=>{
+ const symbols=['005930','000020','000040','000050'];let entered,release,seconds=0;
+ const waiting=new Promise(resolve=>entered=resolve),gate=new Promise(resolve=>release=resolve);
+ const {root,service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return symbols.map(symbol=>({symbol}));
+  if(p.before==='2026-10-01T09:01:00+09:00'){if(++seconds===4)entered();await gate;}
+  return {candles:[candle('2026-10-01T09:01:00+09:00')],nextBefore:'2026-10-01T09:01:00+09:00'};
+ },{concurrency:4});
+ await service.start('owner',{},range);await waiting;service.stop('owner');release();const paused=await settled(service);
+ assert.equal(paused.pages,4);assert.equal(Object.keys(paused.currents).length,4);
+ const indexFile=join(root,'index.json');await writeFile(indexFile,JSON.stringify({bars:[]}));
+ const audit=await auditDownloadedCandles(join(root,'research'),{indexFile});assert.equal(audit.checkedSymbols,4);assert.ok(audit.results.every(r=>r.pages===1&&r.status==='checked'));
+ const originals=await Promise.all(symbols.map(symbol=>readFile(join(root,'research',symbol,'00000.json.gz'))));
+ const resumed=[];
+ const restarted=createLocalResearch({root,now,readPage:async(env,kind,p)=>{assert.equal(kind,'candles');resumed.push(p);return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};}});t.after(()=>restarted.close());
+ await restarted.start('owner',{},range);const done=await settled(restarted);
+ assert.equal(done.status,'finished');assert.equal(done.pages,8);assert.equal(done.bars,8);assert.equal(resumed.length,4);
+ assert.ok(resumed.every(p=>p.before==='2026-10-01T09:01:00+09:00'));assert.deepEqual(done.completed.sort(),[...symbols].sort());
+ for(let i=0;i<symbols.length;i++)assert.deepEqual(await readFile(join(root,'research',symbols[i],'00000.json.gz')),originals[i]);
+});
+test('invalid supplier pages cannot silently finish an uncollected symbol',async t=>{
+ for(const response of [undefined,null,{}]){
+  const {service}=await fixture(t,async(env,kind)=>kind==='stocks'?[{symbol:'005930'}]:response);
+  await service.start('owner',{},range);const paused=await settled(service);
+  assert.equal(paused.status,'paused');assert.equal(paused.errorStatus,502);assert.equal(paused.pages,0);assert.equal(paused.completed.length,0);
+ }
+});
+test('one parallel authentication failure stops new work while other returned pages commit safely',async t=>{
+ let entered;const waiting=new Promise(resolve=>entered=resolve),requests=[];
+ const {service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return ['005930','000020','000040','000050','000070'].map(symbol=>({symbol}));
+  return new Promise((resolve,reject)=>{requests.push({...p,resolve,reject});if(requests.length===4)entered();});
+ },{concurrency:4});
+ await service.start('owner',{},range);await waiting;
+ requests[0].reject(Object.assign(Error('auth'),{status:401}));await new Promise(resolve=>setImmediate(resolve));
+ for(const r of requests.slice(1))r.resolve({candles:[candle('2026-10-01T09:01:00+09:00')],nextBefore:'2026-10-01T09:01:00+09:00'});
+ const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.equal(paused.errorStatus,401);assert.equal(requests.length,4);assert.equal(paused.pages,3);
+ assert.equal(Object.keys(paused.currents).length,4);assert.equal(paused.currents[requests[0].symbol].pages,0);
 });
 test('research stores raw pages, checkpoints and isolates tenants without modifying input environment',async t=>{
  const env={private:'unchanged'};let calls=0;
