@@ -27,8 +27,8 @@ test('simple RSI5 and TR include overnight gaps; current/future bars excluded; s
   const bad=series();bad.candles[0].currency='USD';assert.equal(dailyReversalMetrics(bad,'2026-12-03','2026-12-02'),null);
   const s=state();s.domesticReversal.assets.A.sampleDates=['missing'];assert.equal(reversalMetrics(s,'A',now),null);
 });
-test('decision uses exchange actual open+31min; never pre/after or late catchup, no missing history entry',()=>{
-  const s=state();assert.ok(reversalCanEnter(s,'A',now));assert.equal(reversalCanEnter(s,'A',start+30*60000),false);assert.equal(reversalDecisionWindow(s,start+37*60000),false);
+test('decision remains available throughout the regular session; never pre/after or without daily history',()=>{
+  const s=state();assert.ok(reversalCanEnter(s,'A',now));assert.equal(reversalCanEnter(s,'A',start+30*60000),true);assert.equal(reversalDecisionWindow(s,start+37*60000),true);
   s.calendar.result.today.integrated.regularMarket.startTime=new Date(start+3600000).toISOString();assert.equal(reversalCanEnter(s,'A',now),false);assert.ok(reversalCanEnter(s,'A',now+3600000));delete s.domesticReversal.assets.A;assert.equal(reversalCanEnter(s,'A',now+3600000),false);
 });
 test('ATR is frozen at first actual fill, may exceed 7%; partial average change never lowers established stop',()=>{
@@ -84,7 +84,7 @@ test('daily refresh uses existing client bounded reads, prioritizes held data an
   assert.equal(calls.length,12);assert.deepEqual(calls.slice(0,2),['069500','B']);assert.ok(reversalMetrics(s,'B',now));
   assert.equal(s.positions[0].reversal.stopPct,10,'adopt existing holding once its prior daily ATR is confirmed');
 });
-test('production scan replaces momentum shortlist for ordinary stocks and makes one scheduled daily entry decision',async t=>{
+test('production scan replaces momentum shortlist for ordinary stocks and reevaluates repeated scheduled entries on the same day',async t=>{
   t.mock.method(Date,'now',()=>now);const s=state();s.universe={date:'2026-12-03',stocks:['A','B','C'].map(symbol=>({symbol,name:symbol,type:'주식'}))};
   s.scans=[{news:{until:start,sources:[{},{}]}}];
   const calls=[],client={requests:0,missing:new Set(),async get(path,args={}){
@@ -102,6 +102,9 @@ test('production scan replaces momentum shortlist for ordinary stocks and makes 
   const slot={date:'2026-12-03',hour:9,minute:35,id:'2026-12-03T09:35'};
   await scan(s,slot,client,now);assert.equal(s.positions.length,1);assert.ok(s.positions[0].costKrw>5000000);assert.ok(s.trades.every(t=>t.reason.includes('전일 RSI5')));assert.equal(s.domesticReversal.lastDecision.signals,3);
   assert.equal(calls.some(p=>p.includes('orders')),false);
+  // A prior decision on this date does not exhaust subsequent regular scans.
+  s.positions=[];s.paperOrders=[];s.cash=10000000;client.requests=0;
+  await scan(s,slot,client,now);assert.ok(s.positions.length>0);
   // Event/manual scans do not introduce another entry strategy.
   s.positions=[];s.paperOrders=[];s.cash=10000000;await scan(s,{...slot,event:true},client,now);assert.equal(s.positions.length,0);
 });

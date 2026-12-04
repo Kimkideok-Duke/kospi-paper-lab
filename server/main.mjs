@@ -2,6 +2,7 @@ import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
 import { enableUsReversal } from './us-reversal.mjs';
+import { inverseView } from './bearish-inverse.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
 import { ANALYSIS_INTERVAL_MS, ensureAnalysisHealth, beginAnalysis, finishAnalysis, analysisHealthView } from './analysis-health.mjs';
@@ -307,7 +308,7 @@ function usView(row, credentials, env) {
     usSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:usTradeWindow(state.calendar?.result?.today,now)?.kind??"CLOSED",enabled:!!state.usAfterPolicy?.enabled}, session: state.calendar?.result?.today ?? null, nextSession: state.calendar?.result?.nextBusinessDay ?? null,
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
-    totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,usReversal:reversalView(state,now),
+    totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,usReversal:reversalView(state,now), bearishInverse:inverseView(state,'US'),
     tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
@@ -542,7 +543,7 @@ function view(row, env) {
   return {
     start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
-    connected: Boolean(row?.secrets), totals: account(state), domesticReversal:reversalView(state,now),
+    connected: Boolean(row?.secrets), totals: account(state), domesticReversal:reversalView(state,now), bearishInverse:inverseView(state,'KR'),
     positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),
     krSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:krTradeWindow(state.calendar?.result?.today,now)?.kind??'CLOSED',preMarket:state.calendar?.result?.today?.integrated?.preMarket??null,afterMarket:state.calendar?.result?.today?.integrated?.afterMarket??null,
       label:'NXT 지원 종목 애프터 · KRX+NXT 통합 시세 기반 모의매매'},

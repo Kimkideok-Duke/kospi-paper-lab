@@ -8,6 +8,7 @@ import { markPaper } from "./paper-model.mjs";
 import { strategyPolicy, activateDailyPolicy } from "./strategy-policy.mjs";
 import { recordReviewEvidence } from "./daily-review.mjs";
 import { collectClosingCandidates, observeClosingStudy } from './closing-study.mjs';
+import { collectBearishInverse, bearishMarketActive } from './bearish-inverse.mjs';
 import { krTradeWindow, nxtEligibleSymbols } from './kr-sessions.mjs';
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
@@ -256,7 +257,7 @@ export async function scan(state, slot, client, now) {
   let eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
     new Set(state.positions.map(p => p.symbol)), state.cash) : [];
   if(reversal){
-    const decision=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now())&&state.domesticReversal.lastDecision?.date!==slot.date;
+    const decision=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now());
     eligible=decision?universe.filter(s=>!state.positions.some(p=>p.symbol===s.symbol)&&reversalCanEnter(state,s.symbol,Date.now()))
       .sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
     if(decision)state.domesticReversal.lastDecision={date:slot.date,time:Date.now(),signals:eligible.length,ready:Object.keys(state.domesticReversal.assets).filter(s=>reversalMetrics(state,s,Date.now())).length};
@@ -269,12 +270,16 @@ export async function scan(state, slot, client, now) {
     eligible=eligible.filter(s=>allowedSymbols.has(s.symbol));
   }
   const candidates = [];
+  const inverse=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event?await collectBearishInverse(state,client,
+    {market:'KR',date:slot.date,now:Date.now(),start:regularStart,end:regularEnd,quotes,universe}):null;
+  if(bearishMarketActive(state,Date.now(),'KR'))eligible=[];
   for (const stock of eligible.slice(0, 7)) {
     if (client.requests >= 40) break;
     const candidate = reversal?await assessReversal(client,state,stock,quotes,slot):await assess(client, stock, slot, regularStart, context);
     if (candidate) candidates.push(nxtSession?{...candidate,reason:'NXT 지원종목 '+(activeWindow.kind==='NXT_PRE'?'프리':'애프터')+' · 통합 시세 모의 · '+candidate.reason}:candidate);
     if (candidates.length >= 5) break;
   }
+  if(inverse)candidates.push(inverse);
   candidates.sort((a, b) => b.score - a.score);
 
   const books = new Map();

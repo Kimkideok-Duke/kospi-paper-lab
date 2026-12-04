@@ -21,7 +21,7 @@ test('US migration preserves account and FX/risk history, adopts USD protection 
   const kr=upgradePaper(initialState(),'KR',start),before=JSON.stringify(kr);assert.equal(enableUsReversal(kr,'KR',now),false);assert.equal(JSON.stringify(kr),before);
 });
 test('US decision uses New York date across Korean midnight, DST, early closes and missing/currency-invalid history',()=>{
-  const s=state();assert.equal(new Date(now+9*3600000).toISOString().slice(0,10),'2026-12-03');assert.ok(reversalCanEnter(s,'AAPL',now));assert.equal(reversalCanEnter(s,'AAPL',start+30*60000),false);assert.equal(reversalDecisionWindow(s,start+37*60000),false);
+  const s=state();assert.equal(new Date(now+9*3600000).toISOString().slice(0,10),'2026-12-03');assert.ok(reversalCanEnter(s,'AAPL',now));assert.equal(reversalCanEnter(s,'AAPL',start+30*60000),true);assert.equal(reversalDecisionWindow(s,start+37*60000),true);
   for(const d of ['2026-03-09','2026-11-02']){const t=usLocalTime(d,'10:05');s.calendar.result.today={date:d,regularMarket:{startTime:new Date(usLocalTime(d,'09:30')).toISOString(),endTime:new Date(usLocalTime(d,'13:00')).toISOString()}};assert.ok(reversalDecisionWindow(s,t));assert.equal(reversalDecisionWindow(s,usLocalTime(d,'16:05')),false);}
   const bad=bars();bad.candles[0].currency='KRW';assert.equal(dailyReversalMetrics(bad,date,'2026-12-01',{market:'US'}),null);
   const missing=state();delete missing.usReversal.assets.SPY;assert.equal(reversalCanEnter(missing,'AAPL',now),false);
@@ -50,5 +50,6 @@ test('US scan uses reversal in the regular decision only, retaining rankings, FX
   }};
   const slot={date,index:7,id:'us:decision',regularStart:start,regularEnd:usLocalTime(date,'16:00'),sessionKind:'REGULAR'};
   const result=await scanUs(s,slot,client,s.calendar.result);assert.ok(result.trades.length);assert.ok(result.trades.every(t=>t.reason.includes('미국 반등')));assert.equal(s.usReversal.lastDecision.signals,3);assert.equal(calls.some(p=>p.includes('orders')),false);
+  s.positions=[];s.paperOrders=[];s.cash=10000000;client.requests=0;await scanUs(s,slot,client,s.calendar.result);assert.ok(s.positions.length>0);
   s.positions=[];s.paperOrders=[];s.cash=10000000;await scanUs(s,{...slot,manual:true},client,s.calendar.result);assert.equal(s.positions.length,0);
 });

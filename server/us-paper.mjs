@@ -11,6 +11,7 @@ import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { markPaper } from "./paper-model.mjs";
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {reversalEnabled,reversalCanEnter,reversalMetrics,reversalDecisionWindow,refreshReversalDaily} from './domestic-reversal.mjs';
+import {collectBearishInverse,bearishMarketActive} from './bearish-inverse.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
 export async function loadUsPrices(client, symbols) {
@@ -82,7 +83,7 @@ export async function scanUs(state, slot, client, calendar) {
   const universe = state.universe.stocks;
   const liquid = universe.filter(stock => ranked.has(stock.symbol));
   const symbols = [...new Set([...liquid.map(stock => stock.symbol), ...state.positions.map(p => p.symbol),
-    ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol), "SPY", "QQQ"])];
+    ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol), "SPY", "QQQ", "SH"])];
   const [quotes, currency, news] = await Promise.all([
     loadUsPrices(client, symbols),
     client.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }),
@@ -121,19 +122,23 @@ export async function scanUs(state, slot, client, calendar) {
   if(reversal){
     const a=state.usReversal;a.candidateSymbols=liquid.map(s=>s.symbol);a.candidateRankedAt=freshRankings?rankings.rankedAt:null;
     if(!slot.event&&!slot.manual)await refreshReversalDaily(state,client,slot.date,Date.now());
-    const decision=!slot.review&&!extended&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now())&&a.lastDecision?.date!==slot.date;
+    const decision=!slot.review&&!extended&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now());
     shortlisted=decision?liquid.flatMap(stock=>{
       const q=quotes.get(stock.symbol);
       return !state.positions.some(p=>p.symbol===stock.symbol)&&fresh(q,Date.now(),slot.regularStart)&&q.price*fx.rate<=budget&&reversalCanEnter(state,stock.symbol,Date.now())?[{...stock,q}]:[];
     }).sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
     if(decision)a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};
   }
+  const inverse=!slot.review&&!extended&&!slot.manual&&!slot.event?await collectBearishInverse(state,client,
+    {market:'US',date:slot.date,now:Date.now(),start:slot.regularStart,end:slot.regularEnd,quotes,universe}):null;
+  if(bearishMarketActive(state,Date.now(),'US'))shortlisted=[];
   if (!slot.review) for (const stock of shortlisted.slice(0, 7)) {
     if(client.requests>=40)break;
     const candidate = reversal?await assessReversal(client,state,stock,slot):await assess(client, stock, slot, context);
     if (candidate) candidates.push(candidate);
     if (candidates.length >= 5) break;
   }
+  if(inverse)candidates.push(inverse);
   candidates.sort((a, b) => b.score - a.score);
   const interested = [...new Set([...state.positions.map(p => p.symbol), ...candidates.map(c => c.symbol),
     ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol)])];

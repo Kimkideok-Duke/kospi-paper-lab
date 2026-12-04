@@ -104,7 +104,7 @@ function elapsedDays(state,from,now){
 export function reversalDecisionWindow(state,now){
   const day=state.calendar?.result?.today,regular=regularOf(state);
   const start=Date.parse(regular?.startTime),end=Date.parse(regular?.singlePriceAuctionStartTime??regular?.endTime);
-  return day?.date===dateOf(now,marketOf(state))&&now>=start+31*60000&&now<Math.min(start+37*60000,end);
+  return day?.date===dateOf(now,marketOf(state))&&now>=start&&now<end;
 }
 export function reversalCanEnter(state,symbol,now){
   if(!reversalDecisionWindow(state,now))return false;

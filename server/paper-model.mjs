@@ -1,4 +1,5 @@
 import { adaptivePlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
+import { inverseCanEnter, bearishMarketActive, attachInversePosition, manageInversePosition, INVERSE_VERSION } from './bearish-inverse.mjs';
 import { reversalEnabled, reversalCanEnter, reversalMetrics, manageReversalPosition, attachReversalPosition } from './domestic-reversal.mjs';
 import { activateDailyPolicy } from "./strategy-policy.mjs";
 export const STOP_LOSS_PCT = 7;
@@ -38,6 +39,22 @@ export function upgradePaper(state, market, now) {
     }
   }
   activateDailyPolicy(state, market, now);
+  if(!state.inversePolicy){
+    state.inversePolicy={version:INVERSE_VERSION,appliedAt:now};
+    if(hadModel){
+      state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+INVERSE_VERSION;
+      state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,
+        rules:'사용자 요청: 하락장 1배 인버스 ETF 모의매수 · 시장 하락 2회 확인 · ATR5 손절/회복·마감 전 청산 · 정규장/기존 현금·호가·20종목 제한 유지'});
+    }
+  }
+  if(!state.reversalEntryPolicy){
+    state.reversalEntryPolicy={version:'continuous-regular-v1',appliedAt:now};
+    if(hadModel){
+      state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':continuous-regular-v1';
+      state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,
+        rules:'사용자 요청: 반등 신규 진입 하루1회 제한 제거 · 정규장 정기5분 분석마다 재평가 · 기존 보유/대기 주문/비용/매도 기준 유지'});
+    }
+  }
   if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
   if(market==='US')state.usAfterPolicy??={enabled:true,appliedAt:now,eligibilityTtlMs:60000,calendarSource:'TOSS_US_AFTER'};
   state.preMarketPolicy??={enabled:true,appliedAt:now};
@@ -155,13 +172,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
     if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
+    if(stock.inverse)state.paperOrders.at(-1).inverse=structuredClone(stock.inverse);
     if(reversal)state.paperOrders.at(-1).reversal=structuredClone(stock.reversal??{atr:reversalMetrics(state,stock.symbol,now)?.atr});
     if(state.adaptiveStrategy?.enabled)state.paperOrders.at(-1).adaptive=structuredClone(stock.adaptive?{version:stock.adaptive.version,appliedAt:stock.adaptive.appliedAt,originalEntry:stock.adaptive.originalEntry,stopPrice:stock.adaptive.stopPrice,targetPrice:stock.adaptive.targetPrice,trailingStop:stock.adaptive.trailingStop??null,plan:stock.adaptive.plan??null}:adaptivePlan(state,stock.symbol,now));
   }
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     const q = quotes.get(o.symbol);
     const adaptive=adaptivePlan(state,o.symbol,now);
-    if ((reversal&&(!reversalCanEnter(state,o.symbol,now)||sessionKind&&sessionKind!=='REGULAR')) || (adaptive&&!adaptive.canBuy) || riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
+    if ((o.inverse?!inverseCanEnter(state,o.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,o.symbol,now)||sessionKind&&sessionKind!=='REGULAR'))) || (adaptive&&!adaptive.canBuy) || riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
       (o.executionStyle === "RESTING_ENTRY" && fresh(q) && (q.price < o.reference * .985 || q.price > o.reference * 1.01))) {
       o.status = "CANCELED"; o.note = "악재 또는 주문 기준가 이탈로 매수 잔량 취소";
     }
@@ -170,13 +188,13 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(!tradable(p.symbol))continue;
     const q = quotes.get(p.symbol);
     if (!fresh(q)) continue;
-    const managed=reversal?manageReversalPosition(state,p,q,now):manageAdaptivePosition(state,p,q,{market,now});
+    const managed=p.inverse?manageInversePosition(state,p,q,now,market):reversal?manageReversalPosition(state,p,q,now):manageAdaptivePosition(state,p,q,{market,now});
     const dynamicReason=typeof managed==='string'?managed:null;
-    const reason = reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
+    const reason = p.inverse||reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
       previous?.[p.symbol], manual));
     const sells = state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "SELL");
     if(reversal&&reason?.includes('손절'))for(const o of sells.filter(o=>o.executionStyle!=='RESTING_TAKE_PROFIT'&&!o.reason?.includes('손절'))){
-      o.previousReason=o.reason;o.reason=reason;o.reversal=structuredClone(p.reversal);
+      o.previousReason=o.reason;o.reason=reason;o.reversal=structuredClone(p.reversal??null);
     }
     if (sells.some(o => o.executionStyle !== "RESTING_TAKE_PROFIT")) continue;
     if (reason && (!reason.includes("익절") || reason.includes("추적"))) {
@@ -189,7 +207,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if (reason) {
       for (const order of state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "BUY")) { order.status = "CANCELED"; order.note = "매도 신호 발생"; }
       newOrder(p, "SELL", p.quantity, q, reason);
-    } else if(!reversal) {
+    } else if(!reversal&&!p.inverse) {
       const target = p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
       if (Number.isFinite(target) && target > 0) newOrder(p, "SELL", p.quantity, q, p.adaptive?"종목별 동적 목표가 사전 익절 주문":"매수가 대비 +5% 목표가 사전 지정 주문", {
         style: "RESTING_TAKE_PROFIT", limitPrice: target, ttlSeconds: (regularEnd - now) / 1000 });
@@ -207,7 +225,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if (!monitor) for (const c of candidates) {
-    if(reversal&&(!reversalCanEnter(state,c.symbol,now)||(sessionKind&&sessionKind!=='REGULAR')))continue;
+    if(c.inverse?!inverseCanEnter(state,c.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,c.symbol,now)||(sessionKind&&sessionKind!=='REGULAR'))))continue;
     if(!tradable(c.symbol))continue;
     const signal = quotes.get(c.symbol);
     if (!fresh(signal)) continue;
@@ -253,14 +271,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         continue;
       }
     }
-    const immediate = reversal || !risk?.enabled && (event || (Number.isFinite(c.momentum) && c.momentum >= 1 && !c.news?.caution));
+    const immediate = Boolean(c.inverse) || reversal || !risk?.enabled && (event || (Number.isFinite(c.momentum) && c.momentum >= 1 && !c.news?.caution));
     const limit = q.price * (1 + (immediate ? 1 : -1) * config.limitBps / 10000);
     if (!(limit > 0) || (!immediate && !c.validPrice(limit))) continue;
     let quantity = Math.floor(budget / (limit * fx.rate * (1 + (config.commissionBps + config.fxSpreadBps) / 10000)));
     while (quantity > 0 && amounts(limit, quantity, "BUY", c.type, market, fx.rate, config).settlement > budget) quantity--;
     if (quantity < 1) continue;
     observation.decision = immediate ? "즉시 지정가" : "눌림 지정가";
-    newOrder(c, "BUY", quantity, q, c.reason + (reversal?" · 반등 신호 시장성 지정가":immediate ? " · 강한 상승세/뉴스 반응 즉시 체결 우선" : " · 눌림 가격 사전 지정 주문"), {
+    newOrder(c, "BUY", quantity, q, c.reason + (c.inverse?' · 인버스 신호 시장성 지정가':reversal?" · 반등 신호 시장성 지정가":immediate ? " · 강한 상승세/뉴스 반응 즉시 체결 우선" : " · 눌림 가격 사전 지정 주문"), {
       style: immediate ? "MARKETABLE_LIMIT" : "RESTING_ENTRY", limitPrice: limit, ttlSeconds: immediate ? config.ttlSeconds : 900 });
     observation.orderId = state.paperOrders.at(-1).id;
   }
@@ -322,7 +340,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.entry = position.costKrw / position.quantity;
         position.entryPrice = position.nativeCost / position.quantity;
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
-        if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
+        if(order.inverse)attachInversePosition(position,order.inverse,market);
+        else if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
         state.cash -= costs.settlement;
       } else {
         const before = position.quantity, ratio = quantity / before;
@@ -356,7 +375,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
-        adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
+        inverse:order.inverse??null, adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };
       state.trades.push(trade); trades.push(trade);
