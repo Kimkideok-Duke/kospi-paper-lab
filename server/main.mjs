@@ -1,4 +1,5 @@
-import {refreshLeverageInfo} from './leverage-intraday.mjs';
+import {enableRotation} from './rotation.mjs';
+import {refreshLeverageInfo,enableIntradayPolicy} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
@@ -153,6 +154,7 @@ async function runMarketCheck(env, slot) {
   return locked(env, async (row, write) => {
     const state = JSON.parse(row.state);
     upgradePaper(state, "KR", Date.now());
+    enableIntradayPolicy(state,"KR",Date.now());enableRotation(state,Date.now());
     enableDomesticReversal(state,'KR',Date.now());
     syncDailyReviews(state, "KR", Date.now(), {pastOnly:true});
     const previous = state.scans.find(item => (item.id === slot.id || (!slot.manual && slot.minute === 0 && item.id === slot.id.slice(0, -3))) && item.status !== "error");
@@ -237,6 +239,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
     const row = await usRecord(env);
     const state = row ? JSON.parse(row.state) : initialUsState();
     upgradePaper(state, "US", Date.now());
+    enableIntradayPolicy(state,"US",Date.now());enableRotation(state,Date.now());
     enableUsReversal(state,'US',Date.now());
     syncDailyReviews(state, "US", Date.now(), {pastOnly:true});
     let tokenPayload = credentials.access_token;
@@ -370,6 +373,7 @@ async function runMonitor(env, now = Date.now()) {
         const state = market === "US" ? usRow ? JSON.parse(usRow.state) : initialUsState() : JSON.parse(credentials.state);
         const monitorPolicyChanged = state.monitorPolicy?.intervalMs !== 5000,prePolicyChanged=!state.preMarketPolicy?.enabled;
         upgradePaper(state, market, now);
+        const intradayChanged=enableIntradayPolicy(state,market,now);enableRotation(state,now);
         const adaptiveChanged=market==='KR'?enableDomesticReversal(state,market,now):enableUsReversal(state,market,now);
         ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
@@ -392,7 +396,7 @@ async function runMonitor(env, now = Date.now()) {
           const knownDay = draft.calendar?.result?.today;
           const knownRegular = market === "US" ? knownDay?.regularMarket : knownDay?.integrated?.regularMarket;
           const knownOpen = knownDay?.date === date && Boolean(market==='KR'?krTradeWindow(knownDay,now):usTradeWindow(knownDay,now));
-          if (!monitorPolicyChanged && !prePolicyChanged && !adaptiveChanged && previousMonitor && now >= previousMonitor && now - previousMonitor < 60000 && draft.calendar?.date === date
+          if (!monitorPolicyChanged && !prePolicyChanged && !adaptiveChanged && !intradayChanged && previousMonitor && now >= previousMonitor && now - previousMonitor < 60000 && draft.calendar?.date === date
             && !knownOpen && ["closed", "waiting", "finished"].includes(draft.operations.status)) return { status: "outside" };
           draft.operations.lastMonitor = now;
           if(market==='KR')observeClosingStudy(draft,new Map(),now);

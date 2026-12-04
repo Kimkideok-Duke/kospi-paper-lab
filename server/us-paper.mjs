@@ -1,3 +1,4 @@
+import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
@@ -104,7 +105,7 @@ export async function scanUs(state, slot, client, calendar) {
   activateDailyPolicy(state, "US", Date.now());
   const context = { fx, indexChange, state };
   const candidates = [];
-  const budget = state.cash;
+  const budget = state.cash+(state.rotationPolicy?.enabled?Math.max(0,...state.positions.map(p=>p.valueKrw??0)):0);
   let shortlisted = liquid.flatMap(stock => {
     if(allowedSymbols&&!allowedSymbols.has(stock.symbol))return [];
     const q = quotes.get(stock.symbol);
@@ -146,6 +147,8 @@ export async function scanUs(state, slot, client, calendar) {
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
   await refreshLeverageInfo(state,client,candidates,'US',Date.now());
   candidates.sort((a, b) => b.score - a.score);
+  if(!slot.manual&&!slot.event&&!slot.review&&!extended)await collectRotation(state,client,{market:'US',now:Date.now(),start:slot.regularStart,end:slot.regularEnd,quotes,candidates});
+  candidates.sort((a,b)=>b.score-a.score);
   const interested = [...new Set([...state.positions.map(p => p.symbol), ...candidates.map(c => c.symbol),
     ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol)])];
   const books = new Map();

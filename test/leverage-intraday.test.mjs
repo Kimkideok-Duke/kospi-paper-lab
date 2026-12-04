@@ -1,5 +1,6 @@
 import{test}from'node:test';import assert from'node:assert/strict';
-import{leverageDecision,leverageBuyAllowed,leverageExitReason,refreshLeverageInfo}from'../server/leverage-intraday.mjs';
+import{leverageDecision,leverageBuyAllowed,leverageExitReason,refreshLeverageInfo,enableIntradayPolicy,intradayExitReason}from'../server/leverage-intraday.mjs';
+import{analyticsView}from'../server/paper-analytics.mjs';
 import{upgradePaper,executePaper}from'../server/paper-model.mjs';
 import{initialState}from'../server/engine.mjs';import{initialUsState}from'../server/us-engine.mjs';
 const MIN=60000,date='2026-12-04';
@@ -13,6 +14,14 @@ function fixture(market){
 }
 function ctx(f,time,volume=100){const price=f.market==='KR'?10000:100;return{market:f.market,now:time,regularStart:f.start,regularEnd:f.end,monitor:true,reasonFor:()=>null,
  fx:{rate:1,from:time-1000,until:time+MIN},quotes:new Map([[f.stock.symbol,{price,time}]]),books:new Map([[f.stock.symbol,{currency:f.market==='KR'?'KRW':'USD',timestamp:new Date(time).toISOString(),asks:[{price:price*1.0001,volume}],bids:[{price:price*.9999,volume}]}]])};}
+for(const market of ['KR','US'])test(market+' all-strategy day-trading policy exits ordinary stocks, blocks after-close buys, preserves history and never pauses at the 2% goal',()=>{
+ const f=fixture(market);f.stock={...f.stock,symbol:market==='KR'?'005930':'AAPL',name:'일반 주식',type:'주식'};f.s.positions.push(f.stock);
+ const cash=f.s.cash,history=structuredClone(f.s.trades),count=f.s.versions.length;assert.equal(enableIntradayPolicy(f.s,market,f.now),true);assert.equal(enableIntradayPolicy(f.s,market,f.now),false);assert.equal(f.s.versions.length,count+1);assert.equal(f.s.cash,cash);assert.deepEqual(f.s.trades,history);
+ assert.equal(leverageBuyAllowed(f.s,f.stock,market,f.end+MIN),false);assert.equal(leverageBuyAllowed(f.s,f.stock,market,f.now),true);
+ executePaper(f.s,ctx(f,f.end-5*MIN));assert.equal(f.s.positions.length,0);assert.match(f.s.trades.at(-1).reason,/전 전략 당일매매/);
+ const ordinary={...f.stock,entryTime:f.now-86400000};assert.match(intradayExitReason(f.s,ordinary,market,f.now),/전 전략 당일매매/);
+ f.s.daily=[{date,open:10000000,close:10250000}];const goal=analyticsView(f.s,market).dailyGoal;assert.equal(goal.achieved,true);assert.equal(goal.stopTradingOnTarget,false);assert.equal(goal.targetAmount,200000);assert.equal(leverageBuyAllowed(f.s,f.stock,market,f.now),true);
+});
 for(const market of ['KR','US'])test(market+' leveraged and inverse leveraged entry allowed only before closing cutoff, including early close and extended sessions',()=>{
  const f=fixture(market);assert.equal(leverageBuyAllowed(f.s,f.stock,market,f.now),true);
  for(const t of [f.start-MIN,f.end-5*MIN,f.end+MIN])assert.equal(leverageBuyAllowed(f.s,f.stock,market,t),false);

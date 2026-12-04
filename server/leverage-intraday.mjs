@@ -1,5 +1,17 @@
 import {marketDate} from './strategy-policy.mjs';
+import {krTradeWindow} from './kr-sessions.mjs';
+import {usTradeWindow} from './us-sessions.mjs';
 export const LEVERAGE_POLICY='leverage-intraday-v1';
+export const INTRADAY_POLICY='all-strategies-intraday-v1';
+export function enableIntradayPolicy(s,market,now){
+ if(s.intradayPolicy?.version===INTRADAY_POLICY&&s.dailyProfitObjective?.targetPct===2)return false;
+ s.intradayPolicy={version:INTRADAY_POLICY,enabled:true,appliedAt:now};
+ s.dailyProfitObjective={targetPct:2,stopTradingOnTarget:false,basis:'NET_EQUITY_PREVIOUS_SESSION_CLOSE',appliedAt:now};
+ for(const p of s.positions)p.intraday??={version:INTRADAY_POLICY,adoptedAt:now};
+ s.paperModel.version=s.paperModel.code+':'+(s.versions.length+1)+':'+INTRADAY_POLICY;
+ s.versions.push({id:s.paperModel.version,time:now,tradeCount:s.trades.length,baseline:s.cash+s.positions.reduce((n,p)=>n+(market==='US'?p.valueKrw:p.price*p.quantity),0),rules:'사용자 요청: 전 전략 당일매매 · 정규장 종료5분 전 매수 차단/청산 · 일일 비용 차감 평가수익률2% 목표(달성 후 거래 지속) · 기존 원장 보존'});
+ return true;
+}
 const active=o=>['PENDING','PARTIAL_FILLED'].includes(o.status);
 const known=new Set('122630 233740 252670 TQQQ SQQQ QLD QID SDS SSO SPXU UPRO SPXL SPXS TNA TZA SOXL SOXS FAS FAZ TMF TMV TBT UBT UST PST NUGT DUST LABU LABD TECL TECS UCO SCO BOIL KOLD'.split(' '));
 const leveraged=/레버리지|레버리|\b(?:LEVERAGED|ULTRAPRO|ULTRASHORT|[234]X)\b|\bPROSHARES\s+ULTRA\b|인버스\s*[234]|[×x]\s*[234]|[234]\s*배/i;
@@ -17,8 +29,22 @@ export function leverageWindow(s,market){
  return {date:day?.date,start:Date.parse(r?.startTime),end:Date.parse(r?.singlePriceAuctionStartTime??r?.endTime)};
 }
 export function leverageBuyAllowed(s,stock,market,now){
+ if(s.intradayPolicy?.enabled){
+  const w=leverageWindow(s,market),day=s.calendar?.result?.today,session=market==='KR'?krTradeWindow(day,now):usTradeWindow(day,now);
+  if(w.date!==marketDate(now,market)||!session||!['REGULAR','NXT_PRE','US_PRE'].includes(session.kind)||now>=w.end-300000)return false;
+ }
  const d=leverageDecision(s,stock,market,now);if(!d.known)return false;if(!d.leveraged)return true;
  const w=leverageWindow(s,market);return w.date===marketDate(now,market)&&now>=w.start&&now<w.end-300000;
+}
+export function intradayExitReason(s,p,market,now){
+ if(!s.intradayPolicy?.enabled)return null;
+ if(p.intraday?.exitReason)return p.intraday.exitReason;
+ const w=leverageWindow(s,market);if(w.date!==marketDate(now,market)||!Number.isFinite(w.start)||!Number.isFinite(w.end))return null;
+ if(now>=w.end-300000||marketDate(p.entryTime??p.intraday?.adoptedAt??now,market)<w.date){
+  p.intraday={...p.intraday,version:INTRADAY_POLICY,adoptedAt:p.intraday?.adoptedAt??now,exitReason:'전 전략 당일매매 정규장 마감 전 청산'};
+  return p.intraday.exitReason;
+ }
+ return null;
 }
 export function leverageExitReason(s,p,market,now){
  if(!leverageDecision(s,p,market,now).leveraged)return null;

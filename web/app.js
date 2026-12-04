@@ -176,7 +176,7 @@ function positionsList(positions) {
     const waiting=data.analytics?.pendingOrders?.some(o=>o.symbol===p.symbol&&o.side==='SELL'&&o.source==='manual'),busy=sellingPositions.has(selectedMarket+':'+p.symbol);
     const sellButton='<button type="button" class="button secondary" data-sell-symbol="'+safe(p.symbol)+'" title="모의 전량 매도 · 당일 재매수 보류" '+(preview||!loaded||failure||manualRunning||waiting||busy?'disabled':'')+'>'+(busy?'요청 중':waiting?'매도 대기':'전량 매도')+'</button>';
     return '<tr><td class="symbol"><strong>' + safe(p.name) + '</strong><span class="small">' + safe(p.symbol) + " · " +
-      safe(p.type) + "</span>" + adaptivePositionText(p) + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
+      safe(p.type) + "</span>" + adaptivePositionText(p) + (p.intraday?'<span class="small">당일매매 · 정규장 마감 전 청산</span>':'') + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
       "</td><td>" + (isUs() ? dollars(p.priceUsd) : money(p.price)) + '<div class="small">' + stamp(p.quoteTime) + "</div></td><td>" + money(isUs() ? p.valueKrw : p.quantity * p.price) +
       '</td><td class="' + tone(pnl) + '">' + signed(pnl) + " (" + pct(100 * pnl / (p.entry * p.quantity)) + ")</td><td>"+sellButton+"</td></tr>";
   }));
@@ -404,6 +404,7 @@ function renderAnalytics(s) {
   $("#server-health").className = failure || staleHeartbeat ? "loss" : "";
   const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";
+  const goal=a.dailyGoal;setText('#intraday-objective',goal?'전 전략 당일매매 · 일일 목표 +'+goal.targetPct+'% · 현재 '+pct(goal.returnPct??0)+' · 목표 손익 '+money(goal.targetAmount??0)+' · 달성 후에도 조건 충족 시 거래 지속':'당일매매 목표 확인 중');
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");

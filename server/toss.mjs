@@ -1,3 +1,4 @@
+import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
@@ -287,6 +288,8 @@ export async function scan(state, slot, client, now) {
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
   await refreshLeverageInfo(state,client,candidates,'KR',Date.now());
   candidates.sort((a, b) => b.score - a.score);
+  if(!slot.manual&&!slot.event&&phase==='trade'&&!nxtSession)await collectRotation(state,client,{market:'KR',now:Date.now(),start:regularStart,end:regularEnd,quotes,candidates});
+  candidates.sort((a,b)=>b.score-a.score);
 
   const books = new Map();
   if (phase === "trade") {
