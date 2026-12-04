@@ -2,6 +2,7 @@ import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
 import { enableUsReversal } from './us-reversal.mjs';
+import { enqueuePaperSale } from './manual-sale.mjs';
 import { inverseView } from './bearish-inverse.mjs';
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {tradingDays,tradingSessions} from './trading-days.mjs';
@@ -112,6 +113,20 @@ async function locked(env, work) {
   } finally {
     await env.DB.prepare("UPDATE campaign SET lock_owner=NULL,lock_until=0 WHERE id=1 AND lock_owner=?").bind(owner).run();
   }
+}
+
+export async function requestPaperSale(env,market,symbol,requestId,now=Date.now()){
+  return locked(env,async(credentials,write,owner)=>{
+    const row=market==='US'?await usRecord(env):credentials;
+    if(!row)throw new RequestError(409,'모의계좌가 없습니다.');
+    const state=JSON.parse(row.state);let result;
+    try{result=enqueuePaperSale(state,market,symbol,requestId,now);}catch(e){if(e.status)throw new RequestError(e.status,e.message);throw e;}
+    if(market==='US'){
+      const saved=await env.DB.prepare('UPDATE us_campaign SET state=? WHERE id=1 AND EXISTS(SELECT 1 FROM campaign WHERE id=1 AND lock_owner=? AND lock_until>?)').bind(JSON.stringify(state),owner,Date.now()).run();
+      if(!saved.meta.changes)throw new RequestError(409,'매도 요청 저장 잠금 시간이 초과되었습니다.');
+    }else await write(state,credentials.secrets,credentials.access_token);
+    return result;
+  });
 }
 
 async function configure(env, id, secret) {
@@ -658,6 +673,10 @@ async function handler(request, env) {
     }
     if (request.method === "POST") {
       requireSameOrigin(request);
+      if(['/api/sell','/api/us/sell'].includes(pathname)){
+        const {symbol,requestId}=(await body(request))??{};
+        return json(await requestPaperSale(env,pathname.includes('/us/')?'US':'KR',symbol,requestId));
+      }
       if(['/api/benchmarks/history','/api/us/benchmarks/history'].includes(pathname))return json(await refreshBenchmarkHistory(env,pathname.includes('/us/')?'US':'KR'));
       if(['/api/reviews/charts','/api/us/reviews/charts'].includes(pathname)){
         const {date}=(await body(request))??{};

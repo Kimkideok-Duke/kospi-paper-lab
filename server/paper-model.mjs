@@ -180,6 +180,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(state.adaptiveStrategy?.enabled)state.paperOrders.at(-1).adaptive=structuredClone(stock.adaptive?{version:stock.adaptive.version,appliedAt:stock.adaptive.appliedAt,originalEntry:stock.adaptive.originalEntry,stopPrice:stock.adaptive.stopPrice,targetPrice:stock.adaptive.targetPrice,trailingStop:stock.adaptive.trailingStop??null,plan:stock.adaptive.plan??null}:adaptivePlan(state,stock.symbol,now));
   }
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
+    if((state.manualSaleBlocks?.[o.symbol]?.until??0)>now){o.status='CANCELED';o.note='사용자 매도 후 당일 재매수 보류';continue;}
     if(reversal&&!o.inverse&&!reversalAssetDecision(state,o).allowed){o.status='CANCELED';o.note='반등 자산 범위: 채권·금리·현금성/미분류 ETF 매수 제외';continue;}
     const q = quotes.get(o.symbol);
     const adaptive=adaptivePlan(state,o.symbol,now);
@@ -197,7 +198,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const reason = p.inverse||reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
       previous?.[p.symbol], manual));
     const sells = state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "SELL");
-    if(reversal&&reason?.includes('손절'))for(const o of sells.filter(o=>o.executionStyle!=='RESTING_TAKE_PROFIT'&&!o.reason?.includes('손절'))){
+    if(reversal&&reason?.includes('손절'))for(const o of sells.filter(o=>o.source!=='manual'&&o.executionStyle!=='RESTING_TAKE_PROFIT'&&!o.reason?.includes('손절'))){
       o.previousReason=o.reason;o.reason=reason;o.reversal=structuredClone(p.reversal??null);
     }
     if (sells.some(o => o.executionStyle !== "RESTING_TAKE_PROFIT")) continue;
@@ -229,6 +230,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if (!monitor) for (const c of candidates) {
+    if((state.manualSaleBlocks?.[c.symbol]?.until??0)>now)continue;
     if(reversal&&!c.inverse&&!reversalAssetDecision(state,c).allowed)continue;
     if(c.inverse?!inverseCanEnter(state,c.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,c.symbol,now)||(sessionKind&&sessionKind!=='REGULAR'))))continue;
     if(!tradable(c.symbol))continue;
@@ -306,7 +308,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const bestAsk = Math.min(...(book.asks ?? []).map(l => Number(l.price)).filter(p => p > 0));
     const bestBid = Math.max(...(book.bids ?? []).map(l => Number(l.price)).filter(p => p > 0));
     if (!(Number.isFinite(bestAsk) && Number.isFinite(bestBid) && bestAsk >= bestBid && bestBid > 0)) { order.note = "비정상 호가로 대기"; continue; }
-    const protective = order.side === 'SELL' && (/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
+    const protective = order.side === 'SELL' && (order.source==='manual'||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
     if (protective && levels.length &&
         time >= order.createdAt && time > (order.lastProtectionBook ?? -Infinity) &&
         now - order.createdAt >= 5000 && levels[0].price < order.limitPrice) {
@@ -376,7 +378,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       state.liquidityUsage[key] = { quantity: used + quantity, time };
       const total = paperTotal(state, market);
       const trade = { id: String(state.trades.length + 1), market, time: now, quoteTime: q.time, orderId: order.id,
-        strategyVersion: order.strategyVersion, source: order.source === "event" ? "event" : source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
+        strategyVersion: order.strategyVersion, source: ['event','manual'].includes(order.source)?order.source:source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
