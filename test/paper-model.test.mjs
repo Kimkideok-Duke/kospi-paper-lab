@@ -68,6 +68,7 @@ test("stale or out-of-limit books remain unfilled and expire instead of filling 
 });
 test("ETF sales exempt the simulated transaction tax; review never creates fills", () => {
   const state = upgradePaper(initialState(), "KR", now);
+  state.leverageInfo={'005930':{date:'2026-11-25',checkedAt:now,factor:1}};
   execute(state, { ...context(now, 10000, 10000), candidates: [candidate("005930", "ETF")] });
   const rows = execute(state, { ...context(now + 60000, 10600, 10000), monitor: true });
   assert.equal(rows[0].costs.transactionTax, 0);

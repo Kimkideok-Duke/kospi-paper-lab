@@ -48,6 +48,7 @@ await Promise.all([
   copy("server/us-paper.mjs", "dist/server/us-paper.mjs"),
   copy("server/paper-model.mjs", "dist/server/paper-model.mjs"),
   copy("server/manual-sale.mjs", "dist/server/manual-sale.mjs"),
+  copy("server/leverage-intraday.mjs", "dist/server/leverage-intraday.mjs"),
   copy("server/reversal-assets.mjs", "dist/server/reversal-assets.mjs"),
   copy("server/bearish-inverse.mjs", "dist/server/bearish-inverse.mjs"),
   copy("server/benchmark-history.mjs", "dist/server/benchmark-history.mjs"),

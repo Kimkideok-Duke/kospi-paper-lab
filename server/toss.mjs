@@ -1,3 +1,4 @@
+import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { reversalEnabled, reversalCanEnter, reversalMetrics, reversalDecisionWindow, refreshReversalDaily } from './domestic-reversal.mjs';
@@ -284,6 +285,7 @@ export async function scan(state, slot, client, now) {
     if (candidates.length >= 5) break;
   }
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
+  await refreshLeverageInfo(state,client,candidates,'KR',Date.now());
   candidates.sort((a, b) => b.score - a.score);
 
   const books = new Map();

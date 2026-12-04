@@ -1,3 +1,4 @@
+import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
 import { fresh, rate, percentage, weight } from "./engine.mjs";
@@ -143,6 +144,7 @@ export async function scanUs(state, slot, client, calendar) {
     if (candidates.length >= 5) break;
   }
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
+  await refreshLeverageInfo(state,client,candidates,'US',Date.now());
   candidates.sort((a, b) => b.score - a.score);
   const interested = [...new Set([...state.positions.map(p => p.symbol), ...candidates.map(c => c.symbol),
     ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol)])];

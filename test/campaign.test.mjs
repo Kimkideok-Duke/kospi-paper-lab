@@ -96,6 +96,7 @@ test("opening news informs ETF entry without reducing allocation and an off-sche
       startTime: new Date(mondayAt("09:00")).toISOString(), singlePriceAuctionStartTime: new Date(mondayAt("15:20")).toISOString() } } },
       previousBusinessDay: { date: "2026-11-27", integrated: { regularMarket: { endTime: new Date(previousClose).toISOString() } } } });
     if (route === "stocks/all") return result([{ symbol, securityType: "ETF", name: "ETF 예시" }]);
+    if (route === "stocks") return result([{ symbol, securityType: "ETF", name: "ETF 예시",currency:'KRW',status:'ACTIVE',leverageFactor:'1' }]);
     if (route === "rankings") return result({ rankedAt: time(), rankings: [{ symbol, price: { basePrice: "9800" }, tradingAmount: "200000000" }] });
     if (route === "candles") return result({ candles: Array.from({ length: 5 }, (_, i) => ({
       timestamp: new Date(Date.now() - 60000 * i).toISOString(), closePrice: String(10000 - 20 * i), volume: "2500",

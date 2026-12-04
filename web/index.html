@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261204-holdings-donut">
-  <script type="module" src="/app.js?v=20261204-bullish-index"></script>
+  <script type="module" src="/app.js?v=20261204-leverage-intraday"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,6 +45,7 @@
     <div id="notice" class="notice" hidden role="status"></div><div id="live-announcement" class="live-announcement" role="status" aria-live="polite"></div>
     <div class="monitor-strip"><span id="server-health">서버 상태 확인 중</span><span id="analysis-health">5분 분석 운영 점검 대기</span><span id="monitor-health">보유 종목 감시 확인 중</span><button type="button" class="text-link" id="enable-notifications">브라우저 알림 켜기</button></div>
     <section id="dashboard" class="view" aria-label="대시보드">
+      <p class="notice">레버리지·레버리지 인버스 ETF는 정규장 당일매매만 허용하며, 마감 전 신규 매수를 막고 종료 5분 전부터 청산합니다.</p>
       <p id="bullish-status" class="notice" role="status">상승장 지수추종 조건 확인 대기</p>
       <p id="inverse-status" class="notice" role="status">하락장 인버스 조건 확인 대기</p>
       <div id="manual-result" class="notice manual-result" hidden>

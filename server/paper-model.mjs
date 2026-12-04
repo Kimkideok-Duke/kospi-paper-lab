@@ -1,3 +1,4 @@
+import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason} from './leverage-intraday.mjs';
 import { adaptivePlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
 import { applyReversalAssetPolicy, reversalAssetDecision } from './reversal-assets.mjs';
 import { inverseCanEnter, bearishMarketActive, attachInversePosition, manageInversePosition, INVERSE_VERSION, BULLISH_VERSION, bullishCanEnter, attachBullishPosition, manageBullishPosition } from './bearish-inverse.mjs';
@@ -48,6 +49,11 @@ export function upgradePaper(state, market, now) {
       state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,
         rules:'사용자 요청: 하락장 1배 인버스 ETF 모의매수 · 시장 하락 2회 확인 · ATR5 손절/회복·마감 전 청산 · 정규장/기존 현금·호가·20종목 제한 유지'});
     }
+  }
+  if(!state.leveragePolicy){
+    state.leveragePolicy={version:LEVERAGE_POLICY,appliedAt:now};
+    if(hadModel){state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+LEVERAGE_POLICY;
+      state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,rules:'사용자 요청: 레버리지·레버리지 인버스 ETF 전 전략 당일매매 · 정규장 종료5분 전 청산/매수차단 · 기존 보유 포함 · 과거 원장 보존'});}
   }
   if(!state.bullishPolicy){
     state.bullishPolicy={version:BULLISH_VERSION,appliedAt:now};
@@ -179,6 +185,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
     if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
+    if(stock.intradayLeverage)state.paperOrders.at(-1).intradayLeverage=structuredClone(stock.intradayLeverage);
+    else if(leverageDecision(state,stock,market,now).leveraged)state.paperOrders.at(-1).intradayLeverage={version:LEVERAGE_POLICY,adoptedAt:now,decision:leverageDecision(state,stock,market,now)};
     if(stock.directional)state.paperOrders.at(-1).directional=structuredClone(stock.directional);
     if(stock.inverse)state.paperOrders.at(-1).inverse=structuredClone(stock.inverse);
     if(stock.assetEligibility)state.paperOrders.at(-1).assetEligibility=structuredClone(stock.assetEligibility);
@@ -186,6 +194,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(state.adaptiveStrategy?.enabled)state.paperOrders.at(-1).adaptive=structuredClone(stock.adaptive?{version:stock.adaptive.version,appliedAt:stock.adaptive.appliedAt,originalEntry:stock.adaptive.originalEntry,stopPrice:stock.adaptive.stopPrice,targetPrice:stock.adaptive.targetPrice,trailingStop:stock.adaptive.trailingStop??null,plan:stock.adaptive.plan??null}:adaptivePlan(state,stock.symbol,now));
   }
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
+    if(!leverageBuyAllowed(state,o,market,now)){o.status='CANCELED';o.note='레버리지 당일매매 시간 또는 ETF 배율 확인 필요';continue;}
     if((state.manualSaleBlocks?.[o.symbol]?.until??0)>now){o.status='CANCELED';o.note='사용자 매도 후 당일 재매수 보류';continue;}
     if(reversal&&!o.inverse&&!o.directional&&!reversalAssetDecision(state,o).allowed){o.status='CANCELED';o.note='반등 자산 범위: 채권·금리·현금성/미분류 ETF 매수 제외';continue;}
     const q = quotes.get(o.symbol);
@@ -200,9 +209,10 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const q = quotes.get(p.symbol);
     if (!fresh(q)) continue;
     const managed=p.directional?manageBullishPosition(state,p,q,now,market):p.inverse?manageInversePosition(state,p,q,now,market):reversal?manageReversalPosition(state,p,q,now):manageAdaptivePosition(state,p,q,{market,now});
+    const forcedExit=leverageExitReason(state,p,market,now);
     const dynamicReason=typeof managed==='string'?managed:null;
-    const reason = p.directional||p.inverse||reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
-      previous?.[p.symbol], manual));
+    const reason = forcedExit ?? (p.directional||p.inverse||reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
+      previous?.[p.symbol], manual)));
     const sells = state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "SELL");
     if(reversal&&reason?.includes('손절'))for(const o of sells.filter(o=>o.source!=='manual'&&o.executionStyle!=='RESTING_TAKE_PROFIT'&&!o.reason?.includes('손절'))){
       o.previousReason=o.reason;o.reason=reason;o.reversal=structuredClone(p.reversal??null);
@@ -236,6 +246,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if (!monitor) for (const c of candidates) {
+    if(!leverageBuyAllowed(state,c,market,now))continue;
     if((state.manualSaleBlocks?.[c.symbol]?.until??0)>now)continue;
     if(reversal&&!c.inverse&&!c.directional&&!reversalAssetDecision(state,c).allowed)continue;
     if(c.directional?!bullishCanEnter(state,c.symbol,now,market):c.inverse?!inverseCanEnter(state,c.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,c.symbol,now)||(sessionKind&&sessionKind!=='REGULAR'))))continue;
@@ -314,7 +325,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const bestAsk = Math.min(...(book.asks ?? []).map(l => Number(l.price)).filter(p => p > 0));
     const bestBid = Math.max(...(book.bids ?? []).map(l => Number(l.price)).filter(p => p > 0));
     if (!(Number.isFinite(bestAsk) && Number.isFinite(bestBid) && bestAsk >= bestBid && bestBid > 0)) { order.note = "비정상 호가로 대기"; continue; }
-    const protective = order.side === 'SELL' && (order.source==='manual'||order.directional||order.inverse||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
+    const protective = order.side === 'SELL' && (order.source==='manual'||order.intradayLeverage||order.directional||order.inverse||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
     if (protective && levels.length &&
         time >= order.createdAt && time > (order.lastProtectionBook ?? -Infinity) &&
         now - order.createdAt >= 5000 && levels[0].price < order.limitPrice) {
@@ -353,6 +364,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.entry = position.costKrw / position.quantity;
         position.entryPrice = position.nativeCost / position.quantity;
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
+        if(leverageDecision(state,order,market,now).leveraged)position.intradayLeverage??=structuredClone(order.intradayLeverage??{version:LEVERAGE_POLICY,adoptedAt:now,decision:leverageDecision(state,order,market,now)});
         if(order.directional)attachBullishPosition(position,order.directional,market);
         else if(order.inverse)attachInversePosition(position,order.inverse,market);
         else if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
@@ -389,7 +401,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
-        assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
+        intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };
       state.trades.push(trade); trades.push(trade);

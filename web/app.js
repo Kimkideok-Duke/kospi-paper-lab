@@ -175,7 +175,7 @@ function positionsList(positions) {
     const waiting=data.analytics?.pendingOrders?.some(o=>o.symbol===p.symbol&&o.side==='SELL'&&o.source==='manual'),busy=sellingPositions.has(selectedMarket+':'+p.symbol);
     const sellButton='<button type="button" class="button secondary" data-sell-symbol="'+safe(p.symbol)+'" title="모의 전량 매도 · 당일 재매수 보류" '+(preview||!loaded||failure||manualRunning||waiting||busy?'disabled':'')+'>'+(busy?'요청 중':waiting?'매도 대기':'전량 매도')+'</button>';
     return '<tr><td class="symbol"><strong>' + safe(p.name) + '</strong><span class="small">' + safe(p.symbol) + " · " +
-      safe(p.type) + "</span>" + adaptivePositionText(p) + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
+      safe(p.type) + "</span>" + adaptivePositionText(p) + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
       "</td><td>" + (isUs() ? dollars(p.priceUsd) : money(p.price)) + '<div class="small">' + stamp(p.quoteTime) + "</div></td><td>" + money(isUs() ? p.valueKrw : p.quantity * p.price) +
       '</td><td class="' + tone(pnl) + '">' + signed(pnl) + " (" + pct(100 * pnl / (p.entry * p.quantity)) + ")</td><td>"+sellButton+"</td></tr>";
   }));

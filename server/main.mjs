@@ -1,3 +1,4 @@
+import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
 import { enableAdaptive, adaptiveView } from './adaptive-strategy.mjs';
 import { enableDomesticReversal, reversalView, refreshReversalDaily } from './domestic-reversal.mjs';
@@ -473,6 +474,7 @@ async function runMonitor(env, now = Date.now()) {
             draft.operations.status='finished';await persist(draft);return {status:'outside'};
           }
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
+          await refreshLeverageInfo(draft,reads,[],market,Date.now());
           const books = new Map();
           let tradingSymbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol)])];
           const allowedSymbols=nxtSession?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usExtended?new Set(await usExtendedEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
