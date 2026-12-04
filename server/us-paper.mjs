@@ -12,6 +12,7 @@ import { markPaper } from "./paper-model.mjs";
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {reversalEnabled,reversalCanEnter,reversalMetrics,reversalDecisionWindow,refreshReversalDaily} from './domestic-reversal.mjs';
 import {collectBearishInverse,bearishMarketActive} from './bearish-inverse.mjs';
+import {filterReversalAssets} from './reversal-assets.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
 export async function loadUsPrices(client, symbols) {
@@ -127,7 +128,10 @@ export async function scanUs(state, slot, client, calendar) {
       const q=quotes.get(stock.symbol);
       return !state.positions.some(p=>p.symbol===stock.symbol)&&fresh(q,Date.now(),slot.regularStart)&&q.price*fx.rate<=budget&&reversalCanEnter(state,stock.symbol,Date.now())?[{...stock,q}]:[];
     }).sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
-    if(decision)a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};
+    if(decision){
+      shortlisted=await filterReversalAssets(state,client,shortlisted,slot.date,Date.now());
+      a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};
+    }
   }
   const inverse=!slot.review&&!extended&&!slot.manual&&!slot.event?await collectBearishInverse(state,client,
     {market:'US',date:slot.date,now:Date.now(),start:slot.regularStart,end:slot.regularEnd,quotes,universe}):null;

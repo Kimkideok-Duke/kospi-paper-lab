@@ -143,5 +143,6 @@ export function reversalView(state,now){
   return {version:a.version,appliedAt:a.appliedAt,source:a.source,scope:us?'미국계좌 전체 · 거래대금 상위100 주식·ETF':'국내계좌 전체 · 기존 코스피·ETF 대상',
     ready:Object.keys(a.assets).filter(s=>reversalMetrics(state,s,now)).length,total:us?new Set(['SPY',...(a.candidateSymbols??[]),...state.positions.map(p=>p.symbol)]).size:state.universe?.stocks?.length??0,lastRefresh:a.lastRefresh??null,
     maxPositions:20,positionWeightPct:null,allocationVersion:a.allocationVersion,allocationAppliedAt:a.allocationAppliedAt,lastDecision:a.lastDecision??null,
+    assetPolicy:state.reversalAssetPolicy??null,assetStats:state.reversalAssetStats??null,
     note:(us?'미국 정규장 일봉 · 미국 전략 성과 미검증':'통합 일봉 운영 변형 · 전체 종목 성과 미검증')+' · 당일 일봉 제외 · 자료 부족 시 신규 진입 보류'};
 }

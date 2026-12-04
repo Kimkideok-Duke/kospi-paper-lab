@@ -9,6 +9,7 @@ import { strategyPolicy, activateDailyPolicy } from "./strategy-policy.mjs";
 import { recordReviewEvidence } from "./daily-review.mjs";
 import { collectClosingCandidates, observeClosingStudy } from './closing-study.mjs';
 import { collectBearishInverse, bearishMarketActive } from './bearish-inverse.mjs';
+import { filterReversalAssets } from './reversal-assets.mjs';
 import { krTradeWindow, nxtEligibleSymbols } from './kr-sessions.mjs';
 import { candleEvidence } from "./chart-patterns.mjs";
 import { eventSignal, eventExitReason } from "./market-events.mjs";
@@ -260,7 +261,10 @@ export async function scan(state, slot, client, now) {
     const decision=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now());
     eligible=decision?universe.filter(s=>!state.positions.some(p=>p.symbol===s.symbol)&&reversalCanEnter(state,s.symbol,Date.now()))
       .sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
-    if(decision)state.domesticReversal.lastDecision={date:slot.date,time:Date.now(),signals:eligible.length,ready:Object.keys(state.domesticReversal.assets).filter(s=>reversalMetrics(state,s,Date.now())).length};
+    if(decision){
+      eligible=await filterReversalAssets(state,client,eligible,slot.date,Date.now());
+      state.domesticReversal.lastDecision={date:slot.date,time:Date.now(),signals:eligible.length,ready:Object.keys(state.domesticReversal.assets).filter(s=>reversalMetrics(state,s,Date.now())).length};
+    }
   }
   let allowedSymbols=null;
   if(nxtSession){

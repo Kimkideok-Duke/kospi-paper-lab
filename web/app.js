@@ -401,6 +401,7 @@ function renderAnalytics(s) {
   setText('#conditions-limit',(s.limit??20)+'종목');
   if(s.usReversal||s.domesticReversal){const r=s.usReversal??s.domesticReversal;setText('#conditions-rules',
     (isUs()?'미국계좌 반등 전략 · 거래대금 상위100 주식·ETF 대상 · 미국 거래일과 달러 지표/거래 시점 환율로 원화 정산. ':'국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. ')+'전일 RSI5≤25와 종가<5일선에서 진입하며 정규장 동안 정기 5분 분석마다 신규 진입을 다시 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 전일 종가 5일선 회복 또는 최대 5거래일 보유 후 청산합니다. 최대 20종목·종목별 비중 상한 없이 수수료와 대기 매수 예약금을 뺀 가용 현금으로 주문합니다. 20종목 균등 배분을 뜻하지 않으며 후보 순서상 첫 종목에 현금 대부분이 배정될 수 있습니다. 손절 후 5거래일 대기·물타기 없음·일손실에 의한 매수 중단 없음·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 시간외 세션에도 적용합니다. 완료 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
+  $('#conditions-rules').textContent+=' 기본 반등 신규 매수는 주식과 식별된 주식형 ETF만 허용하며 채권·금리·현금성/채권혼합 ETF는 제외합니다. 자산 유형 미분류 ETF는 확인 전 진입을 보류하고 기존 보유분 매도는 유지합니다.';
   $('#conditions-rules').textContent+=' 하락장에는 '+(isUs()?'SH':'KODEX 인버스')+' 1배 인버스 ETF를 별도로 검토합니다. 시장 전일 대비 −0.75%·30분 −0.3%·30분 거래량가중평균 아래를 5분 간격 2회 확인하고 ETF 자체 상승·호가·유동성도 확인합니다. ATR5×1(1~20%) 손절, 시장 회복 2회 확인 또는 정규장 마감 5분 전 청산입니다. 모의 검증용 조건이며 수익성 입증 전입니다.';
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
