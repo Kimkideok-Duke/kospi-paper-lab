@@ -38,7 +38,7 @@ test('US after paper buys/sells use fresh USD books/FX and preserve the regular 
   executeUs(s,{...context(now),candidates:[candidate,{...candidate,symbol:'NO'}]});assert.equal(s.paperOrders.filter(o=>o.side==='BUY').length,1);
   const fills=executeUs(s,{...context(now+5000,99.75),monitor:true});assert.ok(fills.length);assert.equal(fills[0].sessionKind,'US_AFTER');assert.equal(fills[0].fxRate,1400);assert.ok(s.cash>=0);assert.equal(s.riskSession.start,at('09:30'));assert.equal(s.riskSession.baseline,1000000);
   const sell=executeUs(s,{...context(now+10000,90),monitor:true});assert.equal(sell[0].side,'SELL');assert.equal(sell[0].sessionKind,'US_AFTER');
-  const paused=upgradePaper(initialUsState(),'US',at('09:30'));paused.riskSession={start:at('09:30'),baseline:10000000,paused:true};executeUs(paused,{...context(now),candidates:[candidate]});assert.equal(paused.paperOrders.length,0);assert.equal(paused.riskSession.paused,true);
+  const paused=upgradePaper(initialUsState(),'US',at('09:30'));paused.riskSession={start:at('09:30'),baseline:10000000,paused:true};executeUs(paused,{...context(now),candidates:[candidate]});assert.equal(paused.paperOrders.length,1);assert.equal(paused.riskSession.paused,false);
   const stale=upgradePaper(initialUsState(),'US',at('09:30')),ctx=context(now);ctx.quotes.get('AAPL').time=at('15:59');executeUs(stale,{...ctx,candidates:[candidate]});assert.equal(stale.paperOrders.length,0);
   assert.deepEqual(executeUs(stale,{...context(now),allowedSymbols:undefined,candidates:[candidate]}),[]);
 });

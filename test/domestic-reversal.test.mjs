@@ -45,10 +45,10 @@ test('max holding/cooldown count exchange trading sessions including holidays, n
   const s=state(),p={symbol:'A',entryPrice:100,entryTime:Date.parse('2026-11-26T09:35:00+09:00')};assert.match(manageReversalPosition(s,p,{price:100},now),/5거래일/);
   s.trades=[{symbol:'B',side:'SELL',time:p.entryTime,reason:'손절'}];assert.equal(reversalCanEnter(s,'B',now),false);s.trades[0].time=Date.parse('2026-11-25T09:35:00+09:00');assert.equal(reversalCanEnter(s,'B',now),true);
 });
-test('domestic reversal permits more than 50% allocation, retains costs/reserves and no averaging; day-loss pause still blocks',()=>{
+test('domestic reversal permits more than 50% allocation, retains costs/reserves and no averaging; retired day-loss pause does not block',()=>{
   const s=state();executePaper(s,ctx());assert.ok(s.positions[0].costKrw>5000000);assert.ok(s.positions.every(p=>p.reversal.stopPct>7));assert.ok(s.cash>=0);assert.equal(s.paperOrders.some(o=>o.executionStyle==='RESTING_TAKE_PROFIT'),false);
   const quantities=s.positions.map(p=>p.quantity);executePaper(s,{...ctx(),now:now+5000,monitor:true});assert.deepEqual(s.positions.map(p=>p.quantity),quantities);
-  const paused=state();paused.riskSession={start,baseline:10000000,paused:true};executePaper(paused,ctx());assert.equal(paused.positions.length,0);assert.equal(paused.riskSession.paused,true);
+  const paused=state();paused.riskSession={start,baseline:10000000,paused:true};executePaper(paused,ctx());assert.ok(paused.positions.length>0);assert.equal(paused.riskSession.paused,false);
 });
 test('allocation migration preserves frozen ATR, caches, decisions, all orders, cash and ledger, and runs once',()=>{
   const s=state();s.positions=[{symbol:'A',quantity:10,entry:100,price:100,reversal:{stopPct:10,stopPrice:90,frozenAt:now}}];

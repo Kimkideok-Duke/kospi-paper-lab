@@ -4,6 +4,7 @@ import { activateDailyPolicy } from "./strategy-policy.mjs";
 export const STOP_LOSS_PCT = 7;
 export const MODEL_VERSION = "paper-v12-nxt-after";
 export const MAX_POSITIONS = 20;
+export const DAILY_LOSS_POLICY = 'daily-loss-stop-removed-v1';
 export const defaults = market => ({ commissionBps: market === "US" ? 10 : 1.5, taxBps: market === "US" ? 0 : 20,
   fxSpreadBps: market === "US" ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 });
 export const activeOrder = order => ["PENDING", "PARTIAL_FILLED"].includes(order.status);
@@ -20,10 +21,21 @@ export function upgradePaper(state, market, now) {
   if (!state.paperModel || state.paperModel.code !== MODEL_VERSION) {
     const config = state.paperModel?.config ?? defaults(market);
     for (const order of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) { order.status = "CANCELED"; order.note = "전략 버전 변경: 다음 분석에서 새 규칙으로 평가"; }
-    state.capitalRisk = { enabled:true, sizingLimits:false, maxPositions:MAX_POSITIONS, dailyPausePct:state.capitalRisk?.dailyPausePct ?? 1 };
+    state.capitalRisk = { enabled:true, sizingLimits:false, maxPositions:MAX_POSITIONS, dailyPausePct:null, dailyLossStopEnabled:false };
     state.paperModel = { enabled: true, code: MODEL_VERSION, version: MODEL_VERSION + ":" + (state.versions.length + 1), config, appliedAt: now };
     state.versions.push({ id: state.paperModel.version, time: now, baseline: paperTotal(state, market),
-      tradeCount: state.trades.length, config: { ...config }, rules: "5분 분석 · 5초 보유 감시 · 호가 잔량 10% · 최대20종목 · 매수 금액 상한 해제(수수료·예약금 제외 가용 현금) · 일손실1% 매수중지 · 국내 NXT 지원종목 애프터마켓(통합 시세 모의) · 장중 뉴스 2분/공시 1분 · 급등 추격 제한 · 손절 후 30분 대기 · 보호 매도 잔량 재평가 · −7%/+5%" });
+      tradeCount: state.trades.length, config: { ...config }, rules: "5분 분석 · 5초 보유 감시 · 호가 잔량 10% · 최대20종목 · 매수 금액 상한 해제(수수료·예약금 제외 가용 현금) · 일손실 매수중지 없음 · 국내 NXT 지원종목 애프터마켓(통합 시세 모의) · 장중 뉴스 2분/공시 1분 · 급등 추격 제한 · 손절 후 30분 대기 · 보호 매도 잔량 재평가 · −7%/+5%" });
+  }
+  if(state.dailyLossPolicy?.version!==DAILY_LOSS_POLICY){
+    const previous={dailyPausePct:state.capitalRisk?.dailyPausePct??null,paused:state.riskSession?.paused??false};
+    state.capitalRisk={...state.capitalRisk,dailyPausePct:null,dailyLossStopEnabled:false};
+    if(state.riskSession)state.riskSession.paused=false;
+    state.dailyLossPolicy={version:DAILY_LOSS_POLICY,removedAt:now,previous};
+    if(hadModel){
+      state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+DAILY_LOSS_POLICY;
+      state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,
+        config:{...state.paperModel.config},rules:'사용자 요청: 당일 평가손실 기반 신규매수 중단 제거 · 기존 중단 해제 · 종목별 매도/신호/시세/호가/현금 기준 유지'});
+    }
   }
   activateDailyPolicy(state, market, now);
   if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
@@ -128,9 +140,9 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const session = state.riskSession;
   if (risk?.enabled && valuationsFresh && session?.start === riskSessionStart && session.baseline > 0) {
     session.lossPct = Math.max(0,(1-equity/session.baseline)*100);
-    session.paused ||= session.lossPct >= risk.dailyPausePct;
   }
-  const riskPause = risk?.enabled && (!valuationsFresh || session?.paused || !(equity > 0));
+  if(session)session.paused=false;
+  const riskPause = risk?.enabled && (!valuationsFresh || !(equity > 0));
   const source = event ? "event" : monitor ? "monitor" : manual ? "manual" : "batch", trades = [], sold = new Set();
   const pending = (symbol, side) => state.paperOrders.some(o => activeOrder(o) && o.symbol === symbol && o.side === side);
   function newOrder(stock, side, quantity, quote, reason, plan = {}) {
@@ -212,7 +224,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const adaptive=adaptivePlan(state,c.symbol,now);
     if(adaptive&&!adaptive.canBuy){observation.decision='종목별 동적 기준: '+adaptive.note;continue;}
     if (riskPause) {
-      observation.decision = '당일 손실 한도 또는 평가 자료 확인 대기';
+      observation.decision = '계좌 평가 자료 확인 대기';
       continue;
     }
     if (risk?.enabled && c.news?.caution) {
@@ -261,11 +273,6 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const orders = state.paperOrders.filter(activeOrder).sort((a, b) => (a.side === "SELL" ? 0 : 1) - (b.side === "SELL" ? 0 : 1));
   for (const order of orders) {
     if(!tradable(order.symbol)){order.note='NXT 지원·거래 가능 상태 미확인으로 체결 보류';continue;}
-    if (risk?.enabled && order.side === 'BUY' && state.riskSession?.paused) {
-      order.status = 'CANCELED';
-      order.note = '당일 손실 한도 도달';
-      continue;
-    }
     const q = quotes.get(order.symbol), book = books.get(order.symbol), time = Date.parse(book?.timestamp);
     if (!fresh(q) || book?.currency !== (market === "US" ? "USD" : "KRW") || !Number.isFinite(time) || time < regularStart || time > now + 3000 || now - time > 30_000) {
       order.note = "최신 체결가·호가가 없어 대기";

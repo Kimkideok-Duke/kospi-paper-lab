@@ -381,7 +381,7 @@ test("unrestricted buy reserves all available cash without percentage or stop-ri
   assert.ok(s.positions[0].quantity*9905>9900000);
   assert.ok(s.cash>=0);
 });
-test("one percent session loss latches entry pause without forcing a sale and resets next session", () => {
+test("session loss remains diagnostic and never latches a buy pause", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
   s.cash=9000000;
   s.positions=[{symbol:"005930",name:"테스트",type:"주식",quantity:100,entry:10000,price:10000,quoteTime:now}];
@@ -394,23 +394,24 @@ test("one percent session loss latches entry pause without forcing a sale and re
   assert.equal(s.riskSession.paused,false);
   s.riskSession.baseline=10200000;
   const rows=execute(s,{...context(now+15000),candidates:[candidate("OTHER")]});
-  assert.equal(s.riskSession.paused,true);
+  assert.equal(s.riskSession.paused,false);
   assert.equal(rows.length,0);
   assert.equal(s.positions.length,1);
   execute(s,context(now+20000,10050));
-  assert.equal(s.riskSession.paused,true);
+  assert.equal(s.riskSession.paused,false);
   const next=context(now+86400000,10000);
   next.regularStart=start+86400000;next.regularEnd=end+86400000;
   execute(s,next);
   assert.equal(s.riskSession.paused,false);
 });
-test("daily pause cancels outstanding entry orders, even on a monitor cycle", () => {
+test("daily equity decline does not cancel a funded pending entry", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
   execute(s,{...context(),candidates:[candidate()]});
-  s.cash-=110000;
+  s.riskSession.paused=true; s.riskSession.baseline=11000000;
   execute(s,{...context(now+5000,9900),monitor:true});
-  assert.equal(s.paperOrders[0].status,"CANCELED");
-  assert.equal(s.trades.length,0);
+  assert.notEqual(s.paperOrders[0].status,"CANCELED");
+  assert.ok(s.trades.length>0);
+  assert.equal(s.riskSession.paused,false);
 });
 test("capital preservation defers cautioned and overheated candidates", () => {
   for(const c of [{...candidate(),news:{caution:true}},{...candidate(),momentum:2.1}]) {

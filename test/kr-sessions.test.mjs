@@ -46,11 +46,11 @@ test('after buys and sells require eligible symbols, keep the regular-day risk b
   assert.ok(s.positions.some(p=>p.symbol==='NO'&&p.quantity===1));
   assert.ok(!s.paperOrders.some(o=>o.symbol==='NO'));
 });
-test('regular day loss pause survives the after-market transition and no before-open quote fills',()=>{
+test('old loss pause is cleared across after-market transition while stale quotes remain blocked',()=>{
   const s=upgradePaper(initialState(),'KR',at('09:00'));s.riskSession={start:at('09:00'),baseline:10000000,paused:true};
   const c={symbol:'OK',name:'eligible',type:'주식',momentum:.6,validPrice:()=>true,reason:'signal'};
-  execute(s,{...ctx(at('16:00')),candidates:[c]});assert.equal(s.riskSession.paused,true);assert.equal(s.paperOrders.length,0);
-  s.riskSession.paused=false;const old=ctx(at('16:00'));old.quotes.set('OK',quote(10000,at('15:19')));
+  execute(s,{...ctx(at('16:00')),candidates:[c]});assert.equal(s.riskSession.paused,false);assert.equal(s.paperOrders.length,1);
+  s.paperOrders=[];s.riskSession.paused=false;const old=ctx(at('16:00'));old.quotes.set('OK',quote(10000,at('15:19')));
   execute(s,{...old,candidates:[c]});assert.equal(s.paperOrders.length,0);
 });
 test('daily reports wait for after close and closing valuation includes after-market cash flows without changing regular chart bounds',()=>{
