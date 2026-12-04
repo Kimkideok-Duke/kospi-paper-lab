@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f6f7fc">
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
-  <link rel="stylesheet" href="/app.css?v=20261204-holdings-donut">
-  <script type="module" src="/app.js?v=20261204-clean-dashboard"></script>
+  <link rel="stylesheet" href="/app.css?v=20261205-compact-panels">
+  <script type="module" src="/app.js?v=20261205-compact-panels"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,6 +45,7 @@
     <div id="notice" class="notice" hidden role="status"></div><div id="live-announcement" class="live-announcement" role="status" aria-live="polite"></div>
     <div class="monitor-strip"><span id="server-health">서버 상태 확인 중</span><span id="analysis-health">5분 분석 운영 점검 대기</span><span id="monitor-health">보유 종목 감시 확인 중</span><button type="button" class="text-link" id="enable-notifications">브라우저 알림 켜기</button></div>
     <section id="dashboard" class="view" aria-label="대시보드">
+      <div class="market-state-strip" role="status"><span class="market-state-title">시장 상태</span><strong id="market-state-label" class="market-state-badge" data-state="WAITING">분석 대기</strong><span id="market-state-note">시장 자료 확인 중</span></div>
       <div id="manual-result" class="notice manual-result" hidden>
         <p id="manual-message" role="status" aria-live="polite"></p>
         <a id="manual-trades" class="text-link" href="/trades" data-page hidden>거래내역 보기</a>
@@ -124,8 +125,8 @@
         <div class="plot benchmark-plot"><canvas id="benchmark-chart" role="img" aria-label="전략과 기준 지수 수익률 비교 그래프"></canvas></div>
         <div id="benchmark-table"></div>
       </article>
-      <article class="card data-card"><div class="card-heading"><div><h2>일별 성과와 전략 변경</h2><p>과거 체결은 유지하고, 새 버전의 비용과 체결 규칙은 이후 주문에 적용합니다.</p></div></div><div id="daily-table"></div><div id="version-table"></div></article>
-      <article class="card data-card"><div class="card-heading"><div><h2>운영 알림</h2><p>분석 누락 · API 오류 · 시세·호가 지연 · 보유 감시 체결</p></div></div><div id="alerts-list" aria-live="polite"></div></article>
+      <article class="card data-card compact-panel" id="performance-panel"><div class="card-heading"><div><h2>일별 성과와 전략 변경</h2><p id="performance-summary">최근 성과 · 전략 변경 기록</p></div><button type="button" class="button secondary panel-toggle" data-panel-toggle aria-expanded="false" aria-controls="performance-body">펼치기</button></div><div class="panel-scroll" id="performance-body" tabindex="0" role="region" aria-label="일별 성과와 전략 변경 내용"><div id="daily-table"></div><details class="strategy-history"><summary>전략 변경 기록 <span id="version-count"></span></summary><div id="version-table"></div></details></div></article>
+      <article class="card data-card compact-panel alerts-panel"><div class="card-heading"><div><h2>운영 알림</h2><p id="alerts-summary">최근 운영 알림</p></div><button type="button" class="button secondary panel-toggle" data-panel-toggle aria-expanded="false" aria-controls="alerts-body">펼치기</button></div><div class="panel-scroll" id="alerts-body" tabindex="0" role="region" aria-label="운영 알림 목록"><div id="alerts-list" aria-live="polite"></div></div></article>
 
 
       <article class="card data-card recent">

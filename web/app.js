@@ -1,3 +1,4 @@
+import { marketStateSummary, bindExpandablePanels } from './dashboard-panels.mjs';
 import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
@@ -378,6 +379,11 @@ function renderAnalytics(s) {
   const fx = a.attribution ?? {};
   setText("#fx-attribution", "주가 기여 " + signed(fx.pricePnl ?? 0) + " + 환율 기여 " + signed(fx.fxPnl ?? 0) + " + 비용·반올림 " + signed(fx.costPnl ?? 0)
     + " = 분석 대상 손익 " + signed(fx.total ?? 0) + " · 이전 방식 실현손익 " + signed(fx.legacyRealized ?? 0));
+  const mood=marketStateSummary(s,selectedMarket);
+  setText('#market-state-label',mood.label);$('#market-state-label').dataset.state=mood.code;
+  setText('#market-state-note',mood.note+(mood.at?' · '+stamp(mood.at):''));
+  setText('#performance-summary','일별 '+(a.daily??[]).length+'일 · 전략 변경 '+(a.versions??[]).length+'건');
+  setText('#version-count','('+(a.versions??[]).length+'건)');
   const benchmarks = a.benchmarks ?? [];
   $("#benchmark-table").innerHTML = benchmarks.length ? table(["비교 대상", "측정 시작", "전략 원화 수익률", "시장 원화 가격수익률", "차이"], benchmarks.map(b => '<tr><td>' + safe(b.name) + '</td><td>' + stamp(b.since) + '</td><td>' + pct(b.strategyPct) + '</td><td>' + pct(b.returnPct) + '</td><td>' + pct(b.strategyPct - b.returnPct) + 'p</td></tr>')) : emptyImage("chart", "비교 데이터 수집 대기", "첫 거래일의 실제 비교 시세를 확인한 뒤 전체 기간을 표시합니다.");
   $("#daily-table").innerHTML = (a.daily ?? []).length ? table(["거래일", "시작 관측 자산", "마지막 관측 자산", "전일 관측 대비 손익", "수익률"], [...a.daily].reverse().slice(0, 35).map(row => '<tr><td>' + safe(row.date) + '</td><td>' + money(row.open) + '</td><td>' + money(row.close) + '</td><td>' + signed(row.pnl) + '</td><td>' + pct(row.returnPct) + '</td></tr>')) : '<p class="rules">일별 성과는 새 모델 적용 이후 관측치부터 기록합니다.</p>';
@@ -385,7 +391,8 @@ function renderAnalytics(s) {
   const states = { PENDING: "미체결", PARTIAL_FILLED: "부분 체결", FILLED: "체결 완료", EXPIRED: "만료", CANCELED: "취소" };
   $("#paper-orders").innerHTML = (a.orders ?? []).length ? table(["주문 시각", "종목", "매매 · 방식", "지정가 · 만료", "상태", "체결 / 주문 수량", "사유"], a.orders.map(o => '<tr><td>' + stamp(o.createdAt) + '</td><td>' + safe(o.name) + '</td><td>' + (o.side === "BUY" ? "매수" : "매도") + '<div class="small">' + safe({RESTING_ENTRY:'눌림 지정가 대기',RESTING_TAKE_PROFIT:'목표가 사전 매도',MARKETABLE_LIMIT:'즉시 체결 우선'}[o.executionStyle] ?? '즉시 체결 우선') + '</div></td><td>' + (isUs() ? dollars(o.limitPrice) : money(o.limitPrice)) + '<div class="small">' + stamp(o.expiresAt) + '</div></td><td>' + safe(states[o.status] ?? o.status) + '</td><td>' + o.filledQuantity + ' / ' + o.quantity + '</td><td class="reason">' + safe(o.note) + '</td></tr>')) : emptyImage("list", "모의 주문이 없습니다", "매매 신호가 발생하면 체결 여부와 잔량을 기록합니다.");
   const alerts = a.alerts ?? [];
-  $("#alerts-list").innerHTML = alerts.length ? alerts.slice(0, 15).map(item => '<div class="alert-row ' + (item.severity === "error" ? "error" : "") + '"><time>' + stamp(item.time) + '</time>' + safe(item.message) + '</div>').join("") : '<p class="rules">기록된 운영 알림이 없습니다. 브라우저 알림은 이 사이트가 열려 있는 동안 동작합니다.</p>';
+  setText('#alerts-summary','최근 '+Math.min(alerts.length,50)+'건 · 스크롤로 확인');
+  $("#alerts-list").innerHTML = alerts.length ? alerts.slice(0, 50).map(item => '<div class="alert-row ' + (item.severity === "error" ? "error" : "") + '"><time>' + stamp(item.time) + '</time>' + safe(item.message) + '</div>').join("") : '<p class="rules">기록된 운영 알림이 없습니다. 브라우저 알림은 이 사이트가 열려 있는 동안 동작합니다.</p>';
   if (alerts[0]) {
     if (lastAlertId !== null && lastAlertId !== alerts[0].id) notifyBrowser("마켓랩 운영 알림", alerts[0].message, alerts[0].id);
     lastAlertId = alerts[0].id;
@@ -808,3 +815,5 @@ document.addEventListener('click',async event=>{
     if(selectedMarket===market&&reviewDate===date)showNotice(r.status==='complete'?'당일 거래 종목 전체의 분봉을 확인했습니다.':r.confirmed+' / '+r.total+'종목 확인 · 나머지는 한도와 재시도 시각을 지키며 보완합니다.');
   }catch(error){if(selectedMarket===market)showNotice(error.message,true);}finally{button.disabled=false;}
 });
+
+bindExpandablePanels();
