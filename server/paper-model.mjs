@@ -239,13 +239,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         style: "RESTING_TAKE_PROFIT", limitPrice: target, ttlSeconds: (regularEnd - now) / 1000 });
     }
   }
-  // Use the next scan's fresh quote for a fixed-horizon candidate comparison.
+  // Reuse scan/monitor quotes so a slightly early ten-minute scan cannot lose the window.
+  // This records observations only: no extra quote request or candidate/order is created.
   const observations = state.entryObservations ??= [];
-  if (!monitor) for (const row of observations) {
+  for (const row of observations) {
     const age = now - row.time;
     const quote = quotes.get(row.symbol);
     if (row.session === regularStart && row.afterPrice == null && age >= 600000 && age <= 720000
-        && fresh(quote) && quote.time >= row.time + 600000) {
+        && fresh(quote) && Number.isFinite(quote.price) && quote.price > 0 && quote.time >= row.time + 600000) {
       row.afterPrice = quote.price;
       row.afterTime = quote.time;
     }

@@ -367,6 +367,31 @@ test("overheated candidate records alternatives and later quote without spending
   assert.equal(s.cash,10000000);
 });
 
+for(const market of ['KR','US'])test(market+' monitor captures the ten-minute comparison between scans without changing orders or settlement',()=>{
+  const entry=now+1000,s=upgradeWithRisk(market==='US'?initialUsState():initialState(),market,entry);
+  const row={symbol:'SAMPLE',session:start,time:entry,price:100};
+  s.entryObservations=[row];
+  const control=structuredClone(s);control.entryObservations=[];
+  const run=(age,{monitor=true,price=101,stamp=entry+age,missing=false}={})=>{
+    const at=entry+age,ctx={market,now:at,regularStart:start,regularEnd:end,monitor,candidates:[],
+      quotes:missing?new Map():new Map([['SAMPLE',{price,time:stamp}]]),books:new Map(),
+      fx:{rate:market==='US'?1400:1,from:at-1000,until:at+60000}};
+    assert.deepEqual(executePaper(s,ctx),executePaper(control,ctx));
+    const comparison=structuredClone(s);comparison.entryObservations=[];assert.deepEqual(comparison,control);
+  };
+  run(599000,{monitor:false});assert.equal(row.afterPrice,undefined);
+  run(600000,{stamp:entry+599999});assert.equal(row.afterPrice,undefined);
+  run(601000,{stamp:entry+510000});assert.equal(row.afterPrice,undefined);
+  run(602000,{missing:true});assert.equal(row.afterPrice,undefined);
+  run(603000,{price:NaN});assert.equal(row.afterPrice,undefined);
+  run(604000,{price:101.5});assert.equal(row.afterPrice,101.5);assert.equal(row.afterTime,entry+604000);
+  run(605000,{price:103});assert.equal(row.afterPrice,101.5);
+  s.entryObservations.push({symbol:'SAMPLE',session:start-86400000,time:entry,price:100},
+    {symbol:'SAMPLE',session:start,time:entry-200000,price:100});
+  run(606000);assert.equal(s.entryObservations[1].afterPrice,undefined);assert.equal(s.entryObservations[2].afterPrice,undefined);
+  assert.equal(s.trades.length,0);assert.equal(s.paperOrders.length,0);
+});
+
 test("unrestricted buy reserves all available cash without percentage or stop-risk caps", () => {
   const s=upgradeWithRisk(initialState(),"KR",now);
   execute(s,{...context(),candidates:[candidate()]});
