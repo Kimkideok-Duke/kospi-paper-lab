@@ -397,8 +397,6 @@ function renderAnalytics(s) {
   $("#server-health").className = failure || staleHeartbeat ? "loss" : "";
   const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";
-  const inv=s.bearishInverse;if(inv){const labels={BEARISH:'하락 2회 확인',RECOVERED:'시장 회복 2회 확인',CONFIRMING:'하락 추가 확인 대기',CLEAR:'하락 조건 미충족',UNAVAILABLE:'자료 확인 대기',WAITING:'관측 대기'};setText('#inverse-status','하락장 대응 · '+inv.name+' · '+(labels[inv.status]??inv.status)+' · '+(inv.note??''));}
-  const bull=s.bullishIndex;if(bull){const labels={BULLISH:'상승 2회 확인',WEAKENED:'추세 이탈 2회 확인',CONFIRMING:'상승 추가 확인 대기',CLEAR:'상승 조건 미충족',UNAVAILABLE:'자료 확인 대기',WAITING:'관측 대기'};setText('#bullish-status','상승장 대응 · '+bull.name+' · '+(labels[bull.status]??bull.status)+' · '+(bull.note??''));}
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");
