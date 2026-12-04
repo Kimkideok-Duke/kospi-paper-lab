@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#101b31"/>
+<rect x="64" y="60" width="216" height="42" rx="12" fill="#223956"/>
+<text x="83" y="88" font-size="19" fill="#d4e6fb" font-weight="700">마켓랩 개발기 09</text>
+<text x="1080" y="87" font-size="18" fill="#9fb2cc">2026.12.04</text>
+<text x="68" y="218" font-size="55" fill="#ffffff" font-weight="700">매수 이유를 남기고,</text>
+<text x="68" y="298" font-size="55" fill="#ffffff" font-weight="700">청산 규칙을 나누다</text>
+<text x="71" y="355" font-size="23" fill="#c2d1e7">같은 ETF도 매수 목적에 따라 다르게 관리하기</text>
+<rect x="70" y="424" width="354" height="146" rx="18" fill="#243b56"/>
+<text x="94" y="464" font-size="22" fill="#8fd4ee" font-weight="700">과매도 반등</text>
+<text x="94" y="504" font-size="21" fill="#ecf4ff">주식형 자산 범위 확인</text>
+<text x="94" y="539" font-size="19" fill="#b7c9df">정규장 5분마다 진입 재검토</text>
+<rect x="458" y="424" width="354" height="146" rx="18" fill="#1d4948"/>
+<text x="482" y="464" font-size="22" fill="#8fe2c2" font-weight="700">지수 방향성</text>
+<text x="482" y="504" font-size="21" fill="#ecf4ff">상승 · 하락 조건 2회 확인</text>
+<text x="482" y="539" font-size="19" fill="#b7d6d2">목적 기록과 마감 전 청산</text>
+<rect x="846" y="424" width="354" height="146" rx="18" fill="#463655"/>
+<text x="870" y="464" font-size="22" fill="#dfb9f6" font-weight="700">레버리지 공통 제한</text>
+<text x="870" y="504" font-size="21" fill="#ecf4ff">전략과 관계없이 당일매매</text>
+<text x="870" y="539" font-size="19" fill="#d4bfdc">배율 확인 · 종료 전 청산 우선</text>
+<line x1="70" y1="623" x2="1200" y2="623" stroke="#35465f" stroke-width="1"/>
+<text x="72" y="664" font-size="19" fill="#a9bdd6">구현과 검증의 기록 · 모의매매 · 수익 개선은 별도 검증</text>
+</svg>

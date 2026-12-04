@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="980" viewBox="0 0 1280 980">
+<rect width="1280" height="980" fill="#f4f7fc"/>
+<text x="60" y="77" font-size="35" fill="#192b45" font-weight="700">주문에 남긴 목적이 보유 관리로 이어진다</text>
+<text x="61" y="116" font-size="20" fill="#526782">2026-12-04 최종 소스 설명 · 실제 거래·성과 자료 없음</text>
+<rect x="60" y="152" width="1160" height="92" rx="16" fill="#e3edf8"/>
+<text x="85" y="187" font-size="22" fill="#204366" font-weight="700">공통 확인</text>
+<text x="85" y="220" font-size="20" fill="#304f70">상품 자격 · 자료 시각 · 호가와 잔량 · 비용/예약금 · 가용 현금 · 최대 20종목</text>
+<text x="84" y="290" font-size="19" fill="#526782" font-weight="700">매수 목적</text>
+<text x="349" y="290" font-size="19" fill="#526782" font-weight="700">진입 근거</text>
+<text x="780" y="290" font-size="19" fill="#526782" font-weight="700">보유 관리 / 청산</text>
+<rect x="60" y="310" width="1160" height="126" rx="16" fill="#ffffff"/>
+<rect x="60" y="310" width="238" height="126" rx="16" fill="#dff0fa"/>
+<text x="84" y="359" font-size="25" fill="#1f5275" font-weight="700">과매도 반등</text>
+<text x="84" y="397" font-size="18" fill="#3f6b88">주식 / 식별된 주식형 ETF</text>
+<text x="347" y="354" font-size="21" fill="#243b55">전일 RSI5 ≤ 25 · 종가 &lt; SMA5</text>
+<text x="347" y="390" font-size="20" fill="#526782">정규장 5분 분석마다 재검토</text>
+<text x="778" y="354" font-size="21" fill="#243b55">고정 ATR5 손절 · 5일선 회복</text>
+<text x="778" y="390" font-size="20" fill="#526782">최대 5거래일 · 기존 일별 청산 창</text>
+<rect x="60" y="454" width="1160" height="126" rx="16" fill="#ffffff"/>
+<rect x="60" y="454" width="238" height="126" rx="16" fill="#e0f3e9"/>
+<text x="84" y="503" font-size="25" fill="#216d52" font-weight="700">상승 방향성</text>
+<text x="84" y="541" font-size="18" fill="#3f7c66">일반 1배 지수추종 ETF</text>
+<text x="347" y="498" font-size="21" fill="#243b55">상승 / 30분 흐름 / 추정 VWAP</text>
+<text x="347" y="534" font-size="20" fill="#526782">5분 간격 2회 확인</text>
+<text x="778" y="498" font-size="21" fill="#243b55">고정 ATR5 손절 · 추세 이탈 2회</text>
+<text x="778" y="534" font-size="20" fill="#526782">정규 연속매매 종료 5분 전 청산</text>
+<rect x="60" y="598" width="1160" height="126" rx="16" fill="#ffffff"/>
+<rect x="60" y="598" width="238" height="126" rx="16" fill="#f9e9dd"/>
+<text x="84" y="647" font-size="25" fill="#89562c" font-weight="700">하락장 대응</text>
+<text x="84" y="685" font-size="18" fill="#916c4e">별도 1배 인버스 ETF</text>
+<text x="347" y="642" font-size="21" fill="#243b55">하락 / 30분 흐름 / 추정 VWAP</text>
+<text x="347" y="678" font-size="20" fill="#526782">5분 간격 2회 확인</text>
+<text x="778" y="642" font-size="21" fill="#243b55">고정 ATR5 손절 · 시장 회복 2회</text>
+<text x="778" y="678" font-size="20" fill="#526782">정규 연속매매 종료 5분 전 청산</text>
+<rect x="60" y="756" width="1160" height="117" rx="16" fill="#3b2e53"/>
+<text x="85" y="796" font-size="24" fill="#ffffff" font-weight="700">레버리지 공통 제한이 전략별 보유기간보다 우선</text>
+<text x="85" y="837" font-size="21" fill="#e4d7f1">배율 확인 · 정규장 당일매매 · 마감 5분 전 매수 잔량 취소 / 청산 시도</text>
+<text x="62" y="914" font-size="19" fill="#526782">이미 보유한 목적을 소급 변경하지 않음 · 실제 관측한 호가에서만 모의 체결</text>
+<text x="62" y="947" font-size="19" fill="#526782">가격·잔량 부족 시 미체결 가능 · 남은 보유는 다음 적격 세션에서 청산 재시도</text>
+</svg>
