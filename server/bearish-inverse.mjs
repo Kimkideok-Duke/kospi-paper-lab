@@ -8,6 +8,8 @@ export const BULLISH_MARKETS=Object.freeze({KR:{symbol:'069500',benchmark:'06950
 export function bullishView(s,market){const a=s.bullishIndex;return {version:BULLISH_VERSION,...BULLISH_MARKETS[market],status:a?.status??'WAITING',checkedAt:a?.checkedAt??null,note:a?.note??'정규장 30분 자료 수집 대기',evidence:a?.evidence??null};}
 export function inverseView(s,market){const a=s.bearishInverse;return {version:INVERSE_VERSION,...INVERSE_MARKETS[market],status:a?.status??'WAITING',checkedAt:a?.checkedAt??null,note:a?.note??'정규장 30분 자료 수집 대기',evidence:a?.evidence??null};}
 const MIN=60000;
+// Match quote/depth execution checks; completed candle boundaries stay strict.
+const freshQuote=(q,now,start)=>q&&Number.isFinite(q.price)&&q.price>0&&Number.isFinite(q.time)&&q.time>=start&&now-q.time<=90000&&q.time<=now+3000;
 const regularOf=(s,m)=>m==='KR'?s.calendar?.result?.today?.integrated?.regularMarket:s.calendar?.result?.today?.regularMarket;
 const regularEnd=(s,m)=>{const r=regularOf(s,m);return Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);};
 export function inverseFrame(series,currency,now,start){
@@ -34,7 +36,7 @@ export async function collectBearishInverse(s,client,{market,date,now,start,end,
   const fail=note=>{a.status='UNAVAILABLE';a.confirmed=false;a.checkedAt=now;a.note=note;return null;};
   try{
     const q=quotes.get(config.benchmark);
-    if(!q||q.time<start||now-q.time>90000||q.time>now)return fail('시장 최신 시세 확인 대기');
+    if(!freshQuote(q,now,start))return fail('시장 최신 시세 확인 대기');
     const prev=s.calendar?.result?.previousBusinessDay?.date;
     const daily=async(symbol)=>{
       a.daily??={};let m=a.daily[symbol];if(m?.asOf===date&&m.lastDate===prev)return m;
@@ -57,7 +59,7 @@ export async function collectBearishInverse(s,client,{market,date,now,start,end,
     if(!(bullish?bullishCanEnter(s,config.symbol,now,market):inverseCanEnter(s,config.symbol,now,market)))return null;
     if(s.positions.some(p=>p.symbol===config.symbol)||s.paperOrders?.some(o=>o.symbol===config.symbol&&['PENDING','PARTIAL_FILLED'].includes(o.status)))return null;
     const stock=universe.find(x=>x.symbol===config.symbol&&x.type==='ETF');
-    const iq=quotes.get(config.symbol);if(!stock||!iq||iq.time<start||now-iq.time>90000||iq.time>now)return null;
+    const iq=quotes.get(config.symbol);if(!stock||!freshQuote(iq,now,start))return null;
     if(a.metadataDate!==date){
       const info=(await client.get('stocks',{symbols:config.symbol}))?.find(x=>x.symbol===config.symbol);
       if(!info||info.status!=='ACTIVE'||info.currency!==config.currency||!String(info.securityType).includes('ETF')||Number(info.leverageFactor)!==(bullish?1:-1))return fail(bullish?'활성 일반 1배 지수 ETF 정보 확인 대기':'활성 1배 인버스 ETF 정보 확인 대기');
@@ -71,7 +73,7 @@ export async function collectBearishInverse(s,client,{market,date,now,start,end,
     const asks=(book?.asks??[]).filter(l=>Number(l.volume)>0).map(l=>Number(l.price)).filter(p=>p>0),bids=(book?.bids??[]).filter(l=>Number(l.volume)>0).map(l=>Number(l.price)).filter(p=>p>0);
     const ask=Math.min(...asks),bid=Math.max(...bids),stamp=Date.parse(book?.timestamp),lo=Number(limits?.lowerLimitPrice),hi=Number(limits?.upperLimitPrice);
     const limitsTime=Date.parse(limits?.timestamp),validLimits=market==='US'||lo>0&&hi>iq.price&&iq.price>lo&&Number.isFinite(limitsTime)&&marketDate(limitsTime,market)===date&&limitsTime<=now+3000;
-    if(!own||own.momentum<=0||own.amount<(market==='US'?20000:20000000)||iq.price<own.vwap||!Array.isArray(warnings)||warnings.length||book?.currency!==config.currency||now-stamp>30000||stamp>now||!Number.isFinite(stamp)||!(bid>0&&ask>bid)||(ask/bid-1)*100>.2||!validLimits)return null;
+    if(!own||own.momentum<=0||own.amount<(market==='US'?20000:20000000)||iq.price<own.vwap||!Array.isArray(warnings)||warnings.length||book?.currency!==config.currency||now-stamp>30000||stamp>now+3000||stamp<start||!Number.isFinite(stamp)||!(bid>0&&ask>bid)||(ask/bid-1)*100>.2||!validLimits)return null;
     return {...stock,score:1000,momentum:own.momentum,news:{caution:false},[bullish?'directional':'inverse']:{version,market,benchmark:config.benchmark,atr:im.atr,signal:sample},
       reason:(bullish?'상승장 1배 지수추종':'하락장 1배 인버스')+' · 시장 전일 '+dayPct.toFixed(2)+'% / 30분 '+frame.momentum.toFixed(2)+'% · 2회 확인 · ATR5 손절/추세 해제·마감 전 청산',
       validPrice:p=>p>0&&(market==='US'||p>lo&&p<hi)&&Math.abs(p/iq.price-1)<=.008};

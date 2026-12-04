@@ -113,7 +113,7 @@ export function markPaper(state, market, quotes, fx, now) {
 function amounts(price, quantity, side, type, market, fx, config) {
   const gross = money(price, quantity, fx, side === "BUY");
   const commission = Math.ceil(gross * config.commissionBps / 10000);
-  const transactionTax = side === "SELL" && type !== "ETF" ? Math.floor(gross * config.taxBps / 10000) : 0;
+  const transactionTax = side === "SELL" && market !== "US" && type !== "ETF" ? Math.floor(gross * config.taxBps / 10000) : 0;
   const fxSpread = market === "US" ? Math.ceil(gross * config.fxSpreadBps / 10000) : 0;
   return { gross, commission, transactionTax, fxSpread, settlement: side === "BUY" ? gross + commission + fxSpread : gross - commission - transactionTax - fxSpread };
 }

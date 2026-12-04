@@ -22,6 +22,15 @@ function fixture(market){
  return{s,cfg,start,end,scale,price,client,calls,opts,book,minute,setTime:t=>time=t,setMode:v=>mode=v,setLeverage:v=>leverage=v};
 }
 const collect=f=>collectBearishInverse(f.s,f.client,{...f.opts(),bullish:true});
+for(const market of ['KR','US'])test(market+' bullish direction accepts 2525ms quote/depth skew but rejects excess skew without fabricating observations',async()=>{
+ const f=fixture(market),get=f.client.get.bind(f.client);let skew=2525;
+ f.client.get=async(path,p)=>{const r=await get(path,p);return path==='orderbook'?{...r,timestamp:new Date(f.opts().now+skew).toISOString()}:r;};
+ const opts=()=>{const o=f.opts();for(const q of o.quotes.values())q.time+=skew;return {...o,bullish:true};};
+ await collectBearishInverse(f.s,f.client,opts());assert.equal(f.s.bullishIndex.samples.length,1);
+ f.setTime(f.opts().now+5*MIN);skew=3000;assert.ok((await collectBearishInverse(f.s,f.client,opts()))?.directional);
+ f.setTime(f.opts().now+5*MIN);skew=3001;const count=f.s.bullishIndex.samples.length;
+ assert.equal(await collectBearishInverse(f.s,f.client,opts()),null);assert.equal(f.s.bullishIndex.status,'UNAVAILABLE');assert.equal(f.s.bullishIndex.samples.length,count);
+});
 const context=(f,candidates=[],time=f.opts().now,volume=10000)=>({market:f.opts().market,now:time,regularStart:f.start,regularEnd:f.end,
  quotes:new Map([[f.cfg.symbol,{price:f.price,time}]]),books:new Map([[f.cfg.symbol,{...f.book(),timestamp:new Date(time).toISOString(),bids:[{price:String(f.price-.01*f.scale),volume:String(volume)}]}]]),
  candidates,fx:{rate:f.opts().market==='US'?1400:1,from:time-1000,until:time+MIN},reasonFor:()=>null});

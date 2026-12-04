@@ -20,6 +20,20 @@ function fixture(market){
  const opts=()=>({market,date,now:time,start,end,universe,quotes:new Map([[cfg.benchmark,{price:(mode==='up'?101.5:98.5)*scale,time}],[cfg.symbol,{price,time}]])});
  return{s,cfg,start,end,scale,price,client,calls,opts,book,minute,setTime:t=>time=t,setMode:v=>mode=v,setLeverage:v=>leverage=v};
 }
+for(const market of ['KR','US'])test(market+' inverse quote and depth skew tolerates the execution window, rejects beyond 3 seconds and preserves candle cutoffs',async()=>{
+ const f=fixture(market),get=f.client.get.bind(f.client);let bookOffset=2525;
+ f.client.get=async(path,p)=>{const r=await get(path,p);return path==='orderbook'?{...r,timestamp:new Date(f.opts().now+bookOffset).toISOString()}:r;};
+ const opts=offset=>{const o=f.opts();for(const q of o.quotes.values())q.time+=offset;return o;};
+ await collectBearishInverse(f.s,f.client,opts(2525));assert.equal(f.s.bearishInverse.status,'CONFIRMING');
+ f.setTime(f.opts().now+5*MIN);assert.ok((await collectBearishInverse(f.s,f.client,opts(3000)))?.inverse);
+ const bad=fixture(market);const b=bad.opts();b.quotes.get(bad.cfg.benchmark).time+=3001;
+ assert.equal(await collectBearishInverse(bad.s,bad.client,b),null);assert.equal(bad.calls.length,0);
+ b.quotes.get(bad.cfg.benchmark).time=NaN;assert.equal(await collectBearishInverse(bad.s,bad.client,b),null);
+ b.quotes.get(bad.cfg.benchmark).time=b.now-90001;assert.equal(await collectBearishInverse(bad.s,bad.client,b),null);
+ bookOffset=3001;f.setTime(f.opts().now+5*MIN);assert.equal(await collectBearishInverse(f.s,f.client,opts(0)),null);
+ const series=f.minute(f.cfg.benchmark);series.candles.at(-1).timestamp=new Date(f.opts().now+MIN).toISOString();
+ assert.equal(inverseFrame(series,f.cfg.currency,f.opts().now,f.start),null,'never admit incomplete/future candles');
+});
 for(const market of ['KR','US'])test(market+' confirms fresh market declines twice, buys a verified 1x inverse independently of RSI, preserves cash and exits on recovery',async()=>{
  const f=fixture(market);let candidate=await collectBearishInverse(f.s,f.client,f.opts());assert.equal(candidate,null);assert.equal(f.s.bearishInverse.status,'CONFIRMING');
  await collectBearishInverse(f.s,f.client,f.opts());assert.equal(f.s.bearishInverse.confirmed,false,'same scan cannot count twice');

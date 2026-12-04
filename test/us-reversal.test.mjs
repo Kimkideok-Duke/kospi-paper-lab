@@ -13,6 +13,13 @@ function bars(){return {candles:dates.map((d,i)=>{const c=110-i*2;return {timest
 function state(){const s=upgradePaper(initialUsState(),'US',start);s.calendar={date,result:{today:{date,regularMarket:{startTime:new Date(start).toISOString(),endTime:new Date(usLocalTime(date,'16:00')).toISOString()}},previousBusinessDay:{date:'2026-12-01'}}};enableUsReversal(s,'US',now);for(const symbol of ['SPY','AAPL','MSFT','AMZN'])s.usReversal.assets[symbol]=dailyReversalMetrics(bars(),date,'2026-12-01',{market:'US'});return s;}
 const fx={rate:1500,from:now-1000,until:now+60000};
 function context(price=100){return {now,slot:{date,regularStart:start,regularEnd:usLocalTime(date,'16:00'),sessionKind:'REGULAR'},fx,quotes:new Map([['AAPL',{price,time:now}]]),books:new Map([['AAPL',{currency:'USD',timestamp:new Date(now).toISOString(),asks:[{price:String(price),volume:'1000000'}],bids:[{price:String(price-.01),volume:'1000000'}]}]]),candidates:[{symbol:'AAPL',name:'Apple',type:'주식',reason:'US reversal',validPrice:()=>true}]};}
+test('US execution never charges domestic transaction tax from a legacy pending order or reintroduced config',()=>{
+ const s=state();s.paperModel.config.taxBps=20;executeUs(s,context());
+ const p=s.positions[0],historic=structuredClone(s.trades);
+ s.paperOrders.push({id:'legacy-tax',symbol:p.symbol,name:p.name,type:p.type,side:'SELL',quantity:p.quantity,filledQuantity:0,status:'PENDING',reference:100,limitPrice:80,executionStyle:'MARKETABLE_LIMIT',createdAt:now,expiresAt:now+60000,reason:'기존 보호 매도',config:{...s.paperModel.config,taxBps:20}});
+ const sold=executeUs(s,{...context(89),now:now+10000,monitor:true,candidates:[]});
+ assert.ok(sold.length);assert.ok(sold.every(t=>t.costs.transactionTax===0));assert.equal(s.costs.transactionTax,0);assert.deepEqual(s.trades.slice(0,historic.length),historic);
+});
 test('US migration preserves account and FX/risk history, adopts USD protection and corrects only future simulated tax',()=>{
   const s=upgradePaper(initialUsState(),'US',start);enableAdaptive(s,start);s.paperModel.config.taxBps=20;s.trades=[{side:'SELL',costs:{transactionTax:123}}];s.fx={rate:1400};s.riskSession={baseline:10000000,paused:true};
   s.positions=[{symbol:'AAPL',quantity:3,entryUsd:100,entry:140000,costKrw:420000,valueKrw:450000,adaptive:{stopPrice:97}}];s.paperOrders=[{side:'BUY',status:'PARTIAL_FILLED'},{side:'SELL',status:'PENDING',executionStyle:'RESTING_TAKE_PROFIT'},{side:'SELL',status:'PENDING',executionStyle:'MARKETABLE_LIMIT',config:{...s.paperModel.config}}];
