@@ -10,3 +10,4 @@
 - 소스·SVG·직접 제작한 PNG의 이용 조건은 저장소의 라이선스 및 고지를 따른다. 외부 이미지 라이선스는 적용되지 않는다.
 - 제작/검수일: 2026-12-05(Asia/Seoul). 두 PNG를 로컬 이미지 뷰어로 확인했다. 표지의 날짜 잘림을 수정해 다시 렌더링했고 문구·대비·정렬을 검수했다. 공개 URL과 Velog 로딩은 발행 단계에서 별도 확인한다.
 - 공개 주소: `https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-04-cover.png`, `https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-04-strategy-purpose.png`.
+- 공개 검증: 두PNG가 인증 없는HTTP200·91,445/171,826바이트이고 로컬SHA-256과 일치했다. Velog09편은 대표 표지 정식 업로드와 본문 공개URL을 사용했으며 브라우저의 naturalWidth/Height 및 complete로2560×1440·2560×1960 정상 로딩을 확인했다. 인증 없는 글HTTP200에도 두 이미지 주소와 제목·본문이 확인됐다.
