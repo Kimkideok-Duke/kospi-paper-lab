@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261130-market-hours">
-  <script type="module" src="/app.js?v=20261204-manual-sale"></script>
+  <script type="module" src="/app.js?v=20261204-bullish-index"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,6 +45,7 @@
     <div id="notice" class="notice" hidden role="status"></div><div id="live-announcement" class="live-announcement" role="status" aria-live="polite"></div>
     <div class="monitor-strip"><span id="server-health">서버 상태 확인 중</span><span id="analysis-health">5분 분석 운영 점검 대기</span><span id="monitor-health">보유 종목 감시 확인 중</span><button type="button" class="text-link" id="enable-notifications">브라우저 알림 켜기</button></div>
     <section id="dashboard" class="view" aria-label="대시보드">
+      <p id="bullish-status" class="notice" role="status">상승장 지수추종 조건 확인 대기</p>
       <p id="inverse-status" class="notice" role="status">하락장 인버스 조건 확인 대기</p>
       <div id="manual-result" class="notice manual-result" hidden>
         <p id="manual-message" role="status" aria-live="polite"></p>

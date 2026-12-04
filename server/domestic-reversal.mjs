@@ -92,7 +92,7 @@ export async function refreshReversalDaily(state,client,date,now,{limit=20}={}){
     a.attempts[symbol]={time:now,status:metrics?'ready':'missing'};
     if(metrics)a.assets[symbol]={...metrics,checkedAt:now};
   }
-  for(const p of state.positions)attachReversalPosition(state,p,now);
+  for(const p of state.positions)if(!p.directional&&!p.inverse)attachReversalPosition(state,p,now);
   a.lastRefresh=now;
 }
 

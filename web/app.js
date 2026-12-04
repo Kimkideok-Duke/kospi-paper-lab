@@ -158,6 +158,7 @@ function tradeList(trades, emptyText, grouped = true) {
 }
 
 function adaptivePositionText(p){
+  if(p.directional){const price=isUs()?dollars:money;return '<span class="small">상승장 1배 지수추종 · ATR 손절 '+price(p.directional.stopPrice)+' · 추세 이탈/정규장 마감 전 청산</span>';}
   if(p.inverse){const price=isUs()?dollars:money;return '<span class="small">하락장 1배 인버스 · ATR 손절 '+price(p.inverse.stopPrice)+' · 시장 회복/정규장 마감 전 청산</span>';}
   if(p.reversal){const r=p.reversal,price=isUs()?dollars:money;return '<span class="small">'+(isUs()?'미국':'국내')+' 반등 · '+(r.stopPrice?'ATR 손절 '+price(r.stopPrice)+' ('+r.stopPct.toFixed(2)+'%)':'ATR 확인 중 · 임시 보호 '+price(r.temporaryStop))+' · 전일 5일선 회복/5거래일 청산</span>';}
   const r=p.adaptive;if(!r)return '';
@@ -395,6 +396,7 @@ function renderAnalytics(s) {
   const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";
   const inv=s.bearishInverse;if(inv){const labels={BEARISH:'하락 2회 확인',RECOVERED:'시장 회복 2회 확인',CONFIRMING:'하락 추가 확인 대기',CLEAR:'하락 조건 미충족',UNAVAILABLE:'자료 확인 대기',WAITING:'관측 대기'};setText('#inverse-status','하락장 대응 · '+inv.name+' · '+(labels[inv.status]??inv.status)+' · '+(inv.note??''));}
+  const bull=s.bullishIndex;if(bull){const labels={BULLISH:'상승 2회 확인',WEAKENED:'추세 이탈 2회 확인',CONFIRMING:'상승 추가 확인 대기',CLEAR:'상승 조건 미충족',UNAVAILABLE:'자료 확인 대기',WAITING:'관측 대기'};setText('#bullish-status','상승장 대응 · '+bull.name+' · '+(labels[bull.status]??bull.status)+' · '+(bull.note??''));}
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
   const feeFormat = value => new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 4 }).format(value / 100);
   setText("#conditions-costs", "수수료 " + feeFormat(profile.commissionBps) + "% · 주식 매도세 " + feeFormat(profile.taxBps) + "%");

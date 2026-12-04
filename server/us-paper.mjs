@@ -11,7 +11,7 @@ import { eventSignal, eventExitReason } from "./market-events.mjs";
 import { markPaper } from "./paper-model.mjs";
 import {usTradeWindow,usExtendedEligibleSymbols} from './us-sessions.mjs';
 import {reversalEnabled,reversalCanEnter,reversalMetrics,reversalDecisionWindow,refreshReversalDaily} from './domestic-reversal.mjs';
-import {collectBearishInverse,bearishMarketActive} from './bearish-inverse.mjs';
+import {collectDirectionalCandidates,bearishMarketActive} from './bearish-inverse.mjs';
 import {filterReversalAssets} from './reversal-assets.mjs';
 
 const recent = (time, now, age = 90_000) => Number.isFinite(time) && time <= now + 3000 && now - time <= age;
@@ -133,7 +133,7 @@ export async function scanUs(state, slot, client, calendar) {
       a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};
     }
   }
-  const inverse=!slot.review&&!extended&&!slot.manual&&!slot.event?await collectBearishInverse(state,client,
+  const directionalCandidates=!slot.review&&!extended&&!slot.manual&&!slot.event?await collectDirectionalCandidates(state,client,
     {market:'US',date:slot.date,now:Date.now(),start:slot.regularStart,end:slot.regularEnd,quotes,universe}):null;
   if(bearishMarketActive(state,Date.now(),'US'))shortlisted=[];
   if (!slot.review) for (const stock of shortlisted.slice(0, 7)) {
@@ -142,7 +142,7 @@ export async function scanUs(state, slot, client, calendar) {
     if (candidate) candidates.push(candidate);
     if (candidates.length >= 5) break;
   }
-  if(inverse)candidates.push(inverse);
+  for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
   candidates.sort((a, b) => b.score - a.score);
   const interested = [...new Set([...state.positions.map(p => p.symbol), ...candidates.map(c => c.symbol),
     ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol)])];

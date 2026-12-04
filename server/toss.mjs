@@ -8,7 +8,7 @@ import { markPaper } from "./paper-model.mjs";
 import { strategyPolicy, activateDailyPolicy } from "./strategy-policy.mjs";
 import { recordReviewEvidence } from "./daily-review.mjs";
 import { collectClosingCandidates, observeClosingStudy } from './closing-study.mjs';
-import { collectBearishInverse, bearishMarketActive } from './bearish-inverse.mjs';
+import { collectDirectionalCandidates, bearishMarketActive } from './bearish-inverse.mjs';
 import { filterReversalAssets } from './reversal-assets.mjs';
 import { krTradeWindow, nxtEligibleSymbols } from './kr-sessions.mjs';
 import { candleEvidence } from "./chart-patterns.mjs";
@@ -274,7 +274,7 @@ export async function scan(state, slot, client, now) {
     eligible=eligible.filter(s=>allowedSymbols.has(s.symbol));
   }
   const candidates = [];
-  const inverse=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event?await collectBearishInverse(state,client,
+  const directionalCandidates=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event?await collectDirectionalCandidates(state,client,
     {market:'KR',date:slot.date,now:Date.now(),start:regularStart,end:regularEnd,quotes,universe}):null;
   if(bearishMarketActive(state,Date.now(),'KR'))eligible=[];
   for (const stock of eligible.slice(0, 7)) {
@@ -283,7 +283,7 @@ export async function scan(state, slot, client, now) {
     if (candidate) candidates.push(nxtSession?{...candidate,reason:'NXT 지원종목 '+(activeWindow.kind==='NXT_PRE'?'프리':'애프터')+' · 통합 시세 모의 · '+candidate.reason}:candidate);
     if (candidates.length >= 5) break;
   }
-  if(inverse)candidates.push(inverse);
+  for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
   candidates.sort((a, b) => b.score - a.score);
 
   const books = new Map();
