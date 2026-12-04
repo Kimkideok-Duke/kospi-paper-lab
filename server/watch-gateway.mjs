@@ -1,7 +1,7 @@
 import http from 'node:http';
 // Public hostname has an exact route allowlist. Account/session cookies never reach the backend.
 export function createWatchGateway({backend='http://127.0.0.1:8765',now=Date.now,onResponse=()=>{}}={}){
-  const routes=new Map([['/watch','GET'],['/watch/','GET'],['/watch/watch.js','GET'],['/watch/watch.css','GET'],['/watch/trading-time.mjs','GET'],['/watch/data','GET'],['/watch/join','POST']]);
+  const routes=new Map([['/watch','GET'],['/watch/','GET'],['/watch/watch.js','GET'],['/watch/watch.css','GET'],['/watch/trading-time.mjs','GET'],['/watch/holdings-donut.mjs','GET'],['/watch/data','GET'],['/watch/join','POST']]);
   let bucket=40,last=now(),active=0;
   const server=http.createServer(async(req,res)=>{
     // Diagnostics contain categories only: no IP, full UA, headers, cookies, query or user data.

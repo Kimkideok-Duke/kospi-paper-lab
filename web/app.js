@@ -1,3 +1,4 @@
+import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
 import { initPatterns } from './patterns.js?v=20261126-patterns1';
@@ -284,6 +285,7 @@ function render() {
     : lastRun ? lastRun.message + (missing ? " 일부 보조 데이터는 조회되지 않았습니다." : "") : us ? "API 연결을 공유합니다. 미국 정규장 개장 3분 뒤부터 분석합니다." : "API가 연결되었습니다. 다음 정시부터 분석합니다.");
   const quoteTime = Math.max(0, ...s.positions.map(p => p.quoteTime));
   setText("#holdings-note", quoteTime ? "최근 체결가 기준 · " + stamp(quoteTime) : "최근 체결가 기준 평가손익");
+  renderHoldingsDonut($("#holdings-allocation"),s.positions.map(p=>({...p,valueKrw:isUs()?p.valueKrw:p.price*p.quantity})));
   $("#holdings-list").innerHTML = positionsList(s.positions);
   $("#opening-news").innerHTML = openingNewsBrief(s.openingNews);
   renderEvents(s.eventWatch);

@@ -1,3 +1,4 @@
+import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 'use strict';
 const $=s=>document.querySelector(s),n=new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}),won=v=>v==null?'—':n.format(Math.round(v))+'원';
@@ -75,6 +76,7 @@ function render(){
   $('#content').hidden=false;$('#kr').setAttribute('aria-pressed',String(market==='KR'));$('#us').setAttribute('aria-pressed',String(market==='US'));
   text('#updated','자료 확인 '+new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(data.asOf)+' KST');
   const stats=$('#stats');stats.replaceChildren();for(const [label,v] of [['모의 원금',p.initial],['평가자산',p.total],['누적 평가손익',p.pnl],['현금',p.cash]]){const div=document.createElement('div');div.className='stat';const span=document.createElement('span'),strong=document.createElement('strong');span.textContent=label;strong.textContent=won(v);if(label.includes('손익'))strong.className=v>=0?'gain':'loss';div.append(span,strong);stats.append(div);}
+  renderHoldingsDonut($('#holdings-allocation'),p.positions);
   const price=v=>v==null?'—':market==='US'?'$'+n.format(v):won(v),positions=$('#positions');positions.replaceChildren();
   for(const h of p.positions){const row=document.createElement('tr');instrumentCell(row,h);cell(row,n.format(h.quantity));cell(row,price(h.price));cell(row,won(h.valueKrw));positions.append(row);}if(!p.positions.length){const row=document.createElement('tr');cell(row,'현재 보유 종목이 없습니다.');positions.append(row);}
   const trades=$('#trades');trades.replaceChildren();for(const t of p.trades){const row=document.createElement('tr');cell(row,time(t.time));instrumentCell(row,t);cell(row,t.side==='BUY'?'매수':'매도',t.side==='BUY'?'gain':'loss');cell(row,n.format(t.quantity));cell(row,price(t.price));cell(row,won(t.realized),t.realized==null?'':t.realized>=0?'gain':'loss');trades.append(row);}if(!p.trades.length){const row=document.createElement('tr');cell(row,'아직 체결 기록이 없습니다.');trades.append(row);}

@@ -46,9 +46,9 @@ export function createPublicWatch({db,now=Date.now}){
     const at=now();bucket=Math.min(40,bucket+Math.max(0,at-last)*.02);last=at;
     if(bucket<1)return fail('요청이 많습니다. 잠시 후 다시 접속해 주세요.',429,5);bucket--;
     for(const [id,v] of viewers)if(v.expires<=at)viewers.delete(id);
-    if(['/watch','/watch/','/watch/watch.js','/watch/watch.css','/watch/trading-time.mjs'].includes(path)){
+    if(['/watch','/watch/','/watch/watch.js','/watch/watch.css','/watch/trading-time.mjs','/watch/holdings-donut.mjs'].includes(path)){
       if(request.method!=='GET')return fail('관람 전용 화면입니다.',405);
-      const name=path.endsWith('.mjs')?'trading-time.mjs':path.endsWith('.js')?'watch.js':path.endsWith('.css')?'watch.css':'watch.html';
+      const name=path.endsWith('holdings-donut.mjs')?'holdings-donut.mjs':path.endsWith('.mjs')?'trading-time.mjs':path.endsWith('.js')?'watch.js':path.endsWith('.css')?'watch.css':'watch.html';
       if(!files.has(name))files.set(name,readFileSync(new URL('../web/'+name,import.meta.url),'utf8'));
       return new Response(files.get(name),{headers:{...security,'content-type':(/\.m?js$/.test(name)?'text/javascript':name.endsWith('.css')?'text/css':'text/html')+'; charset=utf-8'}});
     }

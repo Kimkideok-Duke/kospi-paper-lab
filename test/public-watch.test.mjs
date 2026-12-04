@@ -1,3 +1,4 @@
+import { renderHoldingsDonut } from '../web/holdings-donut.mjs';
 import {tradingTimeline} from '../web/trading-time.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,7 +49,7 @@ test('public view returns only the latest five fills and saved same-period bench
 test('public charts label money/time axes, preserve irregular elapsed time and compare saved market returns on desktop and mobile widths',()=>{
   class Node{constructor(){this.children=[];this.attributes={};this.textContent='';this.clientWidth=900;}append(...children){this.children.push(...children);}replaceChildren(...children){this.children=children;}setAttribute(key,value){this.attributes[key]=String(value);}}
   const nodes=new Map(),get=selector=>{if(!nodes.has(selector))nodes.set(selector,new Node());return nodes.get(selector);};
-  const context=vm.createContext({Intl,tradingTimeline,document:{querySelector:get,createElement:()=>new Node(),createElementNS:()=>new Node()}});
+  const context=vm.createContext({Intl,tradingTimeline,renderHoldingsDonut,document:{querySelector:get,createElement:()=>new Node(),createElementNS:()=>new Node()}});
   const source=readFileSync(new URL('../web/watch.js',import.meta.url),'utf8');vm.runInContext(source.slice(0,source.indexOf('async function call(')).replace(/^import .*$/gm,''),context);
   const p={market:'KR',initial:10000000,total:10001000,cash:10001000,pnl:1000,positions:[],trades:[],history:[{time:1000000,total:10000000},{time:1060000,total:10000500},{time:1600000,total:10001000}],benchmarks:[{name:'KODEX 200',since:1000000,strategyPct:1,returnPct:2,points:[{time:1000000,strategyPct:0,benchmarkPct:0},{time:1600000,strategyPct:1,benchmarkPct:2}]}]};
   vm.runInContext('data='+JSON.stringify({asOf:1600000,markets:[p]})+'; render();',context);

@@ -7,6 +7,7 @@ process.chdir(root);
 await Promise.all([mkdir("dist/server", { recursive: true }), mkdir("dist/web", { recursive: true }), mkdir("dist/.openai", { recursive: true })]);
 const resources = {
   "/": ["text/html; charset=utf-8", "index.html"],
+  "/holdings-donut.mjs": ["text/javascript; charset=utf-8", "holdings-donut.mjs"],
   "/trade-groups.mjs": ["text/javascript; charset=utf-8", "trade-groups.mjs"],
   "/app.js": ["text/javascript; charset=utf-8", "app.js"],
   "/trading-time.mjs": ["text/javascript; charset=utf-8", "trading-time.mjs"],
