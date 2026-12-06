@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="980" viewBox="0 0 1280 980">
+<rect width="1280" height="980" fill="#f2f5fa"/>
+<text x="64" y="70" font-size="35" font-weight="700" fill="#14253e">종목 교체는 매도 완료 다음에 이어진다</text>
+<text x="66" y="113" font-size="22" fill="#526681">일반 반등 후보와 보유 비교 / 초기 모의 규칙</text>
+<rect x="64" y="155" width="1152" height="77" rx="14" fill="#21364f"/>
+<text x="96" y="202" font-size="25" font-weight="700" fill="#ffffff">손절·마감 청산 우선 / 시간·시세·호가·API 한도 검사</text>
+<rect x="64" y="272" width="546" height="160" rx="16" fill="#ffffff"/>
+<text x="92" y="315" font-size="27" font-weight="700" fill="#14253e">1. 후보와 보유를 비교</text>
+<text x="92" y="359" font-size="22" fill="#526681">원래 진입 자격 + 최신 30분 흐름</text>
+<text x="92" y="399" font-size="22" fill="#526681">상대강도 차이와 비용 여유 확인</text>
+<line x1="624" y1="352" x2="650" y2="352" stroke="#547aab" stroke-width="4"/>
+<polygon points="650,344 663,352 650,360" fill="#547aab"/>
+<rect x="670" y="272" width="546" height="160" rx="16" fill="#ffffff"/>
+<text x="698" y="315" font-size="27" font-weight="700" fill="#14253e">2. 같은 쌍을 두 번 확인</text>
+<text x="698" y="359" font-size="22" fill="#526681">약 5분 간격 / 한 번에 하나만 진행</text>
+<text x="698" y="399" font-size="22" fill="#526681">교체 간격과 의도 만료 적용</text>
+<line x1="943" y1="445" x2="943" y2="470" stroke="#547aab" stroke-width="4"/>
+<polygon points="935,470 943,483 951,470" fill="#547aab"/>
+<rect x="670" y="492" width="546" height="177" rx="16" fill="#fff0e0"/>
+<text x="698" y="539" font-size="27" font-weight="700" fill="#714526">3. 기존 보유 청산 시도</text>
+<text x="698" y="583" font-size="22" fill="#714526">부분 체결 중에는 목표 선매수 보류</text>
+<text x="698" y="626" font-size="22" font-weight="700" fill="#714526">전량 청산·실제 현금 확보 필요</text>
+<line x1="656" y1="578" x2="629" y2="578" stroke="#547aab" stroke-width="4"/>
+<polygon points="629,570 616,578 629,586" fill="#547aab"/>
+<rect x="64" y="492" width="546" height="177" rx="16" fill="#dcefe8"/>
+<text x="92" y="539" font-size="27" font-weight="700" fill="#205747">4. 다음 분석에서 재검증</text>
+<text x="92" y="583" font-size="22" fill="#205747">최신 조건 유지 + 예약금·비용 제외</text>
+<text x="92" y="626" font-size="22" font-weight="700" fill="#205747">조건이 사라지면 매수하지 않음</text>
+<rect x="64" y="714" width="1152" height="124" rx="16" fill="#e2e9f3"/>
+<text x="92" y="758" font-size="25" font-weight="700" fill="#233c5d">확인된 동작과 남은 검증</text>
+<text x="92" y="802" font-size="22" fill="#405c7c">테스트: 순서·보호 조건 / 미검증: 교체 뒤 순수익·지수 초과성과</text>
+<text x="66" y="902" font-size="20" fill="#526681">실제 계좌·거래·가격 자료 없이 구현을 설명한 코드 기반 도식</text>
+<text x="66" y="940" font-size="20" fill="#526681">부분 체결과 미체결이 가능하며, 당일 전량 청산이나 수익을 보장하지 않는다.</text>
+</svg>
