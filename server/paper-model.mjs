@@ -9,6 +9,7 @@ export const STOP_LOSS_PCT = 7;
 export const MODEL_VERSION = "paper-v12-nxt-after";
 export const MAX_POSITIONS = 20;
 export const DAILY_LOSS_POLICY = 'daily-loss-stop-removed-v1';
+export const TAKE_PROFIT_INTEGRITY='take-profit-limit-integrity-v1';
 export const defaults = market => ({ commissionBps: market === "US" ? 10 : 1.5, taxBps: market === "US" ? 0 : 20,
   fxSpreadBps: market === "US" ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 });
 export const activeOrder = order => ["PENDING", "PARTIAL_FILLED"].includes(order.status);
@@ -68,6 +69,18 @@ export function upgradePaper(state, market, now) {
       state.versions.push({id:state.paperModel.version,time:now,baseline:paperTotal(state,market),tradeCount:state.trades.length,
         rules:'사용자 요청: 반등 신규 진입 하루1회 제한 제거 · 정규장 정기5분 분석마다 재평가 · 기존 보유/대기 주문/비용/매도 기준 유지'});
     }
+  }
+  if(state.takeProfitIntegrity?.version!==TAKE_PROFIT_INTEGRITY){
+    const repaired=[];
+    for(const o of state.paperOrders.filter(o=>activeOrder(o)&&o.side==='SELL'&&o.executionStyle==='RESTING_TAKE_PROFIT')){
+      if(Number.isFinite(o.initialLimitPrice)&&o.initialLimitPrice>o.limitPrice){
+        repaired.push({orderId:o.id,previousLimitPrice:o.limitPrice,restoredLimitPrice:o.initialLimitPrice,filledQuantity:o.filledQuantity});
+        o.repairPreviousLimitPrice=o.limitPrice;o.limitPrice=o.initialLimitPrice;o.limitRepairedAt=now;o.note='익절 지정가 오류 수정: 잔량 목표가 복구';
+      }
+    }
+    state.takeProfitIntegrity={version:TAKE_PROFIT_INTEGRITY,appliedAt:now,repaired};
+    if(hadModel){state.paperModel.version=state.paperModel.code+':'+(state.versions.length+1)+':'+TAKE_PROFIT_INTEGRITY;
+      state.versions.push({id:state.paperModel.version,time:now,tradeCount:state.trades.length,baseline:paperTotal(state,market),rules:'오류 수정: 익절 지정가는 보호 매도 재호가/100% 잔량 사용에서 제외 · 잘못 낮아진 활성 익절 잔량 목표가만 복구 · 과거 체결/원장 보존'});}
   }
   if(market==='KR')state.nxtPolicy??={enabled:true,appliedAt:now,source:'KRX_NXT_CONSOLIDATED',eligibilityTtlMs:60000};
   if(market==='US')state.usAfterPolicy??={enabled:true,appliedAt:now,eligibilityTtlMs:60000,calendarSource:'TOSS_US_AFTER'};
@@ -333,7 +346,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const bestAsk = Math.min(...(book.asks ?? []).map(l => Number(l.price)).filter(p => p > 0));
     const bestBid = Math.max(...(book.bids ?? []).map(l => Number(l.price)).filter(p => p > 0));
     if (!(Number.isFinite(bestAsk) && Number.isFinite(bestBid) && bestAsk >= bestBid && bestBid > 0)) { order.note = "비정상 호가로 대기"; continue; }
-    const protective = order.side === 'SELL' && (order.source==='manual'||order.intraday||order.intradayLeverage||order.directional||order.inverse||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
+    const protective = order.side === 'SELL' && order.executionStyle !== 'RESTING_TAKE_PROFIT' && (order.source==='manual'||order.intraday||order.intradayLeverage||order.directional||order.inverse||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
     if (protective && levels.length &&
         time >= order.createdAt && time > (order.lastProtectionBook ?? -Infinity) &&
         now - order.createdAt >= 5000 && levels[0].price < order.limitPrice) {
