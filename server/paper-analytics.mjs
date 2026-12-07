@@ -68,7 +68,7 @@ export function analyticsView(state, market) {
     returnPct: ((row.close / (rows[index - 1]?.close ?? row.open)) - 1) * 100 }));
   const current=daily.at(-1),base=current?current.close-current.pnl:null;
   const dailyGoal=state.dailyProfitObjective?{...state.dailyProfitObjective,date:current?.date??null,base,targetAmount:base>0?base*state.dailyProfitObjective.targetPct/100:null,pnl:current?.pnl??null,returnPct:current?.returnPct??null,achieved:current?.returnPct>=state.dailyProfitObjective.targetPct}:null;
-  return { dailyGoal,rotation:state.rotation??null,rotationPolicy:state.rotationPolicy??null,intradayPolicy:state.intradayPolicy??null,capitalRisk: state.capitalRisk ?? null, riskSession: state.riskSession ?? null, entryComparisons: (state.entryObservations ?? []).slice(-100).map(row => ({ ...row,
+  return { stagedEntryPolicy:state.stagedEntryPolicy??null,stagedEntryReviews:(state.stagedEntryReviews??[]).slice(-20),dailyGoal,rotation:state.rotation??null,rotationPolicy:state.rotationPolicy??null,intradayPolicy:state.intradayPolicy??null,capitalRisk: state.capitalRisk ?? null, riskSession: state.riskSession ?? null, entryComparisons: (state.entryObservations ?? []).slice(-100).map(row => ({ ...row,
     forwardReturnPct: row.afterPrice > 0 ? (row.afterPrice / row.price - 1) * 100 : null })),
     maxDrawdownPct, tradeCount: state.trades.length, sellFillCount: sells.length,
     winRate: sells.length ? wins.length / sells.length * 100 : null, averageWin: wins.length ? profit / wins.length : null,

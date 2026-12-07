@@ -1,3 +1,4 @@
+import {heldStageCandidates,reviewStageCandidates} from './staged-entry.mjs';
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
@@ -286,8 +287,10 @@ export async function scan(state, slot, client, now) {
     if (candidates.length >= 5) break;
   }
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
+  if(!slot.manual&&!slot.event&&phase==='trade'&&!nxtSession)candidates.push(...heldStageCandidates(state,quotes,{now:Date.now(),start:regularStart,end:regularEnd,market:'KR'}));
   candidates=await prepareAdaptiveCandidates(state,client,candidates,{now:Date.now(),start:regularStart,currency:'KRW',read:!slot.manual&&!slot.event});
   if(state.adaptiveStrategy?.overlay&&!slot.manual&&!slot.event&&phase==='trade')await observeHeldCandles(state,client,{now:Date.now(),start:regularStart,currency:'KRW'});
+  candidates=reviewStageCandidates(state,candidates,{now:Date.now(),market:'KR',quotes,fx:1});
   await refreshLeverageInfo(state,client,candidates,'KR',Date.now());
   candidates.sort((a, b) => b.score - a.score);
   if(!slot.manual&&!slot.event&&phase==='trade'&&!nxtSession)await collectRotation(state,client,{market:'KR',now:Date.now(),start:regularStart,end:regularEnd,quotes,candidates});

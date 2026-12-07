@@ -1,3 +1,4 @@
+import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
 import { adaptivePlan, adaptiveBuyPlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
@@ -199,6 +200,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
     if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
+    if(stock.stagedEntry)state.paperOrders.at(-1).stagedEntry=structuredClone(stock.stagedEntry);
+    if(stock.isAddition)state.paperOrders.at(-1).isAddition=true;
     if(stock.rotation)state.paperOrders.at(-1).rotation=structuredClone(stock.rotation);
     else if(side==='SELL'&&state.rotation?.intent?.from===stock.symbol)state.paperOrders.at(-1).rotation=structuredClone(state.rotation.intent);
     if(stock.intraday)state.paperOrders.at(-1).intraday=structuredClone(stock.intraday);
@@ -216,6 +219,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(reversal&&!o.inverse&&!o.directional&&!reversalAssetDecision(state,o).allowed){o.status='CANCELED';o.note='반등 자산 범위: 채권·금리·현금성/미분류 ETF 매수 제외';continue;}
     const q = quotes.get(o.symbol);
     const adaptive=adaptiveBuyPlan(state,o,now);
+    if(state.stagedEntryPolicy&&(!Number.isFinite(o.stagedEntry?.capKrw)||!Number.isFinite(o.stagedEntry?.spentKrw))){o.status='CANCELED';o.note='단계별 매수 예산 확인 불가';continue;}
+    if(!stageBuyAllowed(state,o,state.positions.find(p=>p.symbol===o.symbol),q,{now,market,fx:fx.rate,plan:adaptive})){o.status="CANCELED";o.note="추가매수 단계 수익/추세 재확인 실패";continue;}
     if ((o.directional?!bullishCanEnter(state,o.symbol,now,market):o.inverse?!inverseCanEnter(state,o.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,o.symbol,now)||sessionKind&&sessionKind!=='REGULAR'))) || (adaptive&&!adaptive.canBuy) || riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
       (o.executionStyle === "RESTING_ENTRY" && fresh(q) && (q.price < o.reference * .985 || q.price > o.reference * 1.01))) {
       o.status = "CANCELED"; o.note = "악재 또는 주문 기준가 이탈로 매수 잔량 취소";
@@ -299,11 +304,15 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       continue;
     }
     const occupied = new Set([...state.positions.map(p => p.symbol), ...state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY").map(o => o.symbol)]);
-    if (occupied.size >= MAX_POSITIONS || occupied.has(c.symbol) || sold.has(c.symbol) || pending(c.symbol, "SELL") || (state.eventWatch?.blocks?.[c.symbol]?.until ?? 0) > now) continue;
+    const held=state.positions.find(p=>p.symbol===c.symbol);
+    if(!stageBuyAllowed(state,c,held,signal,{now,market,fx:fx.rate,plan:adaptive}))continue;
+    if ((!held&&occupied.size >= MAX_POSITIONS) || (occupied.has(c.symbol)&&!c.isAddition) || pending(c.symbol,"BUY") || sold.has(c.symbol) || state.paperOrders.some(o=>activeOrder(o)&&o.symbol===c.symbol&&o.side==='SELL'&&(!c.isAddition||o.executionStyle!=='RESTING_TAKE_PROFIT')) || (state.eventWatch?.blocks?.[c.symbol]?.until ?? 0) > now) continue;
     const q = quotes.get(c.symbol);
     if (!fresh(q) || !c.validPrice(q.price)) continue;
     const reserved = state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0);
     let budget = Math.max(0, state.cash - reserved);
+    const stageCap=state.stagedEntryPolicy?Math.floor(paperTotal(state,market)*.3):null;
+    if(stageCap!==null)budget=Math.min(budget,stageCap);
     if (risk?.enabled) {
       const book = books.get(c.symbol);
       const stamp = Date.parse(book?.timestamp);
@@ -316,15 +325,17 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         continue;
       }
     }
-    const immediate = Boolean(c.inverse||c.directional) || reversal || !risk?.enabled && (event || (Number.isFinite(c.momentum) && c.momentum >= 1 && !c.news?.caution));
+    const immediate = Boolean(c.isAddition||c.inverse||c.directional) || reversal || !risk?.enabled && (event || (Number.isFinite(c.momentum) && c.momentum >= 1 && !c.news?.caution));
     const limit = q.price * (1 + (immediate ? 1 : -1) * config.limitBps / 10000);
     if (!(limit > 0) || (!immediate && !c.validPrice(limit))) continue;
     let quantity = Math.floor(budget / (limit * fx.rate * (1 + (config.commissionBps + config.fxSpreadBps) / 10000)));
     while (quantity > 0 && amounts(limit, quantity, "BUY", c.type, market, fx.rate, config).settlement > budget) quantity--;
     if (quantity < 1) continue;
+    if(c.isAddition)for(const o of state.paperOrders.filter(o=>activeOrder(o)&&o.symbol===c.symbol&&o.side==='SELL'&&o.executionStyle==='RESTING_TAKE_PROFIT')){o.status='CANCELED';o.note='추가매수 단계 승인: 보유 수량·평균 매수가 변경 후 목표가 재설정';}
     observation.decision = immediate ? "즉시 지정가" : "눌림 지정가";
     newOrder(c, "BUY", quantity, q, c.reason + (c.directional?' · 상승 방향성 신호 시장성 지정가':c.inverse?' · 인버스 신호 시장성 지정가':reversal?" · 반등 신호 시장성 지정가":immediate ? " · 강한 상승세/뉴스 반응 즉시 체결 우선" : " · 눌림 가격 사전 지정 주문"), {
       style: immediate ? "MARKETABLE_LIMIT" : "RESTING_ENTRY", limitPrice: limit, ttlSeconds: immediate ? config.ttlSeconds : 900 });
+    if(state.stagedEntryPolicy)state.paperOrders.at(-1).stagedEntry={...(c.stagedEntry??{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now}),capKrw:stageCap,spentKrw:0};
     observation.orderId = state.paperOrders.at(-1).id;
   }
   if (observations.length > 3000) observations.splice(0, observations.length - 3000);
@@ -335,6 +346,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   }
   const orders = state.paperOrders.filter(activeOrder).sort((a, b) => (a.side === "SELL" ? 0 : 1) - (b.side === "SELL" ? 0 : 1));
   for (const order of orders) {
+    if(!activeOrder(order))continue;
     if(!tradable(order.symbol)){order.note='NXT 지원·거래 가능 상태 미확인으로 체결 보류';continue;}
     const q = quotes.get(order.symbol), book = books.get(order.symbol), time = Date.parse(book?.timestamp);
     if (!fresh(q) || book?.currency !== (market === "US" ? "USD" : "KRW") || !Number.isFinite(time) || time < regularStart || time > now + 3000 || now - time > 30_000) {
@@ -362,11 +374,13 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       const used = state.liquidityUsage[key]?.quantity ?? 0;
       let quantity = Math.min(order.quantity - order.filledQuantity, Math.max(0, Math.floor(level.volume * (protective ? 100 : order.config.participationPct) / 100) - used));
       let position = state.positions.find(p => p.symbol === order.symbol);
+      if(order.side==='BUY'&&order.stagedEntry?.phase==='ADD'&&!stageBuyAllowed(state,order,position,q,{now,market,fx:fx.rate,plan:adaptiveBuyPlan(state,order,now)})){order.status='CANCELED';order.note='추가매수 체결 전 수익/보유 조건 이탈';break;}
       if (order.side === "SELL") quantity = Math.min(quantity, position?.quantity ?? 0);
       if (order.side === "BUY" && sold.has(order.symbol)) continue;
       let costs = amounts(level.price, quantity, order.side, order.type, market, fx.rate, order.config);
       const otherReserved = order.side === "BUY" ? state.paperOrders.filter(o => o !== order && activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0) : 0;
       let available = Math.max(0, state.cash - otherReserved);
+      if(order.stagedEntry)available=Math.min(available,Math.max(0,order.stagedEntry.capKrw-(order.stagedEntry.spentKrw??0)));
       if (order.side === 'BUY' && !position && state.positions.length >= MAX_POSITIONS) continue;
       while (quantity > 0 && order.side === "BUY" && costs.settlement > available) costs = amounts(level.price, --quantity, order.side, order.type, market, fx.rate, order.config);
       if (quantity < 1) continue;
@@ -381,6 +395,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.nativeCost ??= (position.entryUsd ?? position.entryPrice ?? position.entry) * position.quantity;
         position.entryGrossKrw ??= position.costKrw;
         position.quantity += quantity; position.costKrw += costs.settlement;
+        recordStageFill(state,position,order,costs.settlement,level.price,now);
         position.nativeCost += level.price * quantity; position.entryGrossKrw += costs.gross;
         position.entry = position.costKrw / position.quantity;
         position.entryPrice = position.nativeCost / position.quantity;
@@ -392,6 +407,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         else if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
         state.cash -= costs.settlement;
       } else {
+        for(const o of state.paperOrders.filter(o=>activeOrder(o)&&o.symbol===order.symbol&&o.side==='BUY'&&o.stagedEntry?.phase==='ADD')){o.status='CANCELED';o.note='매도 체결로 추가매수 잔량 취소';}
         const before = position.quantity, ratio = quantity / before;
         const basis = quantity === before ? (position.costKrw ?? position.entry * before) : Math.round((position.costKrw ?? position.entry * before) * ratio);
         const native = (position.nativeCost ?? (position.entryUsd ?? position.entryPrice ?? position.entry) * before) * ratio;
@@ -423,7 +439,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
-        rotation:order.rotation??null, intraday:structuredClone(position.intraday??order.intraday??null), intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
+        stagedEntry:order.stagedEntry?structuredClone(order.stagedEntry):null, rotation:order.rotation??null, intraday:structuredClone(position.intraday??order.intraday??null), intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };
       state.trades.push(trade); trades.push(trade);
