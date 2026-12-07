@@ -159,12 +159,18 @@ function tradeList(trades, emptyText, grouped = true) {
   }));
 }
 
+function indicatorPositionText(p){
+  const r=p.adaptive;if(r?.version!=='adaptive-v2-indicators')return '';
+  const m=r.plan?.indicators,price=v=>Number.isFinite(v)?(isUs()?dollars(v):money(v)):'—',f=v=>Number.isFinite(v)?v.toFixed(2):'—';
+  const values=m?'RSI14 '+f(m.rsi14)+' · EMA9/21 '+price(m.ema9)+' / '+price(m.ema21)+' · MACD '+f(m.macd.histogram)+' · ADX14 '+f(m.adx14)+' · ATR14 '+price(m.atr14)+' · 볼린저 %B '+f(m.bollinger.percentB)+' · 스토캐스틱 K/D '+f(m.stochastic.k)+' / '+f(m.stochastic.d)+' · 최근 분봉 VWAP '+price(m.vwap)+' · 거래량배수 '+f(m.rvol)+' · OBV압력 '+f(m.obvPressure):'완료 분봉과 시장 자료 확인 중';
+  return '<details class="indicator-detail"><summary>보조지표 · '+(m?'동적 보완 중':'자료 확인 중')+'</summary><span class="small">'+safe(values)+'<br>동적 보호 '+price(r.stopPrice)+(r.targetPrice?' · 목표 '+(r.targetPrice?price(r.targetPrice):'확인 중'):'')+(r.trailingStop?' · 추적 보호 '+price(r.trailingStop):'')+'</span></details>';
+}
 function adaptivePositionText(p){
   if(p.directional){const price=isUs()?dollars:money;return '<span class="small">상승장 1배 지수추종 · ATR 손절 '+price(p.directional.stopPrice)+' · 추세 이탈/정규장 마감 전 청산</span>';}
   if(p.inverse){const price=isUs()?dollars:money;return '<span class="small">하락장 1배 인버스 · ATR 손절 '+price(p.inverse.stopPrice)+' · 시장 회복/정규장 마감 전 청산</span>';}
   if(p.reversal){const r=p.reversal,price=isUs()?dollars:money;return '<span class="small">'+(isUs()?'미국':'국내')+' 반등 · '+(r.stopPrice?'ATR 손절 '+price(r.stopPrice)+' ('+r.stopPct.toFixed(2)+'%)':'ATR 확인 중 · 임시 보호 '+price(r.temporaryStop))+' · 전일 5일선 회복/5거래일 청산</span>';}
   const r=p.adaptive;if(!r)return '';
-  const names={UP:'상승 추세',DOWN:'하락 추세',RANGE:'횡보',VOLATILE:'변동성 확대',THIN:'거래량 부족',WARMUP:'자료 확인 중'};
+  const names={UP:'상승 추세',DOWN:'하락 추세',RANGE:'횡보',RECOVERY:'반등 확인',VOLATILE:'변동성 확대',THIN:'거래량 부족',WARMUP:'자료 확인 중'};
   const price=v=>isUs()?dollars(v):money(v);
   return '<span class="small">'+safe(names[r.mode]??'자료 확인 중')+' · 손절 '+price(r.stopPrice)+' · 목표 '+price(r.targetPrice)+(r.trailingStop?' · 추적 보호 '+price(r.trailingStop):'')+'</span>';
 }
@@ -176,7 +182,7 @@ function positionsList(positions) {
     const waiting=data.analytics?.pendingOrders?.some(o=>o.symbol===p.symbol&&o.side==='SELL'&&o.source==='manual'),busy=sellingPositions.has(selectedMarket+':'+p.symbol);
     const sellButton='<button type="button" class="button secondary" data-sell-symbol="'+safe(p.symbol)+'" title="모의 전량 매도 · 당일 재매수 보류" '+(preview||!loaded||failure||manualRunning||waiting||busy?'disabled':'')+'>'+(busy?'요청 중':waiting?'매도 대기':'전량 매도')+'</button>';
     return '<tr><td class="symbol"><strong>' + safe(p.name) + '</strong><span class="small">' + safe(p.symbol) + " · " +
-      safe(p.type) + "</span>" + adaptivePositionText(p) + (p.intraday?'<span class="small">당일매매 · 정규장 마감 전 청산</span>':'') + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
+      safe(p.type) + "</span>" + adaptivePositionText(p) + indicatorPositionText(p) + (p.intraday?'<span class="small">당일매매 · 정규장 마감 전 청산</span>':'') + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
       "</td><td>" + (isUs() ? dollars(p.priceUsd) : money(p.price)) + '<div class="small">' + stamp(p.quoteTime) + "</div></td><td>" + money(isUs() ? p.valueKrw : p.quantity * p.price) +
       '</td><td class="' + tone(pnl) + '">' + signed(pnl) + " (" + pct(100 * pnl / (p.entry * p.quantity)) + ")</td><td>"+sellButton+"</td></tr>";
   }));

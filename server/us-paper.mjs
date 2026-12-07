@@ -1,7 +1,7 @@
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
-import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
+import { observeMarket, observeCandles, observeHeldCandles, prepareAdaptiveCandidates } from './adaptive-strategy.mjs';
 import { fresh, rate, percentage, weight } from "./engine.mjs";
 import { executeUs, usAccount, usdQuoteMap, validFx } from "./us-engine.mjs";
 import { collectOpeningNews, openingSignal, openingExitReason } from "./us-news.mjs";
@@ -100,11 +100,11 @@ export async function scanUs(state, slot, client, calendar) {
   const previous = state.previous?.date === slot.date && (state.previous.index === slot.index - 1 || (slot.manual && state.previous.index === slot.index)) ? state.previous.prices : null;
   if(!slot.review&&!slot.manual&&!slot.event){
     observeMarket(state,{market:'US',date:slot.date,kind:slot.sessionKind??'REGULAR',start:slot.regularStart,now:Date.now(),quotes});
-    await observeHeldCandles(state,client,{now:Date.now(),start:slot.regularStart,currency:'USD'});
+    if(!state.adaptiveStrategy?.overlay)await observeHeldCandles(state,client,{now:Date.now(),start:slot.regularStart,currency:'USD'});
   }
   activateDailyPolicy(state, "US", Date.now());
   const context = { fx, indexChange, state };
-  const candidates = [];
+  let candidates = [];
   const budget = state.cash+(state.rotationPolicy?.enabled?Math.max(0,...state.positions.map(p=>p.valueKrw??0)):0);
   let shortlisted = liquid.flatMap(stock => {
     if(allowedSymbols&&!allowedSymbols.has(stock.symbol))return [];
@@ -145,6 +145,8 @@ export async function scanUs(state, slot, client, calendar) {
     if (candidates.length >= 5) break;
   }
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
+  candidates=await prepareAdaptiveCandidates(state,client,candidates,{now:Date.now(),start:slot.regularStart,currency:'USD',read:!slot.manual&&!slot.event});
+  if(state.adaptiveStrategy?.overlay&&!slot.manual&&!slot.event&&!slot.review)await observeHeldCandles(state,client,{now:Date.now(),start:slot.regularStart,currency:'USD'});
   await refreshLeverageInfo(state,client,candidates,'US',Date.now());
   candidates.sort((a, b) => b.score - a.score);
   if(!slot.manual&&!slot.event&&!slot.review&&!extended)await collectRotation(state,client,{market:'US',now:Date.now(),start:slot.regularStart,end:slot.regularEnd,quotes,candidates});

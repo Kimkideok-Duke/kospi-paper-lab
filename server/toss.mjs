@@ -1,7 +1,7 @@
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
 import { backfillBenchmarkStart } from './benchmark-history.mjs';
-import { observeMarket, observeCandles, observeHeldCandles } from './adaptive-strategy.mjs';
+import { observeMarket, observeCandles, observeHeldCandles, prepareAdaptiveCandidates } from './adaptive-strategy.mjs';
 import { reversalEnabled, reversalCanEnter, reversalMetrics, reversalDecisionWindow, refreshReversalDaily } from './domestic-reversal.mjs';
 import { account, execute, fresh, kst, marketPhase, percentage, quoteMap, rate, weight } from "./engine.mjs";
 import { collectOpeningNews, openingExitReason, openingSignal } from "./us-news.mjs";
@@ -246,7 +246,7 @@ export async function scan(state, slot, client, now) {
   const indexChange = activeWindow?.kind!=="NXT_PRE" && index && benchmark ? rate(Number(index.lastPrice), Number(benchmark.closePrice)) : null;
   if(phase==='trade'&&!slot.manual&&!slot.event){
     observeMarket(state,{market:'KR',date:slot.date,kind:activeWindow?.kind??'REGULAR',start:regularStart,now:Date.now(),quotes});
-    await observeHeldCandles(state,client,{now:Date.now(),start:regularStart,currency:'KRW'});
+    if(!state.adaptiveStrategy?.overlay)await observeHeldCandles(state,client,{now:Date.now(),start:regularStart,currency:'KRW'});
   }
   activateDailyPolicy(state, "KR", now);
   const context = { ranked, indexChange, news, state, event: slot.event, eventSymbols: state.eventWatch?.pending?.symbols };
@@ -275,7 +275,7 @@ export async function scan(state, slot, client, now) {
     allowedSymbols=new Set(await nxtEligibleSymbols(state,client,check,Date.now()));
     eligible=eligible.filter(s=>allowedSymbols.has(s.symbol));
   }
-  const candidates = [];
+  let candidates = [];
   const directionalCandidates=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event?await collectDirectionalCandidates(state,client,
     {market:'KR',date:slot.date,now:Date.now(),start:regularStart,end:regularEnd,quotes,universe}):null;
   if(bearishMarketActive(state,Date.now(),'KR'))eligible=[];
@@ -286,6 +286,8 @@ export async function scan(state, slot, client, now) {
     if (candidates.length >= 5) break;
   }
   for(const c of Object.values(directionalCandidates??{}))if(c)candidates.push(c);
+  candidates=await prepareAdaptiveCandidates(state,client,candidates,{now:Date.now(),start:regularStart,currency:'KRW',read:!slot.manual&&!slot.event});
+  if(state.adaptiveStrategy?.overlay&&!slot.manual&&!slot.event&&phase==='trade')await observeHeldCandles(state,client,{now:Date.now(),start:regularStart,currency:'KRW'});
   await refreshLeverageInfo(state,client,candidates,'KR',Date.now());
   candidates.sort((a, b) => b.score - a.score);
   if(!slot.manual&&!slot.event&&phase==='trade'&&!nxtSession)await collectRotation(state,client,{market:'KR',now:Date.now(),start:regularStart,end:regularEnd,quotes,candidates});

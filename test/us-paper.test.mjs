@@ -1,3 +1,4 @@
+import { enableAdaptiveIndicators } from '../server/adaptive-strategy.mjs';
 import { enableAdaptive } from '../server/adaptive-strategy.mjs';
 import { enableUsReversal } from '../server/us-reversal.mjs';
 import { upgradePaper as upgradeCostFixture } from '../server/paper-model.mjs';
@@ -200,6 +201,8 @@ test("US API persists a separate account, shares one token, and deduplicates man
   // Keep authentication, deduplication and cost arithmetic on their fixed allocation fixture.
   await request("/api/us/state");
   const costFixture = upgradeCostFixture(JSON.parse(db.prepare("SELECT state FROM us_campaign WHERE id=1").get()?.state ?? JSON.stringify(initialUsState())), "US", Date.now());
+  // Preserve this test's original cost/auth scenario; indicator integration is tested separately.
+  enableAdaptiveIndicators(costFixture,'US',Date.now());costFixture.adaptiveStrategy.enabled=false;
   costFixture.capitalRisk.enabled = false;
   // This fixture isolates legacy cost/auth arithmetic; adaptive behavior has separate integration tests.
   enableAdaptive(costFixture,Date.now());costFixture.adaptiveStrategy.enabled=false;

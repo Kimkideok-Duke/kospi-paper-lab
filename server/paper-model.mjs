@@ -1,6 +1,6 @@
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
-import { adaptivePlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
+import { adaptivePlan, adaptiveBuyPlan, manageAdaptivePosition } from './adaptive-strategy.mjs';
 import { applyReversalAssetPolicy, reversalAssetDecision } from './reversal-assets.mjs';
 import { inverseCanEnter, bearishMarketActive, attachInversePosition, manageInversePosition, INVERSE_VERSION, BULLISH_VERSION, bullishCanEnter, attachBullishPosition, manageBullishPosition } from './bearish-inverse.mjs';
 import { reversalEnabled, reversalCanEnter, reversalMetrics, manageReversalPosition, attachReversalPosition } from './domestic-reversal.mjs';
@@ -177,7 +177,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const source = event ? "event" : monitor ? "monitor" : manual ? "manual" : "batch", trades = [], sold = new Set();
   const pending = (symbol, side) => state.paperOrders.some(o => activeOrder(o) && o.symbol === symbol && o.side === side);
   function newOrder(stock, side, quantity, quote, reason, plan = {}) {
-    if(state.adaptiveStrategy?.enabled){const plan=adaptivePlan(state,stock.symbol,now);reason+=' · 종목별 '+plan.mode+' / 시장 '+plan.marketRegime+(plan.volatility!==undefined?' / 5분 변동폭 '+plan.volatility?.toFixed(2)+'%':'');}
+    if(state.adaptiveStrategy?.enabled){const plan=adaptiveBuyPlan(state,stock,now);reason+=' · 종목별 '+plan.mode+' / 시장 '+plan.marketRegime+(plan.volatility!==undefined?' / 5분 변동폭 '+plan.volatility?.toFixed(2)+'%':'');}
     state.nextPaperOrder = (state.nextPaperOrder ?? 0) + 1;
     state.paperOrders.push({ id: "sim:" + market + ":" + state.nextPaperOrder, symbol: stock.symbol, name: stock.name, type: stock.type,
       side, quantity, filledQuantity: 0, status: "PENDING", reference: quote.price,
@@ -202,7 +202,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if((state.manualSaleBlocks?.[o.symbol]?.until??0)>now){o.status='CANCELED';o.note='사용자 매도 후 당일 재매수 보류';continue;}
     if(reversal&&!o.inverse&&!o.directional&&!reversalAssetDecision(state,o).allowed){o.status='CANCELED';o.note='반등 자산 범위: 채권·금리·현금성/미분류 ETF 매수 제외';continue;}
     const q = quotes.get(o.symbol);
-    const adaptive=adaptivePlan(state,o.symbol,now);
+    const adaptive=adaptiveBuyPlan(state,o,now);
     if ((o.directional?!bullishCanEnter(state,o.symbol,now,market):o.inverse?!inverseCanEnter(state,o.symbol,now,market):bearishMarketActive(state,now,market)||(reversal&&(!reversalCanEnter(state,o.symbol,now)||sessionKind&&sessionKind!=='REGULAR'))) || (adaptive&&!adaptive.canBuy) || riskPause || (state.eventWatch?.blocks?.[o.symbol]?.until ?? 0) > now ||
       (o.executionStyle === "RESTING_ENTRY" && fresh(q) && (q.price < o.reference * .985 || q.price > o.reference * 1.01))) {
       o.status = "CANCELED"; o.note = "악재 또는 주문 기준가 이탈로 매수 잔량 취소";
@@ -213,8 +213,9 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const q = quotes.get(p.symbol);
     if (!fresh(q)) continue;
     const managed=p.directional?manageBullishPosition(state,p,q,now,market):p.inverse?manageInversePosition(state,p,q,now,market):reversal?manageReversalPosition(state,p,q,now):manageAdaptivePosition(state,p,q,{market,now});
+    const overlay=state.adaptiveStrategy?.enabled&&state.adaptiveStrategy.overlay&&(p.directional||p.inverse||reversal)?manageAdaptivePosition(state,p,q,{market,now}):null;
     const forcedExit=intradayExitReason(state,p,market,now)??leverageExitReason(state,p,market,now);
-    const dynamicReason=typeof managed==='string'?managed:null;
+    const dynamicReason=typeof managed==='string'?managed:typeof overlay==='string'?overlay:null;
     const standardReason = p.directional||p.inverse||reversal?dynamicReason:openingExit?.(p, q.price) ?? dynamicReason ?? (managed&&p.adaptive?.mode!=='WARMUP'?null:reasonFor({ ...p, entry: market === "US" ? p.entryUsd : p.entryPrice ?? p.entry }, q,
       previous?.[p.symbol], manual));
     const reason = forcedExit ?? standardReason ?? rotationExitReason(state,p,now);
@@ -226,15 +227,15 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if (reason && (!reason.includes("익절") || reason.includes("추적"))) {
       for (const o of sells) { o.status = "CANCELED"; o.note = "보호 매도 우선: " + reason; }
     } else if (sells.length) {
-      const target = p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
+      const target = state.adaptiveStrategy?.enabled&&state.adaptiveStrategy.overlay?p.adaptive?.targetPrice:p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
       if (sells.every(o => (!p.adaptive||o.adaptive?.version===p.adaptive.version) && o.quantity - o.filledQuantity === p.quantity && Math.abs(o.limitPrice - target) < 1e-7)) continue;
       for (const o of sells) { o.status = "CANCELED"; o.note = "보유 수량·평균 매수가 변경으로 목표가 재설정"; }
     }
     if (reason) {
       for (const order of state.paperOrders.filter(o => activeOrder(o) && o.symbol === p.symbol && o.side === "BUY")) { order.status = "CANCELED"; order.note = "매도 신호 발생"; }
       newOrder(p, "SELL", p.quantity, q, reason);
-    } else if(!reversal&&!p.inverse&&!p.directional) {
-      const target = p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
+    } else if((!reversal||state.adaptiveStrategy?.enabled&&state.adaptiveStrategy.overlay)&&!p.inverse&&!p.directional) {
+      const target = state.adaptiveStrategy?.enabled&&state.adaptiveStrategy.overlay?p.adaptive?.targetPrice:p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
       if (Number.isFinite(target) && target > 0) newOrder(p, "SELL", p.quantity, q, p.adaptive?"종목별 동적 목표가 사전 익절 주문":"매수가 대비 +5% 목표가 사전 지정 주문", {
         style: "RESTING_TAKE_PROFIT", limitPrice: target, ttlSeconds: (regularEnd - now) / 1000 });
     }
@@ -270,7 +271,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       observation.decision = '손절 후 30분 대기';
       continue;
     }
-    const adaptive=adaptivePlan(state,c.symbol,now);
+    const adaptive=adaptiveBuyPlan(state,c,now);
     if(adaptive&&!adaptive.canBuy){observation.decision='종목별 동적 기준: '+adaptive.note;continue;}
     if (riskPause) {
       observation.decision = '계좌 평가 자료 확인 대기';

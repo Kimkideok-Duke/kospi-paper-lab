@@ -44,7 +44,8 @@ export async function collectBearishInverse(s,client,{market,date,now,start,end,
       m=dailyReversalMetrics(response,date,prev,{market});if(m)a.daily[symbol]=m;return m;
     };
     const base=await daily(config.benchmark);
-    const frame=inverseFrame(await client.get('candles',{symbol:config.benchmark,interval:'1m',count:61,adjusted:false},true),config.currency,now,start);
+    const marketSeries=await client.get('candles',{symbol:config.benchmark,interval:'1m',count:61,adjusted:false},true);
+    const frame=inverseFrame(marketSeries,config.currency,now,start);
     if(!base||!frame)return fail('시장 완료 일봉·연속 30분봉 자료 부족');
     const dayPct=(q.price/base.close-1)*100,bearish=bullish?dayPct>=.75&&frame.momentum>=.3&&q.price>frame.vwap:dayPct<=-.75&&frame.momentum<=-.3&&q.price<frame.vwap;
     const recovered=bullish?q.price<=frame.vwap&&frame.momentum<=0:q.price>=frame.vwap&&frame.momentum>=0;
@@ -74,7 +75,7 @@ export async function collectBearishInverse(s,client,{market,date,now,start,end,
     const ask=Math.min(...asks),bid=Math.max(...bids),stamp=Date.parse(book?.timestamp),lo=Number(limits?.lowerLimitPrice),hi=Number(limits?.upperLimitPrice);
     const limitsTime=Date.parse(limits?.timestamp),validLimits=market==='US'||lo>0&&hi>iq.price&&iq.price>lo&&Number.isFinite(limitsTime)&&marketDate(limitsTime,market)===date&&limitsTime<=now+3000;
     if(!own||own.momentum<=0||own.amount<(market==='US'?20000:20000000)||iq.price<own.vwap||!Array.isArray(warnings)||warnings.length||book?.currency!==config.currency||now-stamp>30000||stamp>now+3000||stamp<start||!Number.isFinite(stamp)||!(bid>0&&ask>bid)||(ask/bid-1)*100>.2||!validLimits)return null;
-    return {...stock,score:1000,momentum:own.momentum,news:{caution:false},[bullish?'directional':'inverse']:{version,market,benchmark:config.benchmark,atr:im.atr,signal:sample},
+    return {...stock,technicalSeries:config.symbol===config.benchmark?marketSeries:series,score:1000,momentum:own.momentum,news:{caution:false},[bullish?'directional':'inverse']:{version,market,benchmark:config.benchmark,atr:im.atr,signal:sample},
       reason:(bullish?'상승장 1배 지수추종':'하락장 1배 인버스')+' · 시장 전일 '+dayPct.toFixed(2)+'% / 30분 '+frame.momentum.toFixed(2)+'% · 2회 확인 · ATR5 손절/추세 해제·마감 전 청산',
       validPrice:p=>p>0&&(market==='US'||p>lo&&p<hi)&&Math.abs(p/iq.price-1)<=.008};
   }catch{return fail(bullish?'지수 방향성 관측 API 자료 확인 실패':'인버스 관측 API 자료 확인 실패');}
