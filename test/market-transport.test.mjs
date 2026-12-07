@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createMarketTransport, rateGroup } from "../server/market-transport.mjs";
+import { TossError } from "../server/toss.mjs";
 
 function fixture(respond, extra = {}) {
   let time = 0;
@@ -10,6 +11,20 @@ function fixture(respond, extra = {}) {
   return { transport, calls, advance: ms => { time += ms; } };
 }
 const ok = (data = [], headers = {}) => Response.json({ result: data }, { headers });
+
+test('Toss error wrapper preserves only the local chart queue marker',()=>{
+  const e=new TossError(429,false,{group:'MARKET_DATA_CHART',endpoint:'/api/v1/candles',retryAfter:2,code:'chart-queue-timeout',body:'private response'});
+  assert.equal(e.code,'chart-queue-timeout');assert.equal(e.retryAfter,2);assert.equal(e.body,undefined);
+  assert.equal(new TossError(429,false,{code:'untrusted-provider-value'}).code,null);
+});
+
+test('chart admission timeout is identified locally without sending a supplier request', async () => {
+  const f=fixture(()=>ok([],{ 'X-RateLimit-Limit':'20','X-RateLimit-Remaining':'19','X-RateLimit-Reset':'1' }),{maxWaitMs:50});
+  await f.transport.request('/api/v1/candles?symbol=005930&before=first');
+  await assert.rejects(()=>f.transport.request('/api/v1/candles?symbol=000020&before=second'),
+    e=>e.status===429&&e.code==='chart-queue-timeout'&&e.retryAfter>=1);
+  assert.equal(f.calls.length,1);assert.equal(f.transport.status().rateLimited,0);
+});
 test("stock master calls share a single FIFO lane and obey the one-per-second limit", async () => {
   const f = fixture(() => ok([], { "X-RateLimit-Limit": "1", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1" }));
   await Promise.all(["NASDAQ", "NYSE", "AMEX"].map(market => f.transport.request("/api/v1/stocks/all?market=" + market)));

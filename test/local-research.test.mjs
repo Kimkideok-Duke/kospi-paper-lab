@@ -252,3 +252,59 @@ test('research reuses encrypted running token without token issuance or ledger w
  assert.deepEqual(await readResearchData(env,'candles',{symbol:'0000A0',before:'2026-05-04T15:30:00+09:00'}),{candles:[],nextBefore:null});assert.equal(calls,1);
  token=await encrypted({value:'fake-test-research-token',expires:0});await assert.rejects(()=>readResearchData(env,'stocks'),e=>e.status===503);assert.equal(calls,1);assert.equal(reads,2);
 });
+
+test('local chart congestion reduces research readers and retries the same committed cursor',async t=>{
+ const requests=[],waits=[];let failures=0;
+ const {root,service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return [{symbol:'005930'}];requests.push(p.before);
+  if(requests.length===1)return {candles:[candle('2026-10-01T09:01:00+09:00')],nextBefore:'2026-10-01T09:01:00+09:00'};
+  const checkpoint=JSON.parse(await readFile(join(root,'research','manifest.json'),'utf8'));
+  assert.equal(checkpoint.pages,1);assert.equal(checkpoint.currents['005930'].pages,1);
+  const raw=JSON.parse(gunzipSync(await readFile(join(root,'research','005930','00000.json.gz'))));assert.equal(raw.nextBefore,p.before);
+  if(failures++===0)throw Object.assign(Error('local queue'),{status:429,code:'chart-queue-timeout',retryAfter:2});
+  return {candles:[candle('2026-05-04T09:01:00+09:00')],nextBefore:null};
+ },{concurrency:8,delay:async ms=>waits.push(ms)});
+ await service.start('owner',{},range);const done=await settled(service);
+ assert.equal(done.status,'finished');assert.equal(done.pages,2);assert.equal(done.readConcurrency,4);assert.equal(done.queueRetries,1);
+ assert.equal(requests[1],requests[2]);assert.equal(waits.reduce((a,b)=>a+b,0),2000);assert.deepEqual(done.deferred,[]);
+});
+
+test('persistent local congestion pauses after bounded retries without losing the cursor',async t=>{
+ let calls=0;const waits=[];
+ const {service}=await fixture(t,async(env,kind)=>{
+  if(kind==='stocks')return [{symbol:'005930'}];calls++;
+  throw Object.assign(Error('local queue'),{status:429,code:'chart-queue-timeout',retryAfter:1});
+ },{concurrency:8,delay:async ms=>waits.push(ms)});
+ await service.start('owner',{},range);const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.equal(calls,4);assert.equal(paused.errorCode,'chart-queue-timeout');
+ assert.equal(paused.pages,0);assert.equal(paused.currents['005930'].pages,0);assert.equal(paused.readConcurrency,1);
+ assert.equal(paused.queueRetries,3);assert.equal(waits.reduce((a,b)=>a+b,0),3000);assert.deepEqual(paused.deferred,[]);
+});
+
+test('stopping during local congestion wait prevents retry and keeps the checkpoint',async t=>{
+ let entered,release,calls=0;const waiting=new Promise(r=>entered=r),gate=new Promise(r=>release=r);
+ const {service}=await fixture(t,async(env,kind)=>{
+  if(kind==='stocks')return [{symbol:'005930'}];calls++;
+  throw Object.assign(Error('local queue'),{status:429,code:'chart-queue-timeout',retryAfter:20});
+ },{delay:async()=>{entered();await gate;}});
+ await service.start('owner',{},range);await waiting;service.stop('owner');release();const paused=await settled(service);
+ assert.equal(paused.status,'paused');assert.equal(calls,1);assert.equal(paused.pages,0);assert.equal(paused.currents['005930'].pages,0);
+});
+
+test('eight research workers keep at most four new reads after local congestion',async t=>{
+ const symbols=['005930','000020','000040','000050','000070','000080','000087','0000D0'];
+ let entered=0,releaseWave,later=0,peakLater=0;const wave=new Promise(r=>releaseWave=r),counts=new Map();
+ const {service}=await fixture(t,async(env,kind,p)=>{
+  if(kind==='stocks')return symbols.map(symbol=>({symbol}));
+  const count=(counts.get(p.symbol)??0)+1;counts.set(p.symbol,count);
+  if(count===1){if(++entered===8)releaseWave();await wave;
+   if(p.symbol==='005930')throw Object.assign(Error('local queue'),{status:429,code:'chart-queue-timeout',retryAfter:1});
+   await new Promise(r=>setImmediate(r));
+  }else{later++;peakLater=Math.max(peakLater,later);await new Promise(r=>setImmediate(r));later--;}
+  return {candles:[candle(count===1||p.symbol==='005930'&&count===2?'2026-10-01T09:01:00+09:00':'2026-05-04T09:01:00+09:00')],
+   nextBefore:count===1||p.symbol==='005930'&&count===2?'2026-10-01T09:01:00+09:00':null};
+ },{concurrency:8});
+ await service.start('owner',{},range);const done=await settled(service);
+ assert.equal(done.status,'finished');assert.equal(done.pages,16);assert.equal(done.completed.length,8);
+ assert.equal(done.readConcurrency,4);assert.ok(peakLater<=4);assert.equal(done.queueRetries,1);
+});

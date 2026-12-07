@@ -91,6 +91,8 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
     manifest.currents??={};
     if(manifest.current)manifest.currents[manifest.current.symbol]??=manifest.current;
     manifest.concurrency=concurrency;
+    manifest.readConcurrency=Number.isInteger(manifest.readConcurrency)&&manifest.readConcurrency>=1?Math.min(concurrency,manifest.readConcurrency):concurrency;
+    manifest.queueRetries??=0;
     manifest.status='running';delete manifest.errorStatus;delete manifest.errorCode;delete manifest.pauseReason;manifest.message='기존 API 연결을 확인하고 있습니다.';
     const item={manifest,stop:false};running.set(id,item);
     async function persist(){manifest.current=Object.values(manifest.currents)[0]??null;manifest.updatedAt=now();const file=join(dir,'manifest.json');await writeFile(file+'.tmp',JSON.stringify(manifest));await replace(file+'.tmp',file);}
@@ -112,6 +114,30 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
         }
         manifest.total=manifest.symbols.length;
         let consecutiveFailures=0,fatal=null;
+        const reads=new Set();
+        async function readCandles(params){
+          for(let retries=0;;){
+            // Reduce only research admission after local congestion. Every actual
+            // request still uses the shared transport and its learned API pacing.
+            while(reads.size>=manifest.readConcurrency&&!item.stop&&!fatal)await Promise.race(reads);
+            if(item.stop||fatal)return null;
+            let release,error,result;
+            const done=new Promise(resolve=>{release=resolve;});reads.add(done);
+            try{result=await readPage(env,'candles',params);}catch(e){error=e;}
+            finally{reads.delete(done);release();}
+            if(!error)return result;
+            if(error.status!==429||error.code!=='chart-queue-timeout'||retries>=3)throw error;
+            retries++;
+            await commit(()=>{
+              manifest.readConcurrency=Math.max(1,Math.floor(manifest.readConcurrency/2));manifest.queueRetries++;
+              manifest.message='공통 시세 대기열 혼잡으로 수집 동시 조회를 '+manifest.readConcurrency+'개로 줄였습니다. 저장 지점에서 자동 재시도합니다.';
+            });
+            const seconds=Number(error.retryAfter);
+            let wait=Number.isFinite(seconds)&&seconds>0?Math.max(1000,Math.ceil(seconds*1000)):1000;
+            // Stop/auth failures interrupt the wait; no cursor changes before success.
+            while(wait>0&&!item.stop&&!fatal){const step=Math.min(wait,1000);await delay(step);wait-=step;}
+          }
+        }
         const pending=manifest.symbols.filter(symbol=>!manifest.completed.includes(symbol)&&!manifest.unavailable.some(s=>s.symbol===symbol));
         // Resume every interrupted cursor first, including the legacy single cursor.
         pending.sort((a,b)=>Number(!!manifest.currents[b])-Number(!!manifest.currents[a]));
@@ -128,11 +154,11 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
             // the next; an extra fixed sleep would duplicate that pacing.
             let page,deferred=false;
             for(let attempt=0;attempt<3&&!item.stop&&!fatal;attempt++){
-              try { page=await readPage(env,'candles',{symbol,before:progress.before});consecutiveFailures=0;break; }
+              try { page=await readCandles({symbol,before:progress.before});consecutiveFailures=0;break; }
               catch(e){
                 if(e.status===404){await commit(()=>{manifest.unavailable.push({symbol,status:404});});consecutiveFailures=0;finished=true;break;}
                 // Only upstream server errors are isolated to a symbol. Authentication,
-                // rate limits, network failures and malformed candles still pause the job.
+                // supplier rate limits, network failures and malformed candles still pause the job.
                 if(![500,502,504].includes(e.status))throw e;
                 if(attempt<2){
                   manifest.message=symbol+' 조회 오류: 잠시 후 재시도 '+(attempt+1)+'/2';
@@ -193,6 +219,8 @@ export function createLocalResearch({ root, readPage, delay = pause, now = () =>
       }catch(e){
         manifest.status='paused';manifest.errorStatus=e.status??null;manifest.errorCode=e.code??null;
         if(e.researchPauseReason){manifest.pauseReason=e.researchPauseReason;manifest.message='3개 종목의 조회가 연속 실패해 추가 요청을 중단했습니다. 공급원 상태를 확인한 뒤 이어받아 주세요.';}
+        else if(e.code==='chart-queue-timeout')manifest.message='공통 시세 대기열 혼잡이 재시도 후에도 계속돼 중단했습니다. 저장 지점과 감속 설정을 보존했습니다. 잠시 후 이어받아 주세요.';
+        else if(e.status===429)manifest.message='토스 API 요청 제한(429)으로 중단했습니다. 제한 대기 후 저장 지점에서 이어받아 주세요.';
         else manifest.message=[401,403,503].includes(e.status)?'기존 API 인증·연결을 확인한 뒤 이어받아 주세요.':'조회 오류로 중단했습니다. 저장한 페이지부터 이어받을 수 있습니다.';
       }
       finally {await commit();running.delete(id);}

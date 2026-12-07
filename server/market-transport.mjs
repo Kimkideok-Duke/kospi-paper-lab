@@ -45,7 +45,7 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
       for(;;){
         while(state.pending.size >= (state.confirmed?Math.min(chartConcurrency,state.limit):1))await Promise.race(state.pending);
         const wait=Math.max(0,state.next-now(),state.remaining===0?state.refillAt-now():0);
-        if(now()+wait>deadline)throw new MarketTransportError(429,'MARKET_DATA_CHART',path,Math.max(1,Math.ceil(wait/1000)));
+        if(now()+wait>deadline)throw Object.assign(new MarketTransportError(429,'MARKET_DATA_CHART',path,Math.max(1,Math.ceil(wait/1000))),{code:'chart-queue-timeout'});
         if(wait){await sleep(wait);continue;} // Recheck cooldowns learned during the wait.
         break;
       }

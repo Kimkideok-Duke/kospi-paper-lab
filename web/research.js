@@ -14,7 +14,10 @@ async function refresh(){
   if(!initialized&&m.start){form.elements.start.value=m.start;form.elements.end.value=m.end;}initialized=true;
   const options=[{value:'',label:'최근 시작한 수집'},{value:'new',label:'새 기간 입력'},...(m.datasets??[]).map(d=>({value:d.start+'_'+d.end,label:d.start+' ~ '+d.end+' · '+d.status+' · '+d.completedCount+'/'+(d.total??'?')+'종목'}))];
   datasets.replaceChildren(...options.map(o=>{const option=document.createElement('option');option.value=o.value;option.textContent=o.label;return option;}));datasets.value=view;
-  output.textContent=[m.start?'조회 중인 자료: '+m.start+' ~ '+m.end:'수집 기록 없음',m.message,'상태: '+m.status,'완료 종목: '+(m.completed?.length??0)+' / '+(m.total??'?'),'조회 불가: '+(m.unavailable?.length??0),'조회 오류 보류: '+(m.deferred?.length??0)+' (미완료, 이어받기 대상)','저장 페이지: '+(m.pages??0),'저장 봉: '+(m.bars??0)+' (경계 중복 포함, 전체성 검증 전)'].join('\n');
+  output.textContent=[m.start?'조회 중인 자료: '+m.start+' ~ '+m.end:'수집 기록 없음',m.message,'상태: '+m.status,
+    ...(m.errorStatus?['오류 상태: '+m.errorStatus+(m.errorCode==='chart-queue-timeout'?' · 내부 요청 대기 혼잡':'')]:[]),
+    '수집 동시 조회: '+(m.readConcurrency??m.concurrency??1)+'개 · 내부 대기 재시도: '+(m.queueRetries??0)+'회',
+    '완료 종목: '+(m.completed?.length??0)+' / '+(m.total??'?'),'조회 불가: '+(m.unavailable?.length??0),'조회 오류 보류: '+(m.deferred?.length??0)+' (미완료, 이어받기 대상)','저장 페이지: '+(m.pages??0),'저장 봉: '+(m.bars??0)+' (경계 중복 포함, 전체성 검증 전)'].join('\n');
  }catch(e){if(current===version)output.textContent=e.message;}
 }
 form.addEventListener('input',()=>{initialized=true;view='new';datasets.value=view;version++;});

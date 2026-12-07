@@ -34,6 +34,8 @@ export class TossError extends Error {
     super(details[status] ?? "토스증권 시세를 가져오지 못했습니다.");
     this.status = status;
     this.group = context.group ?? null; this.endpoint = context.endpoint ?? null; this.retryAfter = context.retryAfter ?? null;
+    // Preserve only this local diagnostic, never supplier messages or response bodies.
+    this.code = context.code === 'chart-queue-timeout' ? context.code : null;
   }
 }
 
