@@ -4,7 +4,8 @@ export function enableStagedEntry(s,now){
  if(s.stagedEntryPolicy?.version===STAGED_ENTRY_VERSION)return false;
  s.stagedEntryPolicy={version:STAGED_ENTRY_VERSION,initialPct:30,additionPct:30,minDelayMs:10*MIN,confirmations:2,appliedAt:now};
  for(const o of s.paperOrders)if(o.side==='BUY'&&active(o)){o.status='CANCELED';o.note='초기30%·단계 진입 전환: 미체결 매수 잔량 재검토';}
- for(const p of s.positions)p.stagedEntry??={version:STAGED_ENTRY_VERSION,stage:1,lastFillAt:now,lastFillPrice:p.entryUsd??p.entryPrice??p.entry,reviews:[],adopted:true};
+ for(const p of s.positions){const last=s.trades.findLast(t=>t.symbol===p.symbol&&t.side==='BUY'),native=p.marketCountry==='US'||s.usReversal?last?.priceUsd:last?.price;
+  p.stagedEntry??={version:STAGED_ENTRY_VERSION,stage:1,lastFillAt:now,lastFillPrice:Number.isFinite(native)&&native>0?native:p.entryUsd??p.entryPrice??p.entry,reviews:[],adopted:true};}
  s.paperModel.version=s.paperModel.code+':'+(s.versions.length+1)+':'+STAGED_ENTRY_VERSION;
  s.versions.push({id:s.paperModel.version,time:now,tradeCount:s.trades.length,rules:'사용자 요청: 종목별 초기/추가 단계당 평가자산30% 이내(비용 포함) · 5분 추적2회/직전 체결 후10분 · 수익/추세 확인 후 증액 · 기존 보유 보존/손절선 하향 금지'});return true;
 }
