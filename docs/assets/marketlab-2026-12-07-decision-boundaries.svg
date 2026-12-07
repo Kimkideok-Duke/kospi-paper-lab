@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1040" viewBox="0 0 1280 1040">
+<rect width="1280" height="1040" fill="#f1f5fa"/>
+<text x="62" y="72" font-size="34" font-weight="700" fill="#14273f">후보·예산·매도 목적의 경계를 함께 확인한다</text>
+<text x="64" y="116" font-size="22" fill="#526882">12월7일 최종 구현의 개념도 / 초기 모의 기준</text>
+<rect x="62" y="156" width="1156" height="68" rx="14" fill="#21384f"/>
+<text x="93" y="199" font-size="25" font-weight="700" fill="#ffffff">매수: 원래 전략 자격을 갖춘 뒤에도 매 체결 전 재검사</text>
+<rect x="62" y="253" width="366" height="190" rx="16" fill="#ffffff"/>
+<text x="89" y="297" font-size="26" font-weight="700" fill="#14273f">후보 범위·유동성</text>
+<text x="89" y="341" font-size="22" fill="#526882">일반 후보 상위30</text>
+<text x="89" y="380" font-size="22" fill="#526882">최근 거래대금·지속성</text>
+<text x="89" y="419" font-size="22" fill="#526882">양방향 호가·주문 크기</text>
+<rect x="457" y="253" width="366" height="190" rx="16" fill="#ffffff"/>
+<text x="484" y="297" font-size="26" font-weight="700" fill="#14273f">완료 봉의 추가 근거</text>
+<text x="484" y="341" font-size="22" fill="#526882">추세·모멘텀·가격 위치</text>
+<text x="484" y="380" font-size="22" fill="#526882">거래량·OBV·과열 확인</text>
+<text x="484" y="419" font-size="22" fill="#526882">부족·만료 자료는 보류</text>
+<rect x="852" y="253" width="366" height="190" rx="16" fill="#deeee6"/>
+<text x="879" y="297" font-size="26" font-weight="700" fill="#235844">단계별 자금 사용</text>
+<text x="879" y="341" font-size="22" fill="#235844">초기·추가 회당30% 이내</text>
+<text x="879" y="380" font-size="22" fill="#235844">추가:10분·새 봉2회 확인</text>
+<text x="879" y="419" font-size="22" fill="#235844">최종 비중 상한과 구분</text>
+<rect x="62" y="477" width="1156" height="68" rx="14" fill="#21384f"/>
+<text x="93" y="520" font-size="25" font-weight="700" fill="#ffffff">매도: 익절 대기와 실제 보호 청산의 실행 경로를 분리</text>
+<rect x="62" y="574" width="559" height="209" rx="16" fill="#ffffff"/>
+<text x="91" y="621" font-size="28" font-weight="700" fill="#14273f">익절 지정가</text>
+<text x="91" y="666" font-size="23" fill="#526882">목표가 이상인 매수호가에서 체결</text>
+<text x="91" y="707" font-size="23" fill="#526882">기존 잔량 참여율 유지</text>
+<text x="91" y="748" font-size="23" font-weight="700" fill="#235844">보호 태그로 목표가를 낮추지 않음</text>
+<rect x="651" y="574" width="567" height="209" rx="16" fill="#fff0df"/>
+<text x="680" y="621" font-size="28" font-weight="700" fill="#74492a">손절·교체·마감 등 청산</text>
+<text x="680" y="666" font-size="23" fill="#74492a">실제 사유 발생 시 익절 주문 취소</text>
+<text x="680" y="707" font-size="23" fill="#74492a">해당 시장성 매도 주문으로 대체</text>
+<text x="680" y="748" font-size="23" font-weight="700" fill="#74492a">최신 호가·잔량·자격 검사 유지</text>
+<rect x="62" y="817" width="1156" height="105" rx="16" fill="#e0e8f2"/>
+<text x="91" y="859" font-size="24" font-weight="700" fill="#263f5e">변경 중에도 보존하는 경계</text>
+<text x="91" y="899" font-size="21" fill="#405d7d">과거 체결·비용·원가 / 확정 보호선 하향 금지 / 실제 현금·예약금 / 당일 청산 우선</text>
+<text x="64" y="973" font-size="20" fill="#526882">코드로 직접 제작한 설명 도식. 개인 계좌·가격 자료와 가상 성과 그래프를 사용하지 않았다.</text>
+<text x="64" y="1011" font-size="20" fill="#526882">기능·경계 검증과 별개로, 지수 대비 수익 개선은 독립 자료로 확인해야 한다.</text>
+</svg>

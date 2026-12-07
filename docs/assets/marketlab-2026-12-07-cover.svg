@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#111d30"/>
+<rect x="72" y="70" width="190" height="42" rx="21" fill="#29483f"/>
+<text x="167" y="98" text-anchor="middle" font-size="19" font-weight="700" fill="#a3e9ca">MARKETLAB 11</text>
+<text x="72" y="220" font-size="52" font-weight="700" fill="#f6f8fc">매수 후보를 좁히고,</text>
+<text x="72" y="297" font-size="52" font-weight="700" fill="#f6f8fc">익절 주문의 뜻을 지키다</text>
+<text x="75" y="357" font-size="24" fill="#b4c4dc">완료 봉의 근거 · 단계별 예산 · 매도 목적의 경계</text>
+<rect x="74" y="424" width="350" height="127" rx="18" fill="#20344d"/>
+<text x="101" y="468" font-size="19" fill="#a1bada">SIGNAL</text>
+<text x="101" y="512" font-size="27" font-weight="700" fill="#f6f8fc">지표와 유동성 확인</text>
+<rect x="454" y="424" width="350" height="127" rx="18" fill="#29483f"/>
+<text x="481" y="468" font-size="19" fill="#a3e9ca">BUDGET</text>
+<text x="481" y="512" font-size="27" font-weight="700" fill="#f6f8fc">초기·추가 단계30%</text>
+<rect x="834" y="424" width="370" height="127" rx="18" fill="#20344d"/>
+<text x="861" y="468" font-size="19" fill="#a1bada">ORDER</text>
+<text x="861" y="512" font-size="27" font-weight="700" fill="#f6f8fc">익절과 보호를 구분</text>
+<text x="75" y="637" font-size="20" fill="#b4c4dc">모의 엔진 개발 기록 / 수익 개선 검증과 구분</text>
+<text x="1070" y="637" font-size="20" fill="#b4c4dc">2026.12.07</text>
+</svg>
