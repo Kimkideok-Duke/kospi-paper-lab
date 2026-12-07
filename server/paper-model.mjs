@@ -1,3 +1,4 @@
+import {liquidityDecision} from './liquidity-policy.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
@@ -192,6 +193,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const pending = (symbol, side) => state.paperOrders.some(o => activeOrder(o) && o.symbol === symbol && o.side === side);
   function newOrder(stock, side, quantity, quote, reason, plan = {}) {
     if(state.adaptiveStrategy?.enabled){const plan=adaptiveBuyPlan(state,stock,now);reason+=' · 종목별 '+plan.mode+' / 시장 '+plan.marketRegime+(plan.volatility!==undefined?' / 5분 변동폭 '+plan.volatility?.toFixed(2)+'%':'');}
+    if(side==='BUY'&&stock.liquidity?.version)reason+=' · 유동성 확인 '+(stock.liquidity.rank?'거래대금 '+stock.liquidity.rank+'위':'지수·인버스 전용')+' / 최근5·15분 '+Math.round(stock.liquidity.turnover5).toLocaleString('ko-KR')+' / '+Math.round(stock.liquidity.turnover15).toLocaleString('ko-KR')+' '+stock.liquidity.currency;
     state.nextPaperOrder = (state.nextPaperOrder ?? 0) + 1;
     state.paperOrders.push({ id: "sim:" + market + ":" + state.nextPaperOrder, symbol: stock.symbol, name: stock.name, type: stock.type,
       side, quantity, filledQuantity: 0, status: "PENDING", reference: quote.price,
@@ -200,6 +202,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       createdAt: now, expiresAt: Math.min(now + (plan.ttlSeconds ?? config.ttlSeconds) * 1000, regularEnd), reason, source: reason.startsWith("장중 ") ? "event" : source,
       strategyVersion: state.paperModel.version, config: { ...config }, note: "최신 호가와 잔량 확인 중" });
     if(sessionKind)state.paperOrders.at(-1).sessionKind=sessionKind;
+    if(stock.liquidity?.version)state.paperOrders.at(-1).liquidity=structuredClone(stock.liquidity);
     if(stock.stagedEntry)state.paperOrders.at(-1).stagedEntry=structuredClone(stock.stagedEntry);
     if(stock.isAddition)state.paperOrders.at(-1).isAddition=true;
     if(stock.rotation)state.paperOrders.at(-1).rotation=structuredClone(stock.rotation);
@@ -218,6 +221,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if((state.manualSaleBlocks?.[o.symbol]?.until??0)>now){o.status='CANCELED';o.note='사용자 매도 후 당일 재매수 보류';continue;}
     if(reversal&&!o.inverse&&!o.directional&&!reversalAssetDecision(state,o).allowed){o.status='CANCELED';o.note='반등 자산 범위: 채권·금리·현금성/미분류 ETF 매수 제외';continue;}
     const q = quotes.get(o.symbol);
+    const liquidity=liquidityDecision(state,o,now);if(!liquidity.allowed){o.status='CANCELED';o.note='유동성 재검사: '+liquidity.reason;continue;}
     const adaptive=adaptiveBuyPlan(state,o,now);
     if(state.stagedEntryPolicy&&(!Number.isFinite(o.stagedEntry?.capKrw)||!Number.isFinite(o.stagedEntry?.spentKrw))){o.status='CANCELED';o.note='단계별 매수 예산 확인 불가';continue;}
     if(!stageBuyAllowed(state,o,state.positions.find(p=>p.symbol===o.symbol),q,{now,market,fx:fx.rate,plan:adaptive})){o.status="CANCELED";o.note="추가매수 단계 수익/추세 재확인 실패";continue;}
@@ -289,6 +293,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       observation.decision = '손절 후 30분 대기';
       continue;
     }
+    const liquiditySignal=liquidityDecision(state,c,now);if(!liquiditySignal.allowed){observation.decision=liquiditySignal.reason;continue;}
     const adaptive=adaptiveBuyPlan(state,c,now);
     if(adaptive&&!adaptive.canBuy){observation.decision='종목별 동적 기준: '+adaptive.note;continue;}
     if (riskPause) {
@@ -331,6 +336,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     let quantity = Math.floor(budget / (limit * fx.rate * (1 + (config.commissionBps + config.fxSpreadBps) / 10000)));
     while (quantity > 0 && amounts(limit, quantity, "BUY", c.type, market, fx.rate, config).settlement > budget) quantity--;
     if (quantity < 1) continue;
+    const liquidity=liquidityDecision(state,c,now,{book:books.get(c.symbol),quantity,price:limit,heldQuantity:held?.quantity??0,requireBook:true});if(!liquidity.allowed){observation.decision=liquidity.reason;continue;}c.liquidity=liquidity;
     if(c.isAddition)for(const o of state.paperOrders.filter(o=>activeOrder(o)&&o.symbol===c.symbol&&o.side==='SELL'&&o.executionStyle==='RESTING_TAKE_PROFIT')){o.status='CANCELED';o.note='추가매수 단계 승인: 보유 수량·평균 매수가 변경 후 목표가 재설정';}
     observation.decision = immediate ? "즉시 지정가" : "눌림 지정가";
     newOrder(c, "BUY", quantity, q, c.reason + (c.directional?' · 상승 방향성 신호 시장성 지정가':c.inverse?' · 인버스 신호 시장성 지정가':reversal?" · 반등 신호 시장성 지정가":immediate ? " · 강한 상승세/뉴스 반응 즉시 체결 우선" : " · 눌림 가격 사전 지정 주문"), {
@@ -367,6 +373,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       order.lastProtectionBook = time;
       order.reprices = (order.reprices ?? 0) + 1;
     }
+    if(order.side==='BUY'){const liquidity=liquidityDecision(state,order,now,{book,quantity:order.quantity-order.filledQuantity,price:order.limitPrice,heldQuantity:state.positions.find(p=>p.symbol===order.symbol)?.quantity??0,requireBook:true});if(!liquidity.allowed){order.status='CANCELED';order.note='체결 전 유동성 검사: '+liquidity.reason;continue;}if(liquidity.version)order.liquidity=liquidity;}
     for (const level of levels) {
       if (order.filledQuantity >= order.quantity) break;
       if (order.side === "BUY" ? level.price > order.limitPrice : level.price < order.limitPrice) continue;
@@ -439,7 +446,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage },
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
-        stagedEntry:order.stagedEntry?structuredClone(order.stagedEntry):null, rotation:order.rotation??null, intraday:structuredClone(position.intraday??order.intraday??null), intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
+        stagedEntry:order.stagedEntry?structuredClone(order.stagedEntry):null, liquidity:order.liquidity??null, rotation:order.rotation??null, intraday:structuredClone(position.intraday??order.intraday??null), intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
         costEffectKrw: order.side === "SELL" ? realized - priceEffectKrw - fxEffectKrw : 0,
         ...(market === "US" ? { currency: "USD", priceUsd: level.price, amountUsd: level.price * quantity, fxRate: fx.rate, fxTime: fx.from } : {}) };
       state.trades.push(trade); trades.push(trade);

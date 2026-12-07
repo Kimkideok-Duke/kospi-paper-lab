@@ -1,3 +1,4 @@
+import { enableLiquidityPolicy } from '../server/liquidity-policy.mjs';
 import { enableAdaptiveIndicators } from '../server/adaptive-strategy.mjs';
 import { enableAdaptive } from '../server/adaptive-strategy.mjs';
 import { enableDomesticReversal } from '../server/domestic-reversal.mjs';
@@ -145,6 +146,7 @@ test("opening news informs ETF entry without reducing allocation and an off-sche
   const costFixture = upgradeCostFixture(JSON.parse(database.prepare("SELECT state FROM campaign WHERE id=1").get().state), "KR", Date.now());
   // Preserve this test's original cost/auth scenario; indicator integration is tested separately.
   enableAdaptiveIndicators(costFixture,'KR',Date.now());costFixture.adaptiveStrategy.enabled=false;
+  enableLiquidityPolicy(costFixture,'KR',Date.now());costFixture.liquidityPolicy.enabled=false;
   costFixture.capitalRisk.enabled = false;
   // This fixture isolates legacy cost/auth arithmetic; adaptive behavior has separate integration tests.
   enableAdaptive(costFixture,Date.now());costFixture.adaptiveStrategy.enabled=false;

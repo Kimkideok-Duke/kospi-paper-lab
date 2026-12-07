@@ -1,3 +1,4 @@
+import {liquidityRankDecision,liquidityDecision} from './liquidity-policy.mjs';
 import { technicalIndicators } from './technical-indicators.mjs';
 import { INDICATOR_VERSION, indicatorPlan, indicatorPurpose, manageIndicatorPosition } from './indicator-policy.mjs';
 // Bounded, causal paper-only rules. All inputs come from existing reads.
@@ -35,10 +36,12 @@ export async function prepareAdaptiveCandidates(state,client,candidates,{now,sta
  if(state.adaptiveStrategy?.version!==INDICATOR_VERSION||!state.adaptiveStrategy.enabled)return candidates;
  const a=state.adaptiveStrategy,accepted=[];
  for(const c of candidates){
+  const rank=liquidityRankDecision(state,c,Date.now());if(!rank.allowed){a.decisions.push({time:Date.now(),symbol:c.symbol,accepted:false,note:rank.reason,liquidity:rank});continue;}
   if(c.technicalSeries)observeCandles(state,c.symbol,c.technicalSeries,{now:Date.now(),start,currency});
   const cached=a.assets[c.symbol]?.indicators;if(read&&(!cached||now-cached.asOf>=300000))await readIndicatorCandles(state,client,c.symbol,{now:Date.now(),start,currency});
-  const plan=adaptiveBuyPlan(state,c,Date.now());a.decisions.push({time:Date.now(),symbol:c.symbol,purpose:plan.purpose,accepted:plan.canBuy,note:plan.note,indicators:plan.indicators});
-  if(plan.canBuy){const {technicalSeries,...stock}=c;accepted.push({...stock,indicatorEntry:plan,reason:c.reason+' · 보조지표 '+plan.mode+' 복합 확인'});}
+  const liquidity=liquidityDecision(state,c,Date.now());if(!liquidity.allowed){a.decisions.push({time:Date.now(),symbol:c.symbol,accepted:false,note:liquidity.reason,liquidity});continue;}
+  const plan=adaptiveBuyPlan(state,c,Date.now());a.decisions.push({time:Date.now(),symbol:c.symbol,purpose:plan.purpose,accepted:plan.canBuy,note:plan.note,indicators:plan.indicators,liquidity});
+  if(plan.canBuy){const {technicalSeries,...stock}=c;accepted.push({...stock,liquidity,indicatorEntry:plan,reason:c.reason+' · 보조지표 '+plan.mode+' 복합 확인'});}
  }
  a.decisions=a.decisions.slice(-100);return accepted;
 }

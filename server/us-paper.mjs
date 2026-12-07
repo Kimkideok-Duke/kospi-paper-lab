@@ -1,3 +1,4 @@
+import {updateLiquidityRankings,liquidUniverse} from './liquidity-policy.mjs';
 import {heldStageCandidates,reviewStageCandidates} from './staged-entry.mjs';
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
@@ -85,7 +86,8 @@ export async function scanUs(state, slot, client, calendar) {
   const freshRankings = recent(Date.parse(rankings?.rankedAt), Date.now(), 20 * 60_000);
   const ranked = new Map(freshRankings ? (rankings.rankings ?? []).filter(row => row.currency === "USD").map(row => [row.symbol, row]) : []);
   const universe = state.universe.stocks;
-  const liquid = universe.filter(stock => ranked.has(stock.symbol));
+  updateLiquidityRankings(state,rankings,{market:'US',now:Date.now(),start:slot.regularStart});
+  const liquid = state.liquidityPolicy?.enabled?liquidUniverse(state,universe,Date.now()):universe.filter(stock => ranked.has(stock.symbol));
   const symbols = [...new Set([...liquid.map(stock => stock.symbol), ...state.positions.map(p => p.symbol),
     ...(state.paperOrders ?? []).filter(o => ["PENDING", "PARTIAL_FILLED"].includes(o.status)).map(o => o.symbol), "SPY", "QQQ", "SH"])];
   const [quotes, currency, news] = await Promise.all([
@@ -130,7 +132,7 @@ export async function scanUs(state, slot, client, calendar) {
     shortlisted=decision?liquid.flatMap(stock=>{
       const q=quotes.get(stock.symbol);
       return !state.positions.some(p=>p.symbol===stock.symbol)&&fresh(q,Date.now(),slot.regularStart)&&q.price*fx.rate<=budget&&reversalCanEnter(state,stock.symbol,Date.now())?[{...stock,q}]:[];
-    }).sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
+    }).sort((a,b)=>(state.liquidityPolicy?.enabled?(state.liquiditySnapshot?.entries[a.symbol]?.rank??101)-(state.liquiditySnapshot?.entries[b.symbol]?.rank??101):0)||reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
     if(decision){
       shortlisted=await filterReversalAssets(state,client,shortlisted,slot.date,Date.now());
       a.lastDecision={date:slot.date,time:Date.now(),signals:shortlisted.length,rankedAt:a.candidateRankedAt};

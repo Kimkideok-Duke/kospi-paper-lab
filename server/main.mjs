@@ -1,3 +1,4 @@
+import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
 import {refreshLeverageInfo,enableIntradayPolicy} from './leverage-intraday.mjs';
@@ -158,6 +159,7 @@ async function runMarketCheck(env, slot) {
     enableIntradayPolicy(state,"KR",Date.now());enableRotation(state,Date.now());enableStagedEntry(state,Date.now());
     enableDomesticReversal(state,'KR',Date.now());
     enableAdaptiveIndicators(state,'KR',Date.now());
+    enableLiquidityPolicy(state,'KR',Date.now());
     syncDailyReviews(state, "KR", Date.now(), {pastOnly:true});
     const previous = state.scans.find(item => (item.id === slot.id || (!slot.manual && slot.minute === 0 && item.id === slot.id.slice(0, -3))) && item.status !== "error");
     if (previous && slot.manual) {
@@ -244,6 +246,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
     enableIntradayPolicy(state,"US",Date.now());enableRotation(state,Date.now());enableStagedEntry(state,Date.now());
     enableUsReversal(state,'US',Date.now());
     enableAdaptiveIndicators(state,'US',Date.now());
+    enableLiquidityPolicy(state,'US',Date.now());
     syncDailyReviews(state, "US", Date.now(), {pastOnly:true});
     let tokenPayload = credentials.access_token;
     const writeUs = async value => {
@@ -379,7 +382,8 @@ async function runMonitor(env, now = Date.now()) {
         const intradayChanged=enableIntradayPolicy(state,market,now);enableRotation(state,now);const stagedChanged=enableStagedEntry(state,now);
         const reversalChanged=market==='KR'?enableDomesticReversal(state,market,now):enableUsReversal(state,market,now);
         const indicatorsChanged=enableAdaptiveIndicators(state,market,now);
-        const adaptiveChanged=reversalChanged||indicatorsChanged;
+        const liquidityChanged=enableLiquidityPolicy(state,market,now);
+        const adaptiveChanged=reversalChanged||indicatorsChanged||liquidityChanged;
         ensureAnalysisHealth(state,now);
         syncDailyReviews(state, market, now, {pastOnly:true});
         let tokenPayload = credentials.access_token;

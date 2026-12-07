@@ -61,7 +61,7 @@ function decision(state,t,market,date){
   const alternative=later&&Number.isFinite(price)&&Number.isFinite(rate)?{time:later.time,price:later.price,grossDifferenceKrw:Math.round((t.side==='BUY'?price-later.price:later.price-price)*t.quantity*rate),
     text:'5분 뒤 관측 시세와의 가격차 참고액. 같은 수량·체결 당시 환율을 고정한 사후 비교이며 호가·체결 가능성·추가 비용을 재현한 수익이 아닙니다.'}:null;
   const order=(state.paperOrders??[]).find(o=>o.id===t.orderId);
-  return {id:t.id,time:t.time,symbol:t.symbol,name:t.name,side:t.side,quantity:t.quantity,price,amount:t.amount,cashAmount:t.cashAmount??t.amount,realized:t.realized??0,costs:t.costs??null,reason:t.reason??'당시 판단 이유가 저장되지 않았습니다.',source:t.source??'batch',adaptive:t.adaptive??null,strategyVersion:t.strategyVersion??'이전 방식',
+  return {id:t.id,time:t.time,symbol:t.symbol,name:t.name,side:t.side,quantity:t.quantity,price,amount:t.amount,cashAmount:t.cashAmount??t.amount,realized:t.realized??0,costs:t.costs??null,reason:t.reason??'당시 판단 이유가 저장되지 않았습니다.',source:t.source??'batch',adaptive:t.adaptive??null,liquidity:t.liquidity??null,strategyVersion:t.strategyVersion??'이전 방식',
     orderEvidence:order?{createdAt:order.createdAt,reference:order.reference,limitPrice:order.limitPrice,status:order.status,note:order.note}:null,
     alternative,alternativeNote:alternative?null:'해당 종목의 5~7분 뒤 시세가 저장되지 않아 기다렸을 때의 결과를 비교할 수 없습니다.'};
 }

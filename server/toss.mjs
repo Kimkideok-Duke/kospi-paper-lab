@@ -1,3 +1,4 @@
+import {updateLiquidityRankings,liquidUniverse} from './liquidity-policy.mjs';
 import {heldStageCandidates,reviewStageCandidates} from './staged-entry.mjs';
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
@@ -242,6 +243,8 @@ export async function scan(state, slot, client, now) {
   const regularEnd = activeWindow?.end??Date.parse(regular.singlePriceAuctionStartTime ?? regular.endTime);
   const ranked = new Map(nearby(Date.parse(rankings?.rankedAt), Date.now(), 20 * 60_000)
     ? rankings.rankings.map(item => [item.symbol, item]) : []);
+  updateLiquidityRankings(state,rankings,{market:'KR',now:Date.now(),start:regularStart});
+  const liquid=liquidUniverse(state,universe,Date.now());
   const index = indicators?.find(item => item.symbol === "KOSPI");
   const benchmark = indexCandles?.candles?.find(item => item.timestamp.slice(0, 10) < slot.date);
   const indexChange = activeWindow?.kind!=="NXT_PRE" && index && benchmark ? rate(Number(index.lastPrice), Number(benchmark.closePrice)) : null;
@@ -258,12 +261,12 @@ export async function scan(state, slot, client, now) {
   const current = Date.now();
   const reversal=reversalEnabled(state);
   if(reversal&&!slot.event&&!slot.manual)await refreshReversalDaily(state,client,slot.date,current);
-  let eligible = phase === "trade" ? shortlist(universe, quotes, prior, context, current, regularStart,
+  let eligible = phase === "trade" ? shortlist(liquid, quotes, prior, context, current, regularStart,
     new Set(state.positions.map(p => p.symbol)), state.cash) : [];
   if(reversal){
     const decision=phase==='trade'&&!nxtSession&&!slot.manual&&!slot.event&&reversalDecisionWindow(state,Date.now());
-    eligible=decision?universe.filter(s=>!state.positions.some(p=>p.symbol===s.symbol)&&reversalCanEnter(state,s.symbol,Date.now()))
-      .sort((a,b)=>reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
+    eligible=decision?liquid.filter(s=>!state.positions.some(p=>p.symbol===s.symbol)&&reversalCanEnter(state,s.symbol,Date.now()))
+      .sort((a,b)=>(state.liquidityPolicy?.enabled?(state.liquiditySnapshot?.entries[a.symbol]?.rank??101)-(state.liquiditySnapshot?.entries[b.symbol]?.rank??101):0)||reversalMetrics(state,a.symbol,Date.now()).rsi-reversalMetrics(state,b.symbol,Date.now()).rsi||a.symbol.localeCompare(b.symbol)):[];
     if(decision){
       eligible=await filterReversalAssets(state,client,eligible,slot.date,Date.now());
       state.domesticReversal.lastDecision={date:slot.date,time:Date.now(),signals:eligible.length,ready:Object.keys(state.domesticReversal.assets).filter(s=>reversalMetrics(state,s,Date.now())).length};

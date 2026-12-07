@@ -80,10 +80,10 @@ export async function refreshReversalDaily(state,client,date,now,{limit=20}={}){
   const a=model(state),market=marketOf(state),reference=referenceOf(state),previousDate=state.calendar?.result?.previousBusinessDay?.date;
   if(!previousDate)return;
   const held=new Set(state.positions.map(p=>p.symbol));
-  const targets=market==='US'?(a.candidateSymbols??[]):(state.universe?.stocks??[]).map(p=>p.symbol);
+  const targets=market==='US'?(a.candidateSymbols??[]):state.liquidityPolicy?.enabled?(state.universe?.stocks??[]).filter(p=>state.liquiditySnapshot?.entries?.[p.symbol]).map(p=>p.symbol):(state.universe?.stocks??[]).map(p=>p.symbol);
   const symbols=[...new Set([reference,...held,...targets])]
     .filter(s=>a.assets[s]?.asOf!==date&&now-(a.attempts[s]?.time??0)>=300000)
-    .sort((x,y)=>(x===reference?-2:held.has(x)?-1:0)-(y===reference?-2:held.has(y)?-1:0)||(a.attempts[x]?.time??0)-(a.attempts[y]?.time??0)||x.localeCompare(y));
+    .sort((x,y)=>(x===reference?-2:held.has(x)?-1:0)-(y===reference?-2:held.has(y)?-1:0)||(state.liquidityPolicy?.enabled?(state.liquiditySnapshot?.entries[x]?.rank??101)-(state.liquiditySnapshot?.entries[y]?.rank??101):0)||(a.attempts[x]?.time??0)-(a.attempts[y]?.time??0)||x.localeCompare(y));
   let count=0;
   for(const symbol of symbols){
     if(count++>=limit||(client.requests??0)>=32)break;
