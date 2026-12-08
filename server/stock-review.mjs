@@ -14,7 +14,7 @@ export function stockReview(report,chartAudit=null,rawTrades=[]) {
   const stocks=[...grouped].map(([symbol,rows])=>{
     rows.sort((a,b)=>a.time-b.time);
     const buys=rows.filter(t=>t.side==='BUY'),sells=rows.filter(t=>t.side==='SELL');
-    const explicitCosts=total(rows,t=>t.costs?total([t.costs.commission,t.costs.transactionTax,t.costs.fxSpread],v=>v):0);
+    const explicitCosts=total(rows,t=>t.costs?total([t.costs.commission,t.costs.transactionTax,t.costs.fxSpread,t.costs.estimatedWithholding??0],v=>v):0);
     const compared=rows.filter(t=>t.alternative),favorable=compared.filter(t=>t.alternative.grossDifferenceKrw>0);
     const realized=total(sells,t=>t.realized),buyReasons=reasons(buys),sellReasons=reasons(sells);
     const improvements=[],dayChart=dayChartAnalysis(rows,chartAudit?.records?.[symbol],report.market,rawTrades);

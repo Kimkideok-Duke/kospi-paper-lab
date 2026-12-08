@@ -1,4 +1,6 @@
 import {updateLiquidityRankings,liquidUniverse} from './liquidity-policy.mjs';
+import {allocationEnabled} from './regime-allocation.mjs';
+import {scanAllocation} from './regime-scan.mjs';
 import {heldStageCandidates,reviewStageCandidates} from './staged-entry.mjs';
 import {collectRotation} from './rotation.mjs';
 import {refreshLeverageInfo} from './leverage-intraday.mjs';
@@ -206,6 +208,7 @@ export async function scan(state, slot, client, now) {
     state.calendar = { date: slot.date, result: await client.get("market-calendar/KR", { date: slot.date }) };
   }
   const day = state.calendar.result;
+  if(allocationEnabled(state))return scanAllocation(state,slot,client,now);
   const phase = marketPhase(day, now, slot);
   if (phase === "closed") {
     const status = day?.today?.date === slot.date && day.today.integrated?.regularMarket ? "outside" : "closed";

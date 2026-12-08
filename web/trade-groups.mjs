@@ -14,7 +14,7 @@ export function groupTradeFills(trades) {
     const sum = field => fills.reduce((total,t) => total + (Number(t[field]) || 0),0);
     const quantity = sum('quantity');
     const costs = fills.every(t=>t.costs) ? Object.fromEntries(
-      ['commission','transactionTax','fxSpread','slippage'].map(field => [
+      ['commission','transactionTax','fxSpread','slippage','estimatedWithholding'].map(field => [
         field, fills.reduce((total,t)=>total + (t.costs[field] ?? 0),0)
       ])) : null;
     return {...latest, quantity, amount:sum('amount'), cashAmount:sum('cashAmount'),

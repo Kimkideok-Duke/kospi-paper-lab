@@ -150,7 +150,7 @@ function tradeList(trades, emptyText, grouped = true) {
       safe(t.symbol) + " · " + safe(t.type) + '</span></td><td><span class="side ' + (buy ? "buy" : "sell") + '">' +
       (buy ? "매수" : "매도") + '</span></td><td><strong>' + money(t.amount) + '</strong><div class="small">' +
       n.format(t.quantity) + (t.fills ? "주 · 평균 " : "주 × ") + (t.market === "US" ? dollars(t.priceUsd) + " · 환율 " + fixed.format(t.fxRate) + "원" : money(t.price)) +
-      (t.costs ? '<div class="small">현금 정산 ' + money(t.cashAmount) + ' · 비용 ' + money(t.costs.commission + t.costs.transactionTax + t.costs.fxSpread) + '</div>' : '') + '</div></td><td class="reason">' + safe(t.reason) +
+      (t.costs ? '<div class="small">현금 정산 ' + money(t.cashAmount) + ' · 비용 ' + money(t.costs.commission + t.costs.transactionTax + t.costs.fxSpread+(t.costs.estimatedWithholding??0)) + '</div>' : '') + '</div></td><td class="reason">' + safe(t.reason) +
       '<div class="small">' + safe(t.strategyVersion ?? '이전 모의 방식') + '</div></td><td class="' +
       tone(t.realized) + '">' + signed(t.realized) + '</td><td class="total"><strong>' + money(t.total) +
       '</strong><span class="small ' + tone(t.totalPnl) + '">누적 ' + signed(t.totalPnl) + "</span></td></tr>" + (t.fills ?
@@ -379,7 +379,7 @@ function renderAnalytics(s) {
   setText("#strategy-version", model?.version ?? "새 모델 초기화 대기");
   const c = a.costs ?? {};
   setText("#cost-summary", "누적 차감 비용 " + money(a.explicitCosts ?? 0) + " · 수수료 " + money(c.commission ?? 0) + " · 거래세 " + money(c.transactionTax ?? 0)
-    + " · 환전 스프레드 " + money(c.fxSpread ?? 0) + " / 호가 체결 가격차 " + signed(c.slippage ?? 0) + " (이미 체결가에 반영, 중복 차감 없음)"
+    + " · 환전 스프레드 " + money(c.fxSpread ?? 0) + ((c.estimatedWithholding??0)?" · ETF 추정 원천징수 "+money(c.estimatedWithholding):"") + " / 호가 체결 가격차 " + signed(c.slippage ?? 0) + " (이미 체결가에 반영, 중복 차감 없음)"
     + (isUs() ? " · 연간 추정 양도세 " + money(a.estimatedCapitalTax ?? 0) + " (현금 미차감)" : ""));
   $("#fx-attribution").hidden = !isUs();
   const fx = a.attribution ?? {};
@@ -423,6 +423,7 @@ function renderAnalytics(s) {
     (isUs()?'미국계좌 반등 전략 · 거래대금 상위100 주식·ETF 대상 · 미국 거래일과 달러 지표/거래 시점 환율로 원화 정산. ':'국내계좌 전체 반등 전략 · 기존 코스피 주식·ETF 대상. ')+'전일 RSI5≤25와 종가<5일선에서 진입하며 정규장 동안 정기 5분 분석마다 신규 진입을 다시 판단합니다. ATR5×1 손절(진입 시 1~20% 고정), 기존 보호 매도와 정규장 마감 전 당일 청산을 적용합니다. 최대 20종목·초기 종목당 평가자산 30% 이내로 진입하고, 수익·추세·거래량 추적 확인 후 회당 30% 이내 추가매수합니다. 수수료와 대기 주문 예약금을 제외한 실제 현금만 사용합니다. 손절 후 5거래일 대기·물타기 없음·일손실에 의한 매수 중단 없음·5초 보유 감시를 유지합니다. 신규 매수는 정규장, 손절은 자격 확인된 시간외 세션에도 적용합니다. 완료 일봉 자료 확인 '+r.ready+'/'+r.total+'종목. '+r.note+'. 손절가 체결은 보장되지 않습니다.');}
   $('#conditions-rules').textContent+=' 기본 반등 신규 매수는 주식과 식별된 주식형 ETF만 허용하며 채권·금리·현금성/채권혼합 ETF는 제외합니다. 자산 유형 미분류 ETF는 확인 전 진입을 보류하고 기존 보유분 매도는 유지합니다.';
   $('#conditions-rules').textContent+=' 하락장에는 '+(isUs()?'SH':'KODEX 인버스')+' 1배 인버스 ETF를 별도로 검토합니다. 시장 전일 대비 −0.75%·30분 −0.3%·30분 거래량가중평균 아래를 5분 간격 2회 확인하고 ETF 자체 상승·호가·유동성도 확인합니다. ATR5×1(1~20%) 손절, 시장 회복 2회 확인 또는 정규장 마감 5분 전 청산입니다. 모의 검증용 조건이며 수익성 입증 전입니다.';
+  if(s.regimeAllocation){const a=s.regimeAllocation;setText('#conditions-universe','국내 상장 일반ETF 6개 중 적격 리더1개와 현금');setText('#conditions-schedule','완료 일봉 · 월간/고변동 주간 재검토 · 5분 단계 확인 / 5초 체결 감시');setText('#conditions-rules','대응형 자산배분 · 변동성 비중 조절(response-08 운영 변형). 국내200·코스닥150·미국S&P500·금·국고채10년·CD ETF 중120일 상승률이 양수이고60일선 위인 리더를 선정합니다. 20일 연환산 변동성35% 초과 시 새 주에 리더를 재검토하고, 매일 선택 자산의60일선/20일 수익률로 위험을 점검합니다. 목표 비중은 min(100%,25%/변동성)이며 초기/추가 단계당30%,10분·새 완료봉2회·수익 확인을 유지합니다. 새 전략 ETF는 익일 보유하며 당일 강제청산·기존 반등/인버스 진입을 적용하지 않습니다. 실제 호가·0.2% 간격·하루 과거 평균 거래량1%·현금/잔량을 확인합니다. 첫 신규 매수는 전환 다음 거래일부터입니다. 기타ETF 양의 가격차익에15.4% 추정 원천징수를 반영하며 정확한 과표 세액은 아닙니다. 백테스트와 진입 속도·통합 일봉·체결 방식이 달라 연구 수익을 운영 수익으로 보장하지 않습니다. 현재 '+a.status+' · 목표 비중 '+Object.entries(a.weights??{}).map(([symbol,w])=>symbol+' '+(w*100).toFixed(2)+'%').join(', '));}
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;

@@ -1,4 +1,5 @@
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
+import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
 import {refreshLeverageInfo,enableIntradayPolicy} from './leverage-intraday.mjs';
@@ -442,7 +443,8 @@ async function runMonitor(env, now = Date.now()) {
           rememberSession(draft, market);
           activateDailyPolicy(draft, market, now);
           const calendar = draft.calendar.result, regular = market === "US" ? calendar.today.regularMarket : calendar.today.integrated?.regularMarket;
-          if(now-((market==='KR'?draft.domesticReversal:draft.usReversal)?.lastRefresh??0)>=60000)
+          if(market==='KR'&&allocationEnabled(draft))await refreshAllocationDaily(draft,reads,date,now);
+          if(!allocationEnabled(draft,market)&&now-((market==='KR'?draft.domesticReversal:draft.usReversal)?.lastRefresh??0)>=60000)
             await refreshReversalDaily(draft,reads,date,now,{limit:12});
           const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):usTradeWindow(calendar.today,now);
           const nxtSession=['NXT_AFTER','NXT_PRE'].includes(activeWindow?.kind),usExtended=['US_AFTER','US_PRE'].includes(activeWindow?.kind);
@@ -479,8 +481,8 @@ async function runMonitor(env, now = Date.now()) {
           for (const item of freshEvents) alertPaper(draft, "event:" + item.fingerprint, item.source + " · " + item.title, now, item.direction < 0 ? "warning" : "info");
           if (draft.eventWatch.sources.some(s => s.status !== "ok")) alertPaper(draft, "event-feed-error", "일부 뉴스·공시 피드를 확인하지 못했습니다. 장중 뉴스·공시 상태를 확인해 주세요.", now);
           const auxiliary = !draft.operations.lastAuxiliary || now - draft.operations.lastAuxiliary >= 60000;
-          const symbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),
-            ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now)])] : [])])];
+          const symbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[]),
+            ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now),...(allocationEnabled(draft)?ALLOCATION_ASSETS.map(a=>a.symbol):[])])] : [])])];
           const quotes = market === "US" ? await loadUsPrices(reads, symbols) : await loadPrices(reads, symbols);
           if(date>=END){
             if(market==='KR')observeClosingStudy(draft,quotes,Date.now());
@@ -489,7 +491,7 @@ async function runMonitor(env, now = Date.now()) {
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
           await refreshLeverageInfo(draft,reads,[],market,Date.now());
           const books = new Map();
-          let tradingSymbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol)])];
+          let tradingSymbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];
           const allowedSymbols=nxtSession?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usExtended?new Set(await usExtendedEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
           if(allowedSymbols)tradingSymbols=tradingSymbols.filter(symbol=>allowedSymbols.has(symbol));
           for (const symbol of tradingSymbols) {
@@ -573,7 +575,7 @@ function view(row, env) {
   return {
     start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
-    connected: Boolean(row?.secrets), totals: account(state), domesticReversal:reversalView(state,now), bearishInverse:inverseView(state,'KR'), bullishIndex:bullishView(state,'KR'),
+    connected: Boolean(row?.secrets), totals: account(state), regimeAllocation:allocationView(state), domesticReversal:reversalView(state,now), bearishInverse:inverseView(state,'KR'), bullishIndex:bullishView(state,'KR'),
     positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),
     krSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:krTradeWindow(state.calendar?.result?.today,now)?.kind??'CLOSED',preMarket:state.calendar?.result?.today?.integrated?.preMarket??null,afterMarket:state.calendar?.result?.today?.integrated?.afterMarket??null,
       label:'NXT 지원 종목 애프터 · KRX+NXT 통합 시세 기반 모의매매'},

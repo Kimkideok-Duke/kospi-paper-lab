@@ -1,0 +1,14 @@
+// Explicit local owner opt-in. Never changes other tenant databases or US state.
+import {DatabaseSync,backup} from 'node:sqlite';
+import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';import{createHash}from'node:crypto';
+import {enableRegimeAllocation,allocationEnabled} from '../server/regime-allocation.mjs';
+const root=join(process.env.LOCALAPPDATA,'MarketLab'),db=new DatabaseSync(join(root,'campaign.sqlite'));db.exec('PRAGMA busy_timeout=5000');
+const apply=process.argv.includes('--apply');if(!apply){const s=JSON.parse(db.prepare('SELECT state FROM campaign WHERE id=1').get().state);console.log(JSON.stringify({apply:false,currentlyEnabled:allocationEnabled(s),model:'response-08',scope:'local-owner-KR-paper-only',preserve:'cash, holdings, historic fills, US account; stage30%',firstNewBuy:'next trading date after activation'}));db.close();process.exit(0);}
+const lease=db.prepare('SELECT lock_until FROM campaign WHERE id=1').get()?.lock_until??0;if(lease>Date.now()){console.log(JSON.stringify({status:'waiting-for-account-lock',retryAfterSeconds:Math.ceil((lease-Date.now())/1000)}));db.close();process.exit(75);}
+const at=Date.now(),dir=join(root,'backups','regime-activation-'+at);await mkdir(dir,{recursive:true});await backup(db,join(dir,'campaign.sqlite'));
+const hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
+try{db.exec('BEGIN IMMEDIATE');const row=db.prepare('SELECT state,lock_until FROM campaign WHERE id=1').get();if(row.lock_until>Date.now())throw Error('다른 계좌 작업 진행 중: 잠금 종료 후 다시 실행하세요.');const before=JSON.parse(row.state),after=structuredClone(before),us=db.prepare('SELECT state FROM us_campaign WHERE id=1').get()?.state;
+ const core=s=>({cash:s.cash,positions:s.positions,trades:s.trades,costs:s.costs,capitalRisk:s.capitalRisk,stagedEntryPolicy:s.stagedEntryPolicy});const beforeHash=hash(core(before));enableRegimeAllocation(after,at);if(hash(core(after))!==beforeHash)throw Error('계좌 보존 검증 실패');await writeFile(join(dir,'kr-before.json'),JSON.stringify(before));
+ db.prepare('UPDATE campaign SET state=? WHERE id=1').run(JSON.stringify(after));if(db.prepare('SELECT state FROM us_campaign WHERE id=1').get()?.state!==us)throw Error('미국계좌 보존 검증 실패');db.exec('COMMIT');
+ const audit={appliedAt:at,version:after.regimeAllocation.version,model:after.regimeAllocation.model,corePreserved:true,usPreserved:true,coreHash:beforeHash,historicTrades:before.trades.length,holdingsAtActivation:before.positions.length,firstBuyAfter:after.regimeAllocation.activationDate,canceledBuyOrTargetRemainders:after.paperOrders.filter((o,i)=>o.status!==before.paperOrders[i]?.status).length};await writeFile(join(dir,'audit.json'),JSON.stringify(audit,null,2));console.log(JSON.stringify(audit));
+}catch(e){try{db.exec('ROLLBACK');}catch{}throw e;}finally{db.close();}

@@ -43,7 +43,7 @@ export function analyticsView(state, market) {
   let streak = 0, maxLossStreak = 0;
   for (const trade of sells) { streak = trade.realized < 0 ? streak + 1 : 0; maxLossStreak = Math.max(streak, maxLossStreak); }
   const costs = state.costs ?? { commission: 0, transactionTax: 0, fxSpread: 0, slippage: 0 };
-  const explicitCosts = costs.commission + costs.transactionTax + costs.fxSpread;
+  const explicitCosts = costs.commission + costs.transactionTax + costs.fxSpread + (costs.estimatedWithholding??0);
   let pricePnl = 0, fxPnl = 0, attributedRealized = 0, openPnl = 0;
   for (const trade of sells.filter(t => t.strategyVersion)) {
     pricePnl += trade.priceEffectKrw ?? 0; fxPnl += trade.fxEffectKrw ?? 0; attributedRealized += trade.realized;

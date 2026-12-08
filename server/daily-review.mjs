@@ -67,7 +67,7 @@ function decision(state,t,market,date){
 }
 function buildReport(state,market,date,now){
   const trades=state.trades.filter(t=>marketDate(t.time,market)===date),daily=(state.daily??[]).find(d=>d.date===date),prior=(state.daily??[]).filter(d=>d.date<date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-  const equityPnl=daily?daily.close-(prior?.close??daily.open):null,realized=sum(trades.filter(t=>t.side==='SELL'),t=>t.realized),costs=sum(trades,t=>t.costs? t.costs.commission+t.costs.transactionTax+t.costs.fxSpread:0);
+  const equityPnl=daily?daily.close-(prior?.close??daily.open):null,realized=sum(trades.filter(t=>t.side==='SELL'),t=>t.realized),costs=sum(trades,t=>t.costs? t.costs.commission+t.costs.transactionTax+t.costs.fxSpread+(t.costs.estimatedWithholding??0):0);
   const sells=trades.filter(t=>t.side==='SELL'),scans=state.scans.filter(s=>marketDate(s.time,market)===date),decisions=trades.map(t=>decision(state,t,market,date));
   const reasons={};for(const t of sells){const category=/손절/.test(t.reason)?'손절':/익절/.test(t.reason)?'익절':/장중|뉴스|공시/.test(t.reason)?'뉴스·공시':/추세/.test(t.reason)?'추세 약화':'기타';const r=reasons[category]??={count:0,realized:0};r.count++;r.realized+=t.realized??0;}
   const observations=(state.reviewEvidence?.[date]?.points??[]).length,session=state.reviewSessions?.[date],quality=[];
