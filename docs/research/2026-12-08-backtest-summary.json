@@ -1,0 +1,4798 @@
+{
+  "status": "approximate",
+  "promote": false,
+  "start": "2025-01-02",
+  "end": "2026-11-26",
+  "sessions": 463,
+  "initial": 10000000,
+  "codeHash": "036a34cea79c54e8b6ebad0e2c18840238d9bdf27dd9fc9d189820b7e35fedfb",
+  "sourceHashes": {
+    "research/current-policy-study.mjs": "d7502e7f3bc116dff413ca5f47ada97b1cc47a9c61c5d3a1097558104fa44a71",
+    "research/run-current-policy-study.mjs": "3310ec3fc7cf5abd8f560488260890d45d1f2933c9defadbf19d13c31db4ca30",
+    "research/category-flow-study.mjs": "082a1abe30bc69e3e78555f121b05d0382bf8a653c204123d43e0a0063609843",
+    "server/technical-indicators.mjs": "632d0a543f632362527a592042342392a0559f02265f78cb18713c06b7bac010",
+    "server/indicator-policy.mjs": "f39d1410b319cccbfcd68426e967a051735aba492855d845dbfe6ec6adb71d16",
+    "server/adaptive-strategy.mjs": "a1417092ca9db9929fb586f922aadda4c0e6066c71a6fb2d466947cdd94749f2",
+    "server/reversal-assets.mjs": "cdd54bec5e2a7328b7d7509d5e7e856a2147b0d44fc4158f9925d2162fa238cf",
+    "research/candle-backtest.mjs": "72d92259f2c96e6e975644d8c1e34e3de6579d3393226554b3aecdfbfacb6358"
+  },
+  "categoryHash": "cdf16e1dd94139df3deba472516250b53b9cad05425cd27cfda12bb122b42e92",
+  "categoryCoverage": {
+    "snapshotOnly": true,
+    "historicalMembershipVerified": false,
+    "groups": 74,
+    "sectors": 54,
+    "themes": 20,
+    "stocks": 879,
+    "maximumVisibleList": 100
+  },
+  "categoryRules": {
+    "historyDays": 20,
+    "minimumMembers": 3,
+    "groupShare": 0.01,
+    "shareLift": 1.5,
+    "groupRelativeAmount": 1.5,
+    "positiveBreadth": 0.5,
+    "leaderReturn": 3,
+    "maximumReturn": 2,
+    "minimumReturn": 0,
+    "lagBehindLeaderPp": 1,
+    "relativeVolume": 2
+  },
+  "indexSource": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=6000&requestType=0&symbol=KOSPI",
+  "indexPriceReturnPct": 96.2292835513793,
+  "rows": [
+    {
+      "id": "current-proxy",
+      "label": "현행 가격·거래량 근사",
+      "slippageBps": 5,
+      "returnPct": -88.31603,
+      "equity": 1168397,
+      "cash": 1168397,
+      "maxDrawdownPct": 88.54007033825913,
+      "costs": 4284312,
+      "commission": 810657,
+      "tax": 3473655,
+      "modeledSlippage": 4032522.84150001,
+      "turnoverMultiple": 538.6474817,
+      "fillCount": 5482,
+      "closedTrades": 2412,
+      "winningTrades": 750,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 43.611151289607186,
+      "stressReturnPct": -91.98809,
+      "excessEtfPp": -217.74694
+    },
+    {
+      "id": "rearm-proxy",
+      "label": "청산 후 신호 재성립 확인",
+      "slippageBps": 5,
+      "returnPct": -88.34801,
+      "equity": 1165199,
+      "cash": 1165199,
+      "maxDrawdownPct": 88.58935328143347,
+      "costs": 4133642,
+      "commission": 793460,
+      "tax": 3340182,
+      "modeledSlippage": 3973218.345000017,
+      "turnoverMultiple": 527.2089643,
+      "fillCount": 5435,
+      "closedTrades": 2381,
+      "winningTrades": 715,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 43.472443139344556,
+      "stressReturnPct": -92.20021,
+      "excessEtfPp": -217.77892000000003
+    },
+    {
+      "id": "trend-intraday",
+      "label": "상위30 추세 추종 당일매매",
+      "slippageBps": 5,
+      "returnPct": -71.36895999999999,
+      "equity": 2863104,
+      "cash": 2863104,
+      "maxDrawdownPct": 71.51942527667998,
+      "costs": 3680130,
+      "commission": 719699,
+      "tax": 2960431,
+      "modeledSlippage": 3490904.850000014,
+      "turnoverMultiple": 478.4131362,
+      "fillCount": 4146,
+      "closedTrades": 1995,
+      "winningTrades": 759,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 1,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 23.869601268833986,
+      "stressReturnPct": -79.72093,
+      "excessEtfPp": -200.79987
+    },
+    {
+      "id": "index-trend20",
+      "label": "지수ETF 20일 추세 보유",
+      "slippageBps": 5,
+      "returnPct": 107.71700000000001,
+      "equity": 20771700,
+      "cash": 20771700,
+      "maxDrawdownPct": 38.2839797754506,
+      "costs": 141447,
+      "commission": 141447,
+      "tax": 0,
+      "modeledSlippage": 471416.4880000029,
+      "turnoverMultiple": 94.2827283,
+      "fillCount": 54,
+      "closedTrades": 27,
+      "winningTrades": 11,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 57.69447790023826,
+      "stressReturnPct": 102.35311,
+      "excessEtfPp": -21.71391
+    },
+    {
+      "id": "index-hold",
+      "label": "KODEX200 단순 보유",
+      "slippageBps": 5,
+      "returnPct": 129.43091,
+      "equity": 22943091,
+      "cash": 43851,
+      "maxDrawdownPct": 52.85845154407631,
+      "costs": 1494,
+      "commission": 1494,
+      "tax": 0,
+      "modeledSlippage": 4974.839999999909,
+      "turnoverMultiple": 0.9954655,
+      "fillCount": 1,
+      "closedTrades": 0,
+      "winningTrades": 0,
+      "remainingPositions": 1,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 99.74849339484042,
+      "stressReturnPct": 129.38116000000002,
+      "excessEtfPp": 0
+    },
+    {
+      "id": "sector-early",
+      "label": "업종 거래량 선점",
+      "slippageBps": 5,
+      "returnPct": -21.83634,
+      "equity": 7816366,
+      "cash": 7816366,
+      "maxDrawdownPct": 23.02461826281742,
+      "costs": 2215225,
+      "commission": 289312,
+      "tax": 1925913,
+      "modeledSlippage": 979755.4690000026,
+      "turnoverMultiple": 192.6086097,
+      "fillCount": 809,
+      "closedTrades": 379,
+      "winningTrades": 150,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 4.796364826996858,
+      "stressReturnPct": -26.995979999999996,
+      "excessEtfPp": -151.26725000000002
+    },
+    {
+      "id": "sector-confirmed",
+      "label": "업종 선점·가격 회복 확인",
+      "slippageBps": 5,
+      "returnPct": -6.807629999999998,
+      "equity": 9319237,
+      "cash": 9319237,
+      "maxDrawdownPct": 9.562105535327714,
+      "costs": 868963,
+      "commission": 113442,
+      "tax": 755521,
+      "modeledSlippage": 384944.7100000003,
+      "turnoverMultiple": 75.538443,
+      "fillCount": 265,
+      "closedTrades": 123,
+      "winningTrades": 47,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 1.7955100122477636,
+      "stressReturnPct": -9.91725,
+      "excessEtfPp": -136.23854
+    },
+    {
+      "id": "theme-early",
+      "label": "테마 거래량 선점",
+      "slippageBps": 5,
+      "returnPct": -15.538920000000001,
+      "equity": 8446108,
+      "cash": 8446108,
+      "maxDrawdownPct": 16.335605827072285,
+      "costs": 1496489,
+      "commission": 195429,
+      "tax": 1301060,
+      "modeledSlippage": 650830.3300000016,
+      "turnoverMultiple": 130.1230741,
+      "fillCount": 496,
+      "closedTrades": 237,
+      "winningTrades": 99,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 3.043439128173868,
+      "stressReturnPct": -20.911690000000004,
+      "excessEtfPp": -144.96983
+    },
+    {
+      "id": "theme-confirmed",
+      "label": "테마 선점·가격 회복 확인",
+      "slippageBps": 5,
+      "returnPct": -9.229469999999996,
+      "equity": 9077053,
+      "cash": 9077053,
+      "maxDrawdownPct": 10.078489999999995,
+      "costs": 572996,
+      "commission": 74861,
+      "tax": 498135,
+      "modeledSlippage": 249259.780000001,
+      "turnoverMultiple": 49.8519613,
+      "fillCount": 176,
+      "closedTrades": 83,
+      "winningTrades": 31,
+      "remainingPositions": 0,
+      "unclosedIntradayDays": 0,
+      "corporateActionHeld": 0,
+      "averageExposurePct": 1.1970176763991653,
+      "stressReturnPct": -10.902109999999999,
+      "excessEtfPp": -138.66038
+    }
+  ],
+  "windows": [
+    {
+      "id": "all",
+      "from": "2025-01-02",
+      "until": "2026-11-26",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -88.31603,
+          "closingDrawdownPct": 88.33826426535168,
+          "sessions": 463,
+          "costs": 4284312,
+          "closedTrades": 2412
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -88.34801,
+          "closingDrawdownPct": 88.43001228790945,
+          "sessions": 463,
+          "costs": 4133642,
+          "closedTrades": 2381
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -71.36895999999999,
+          "closingDrawdownPct": 71.46173941471636,
+          "sessions": 463,
+          "costs": 3680130,
+          "closedTrades": 1995
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 107.71700000000001,
+          "closingDrawdownPct": 37.24517569097014,
+          "sessions": 463,
+          "costs": 141447,
+          "closedTrades": 27
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 129.43091,
+          "closingDrawdownPct": 50.65135014083886,
+          "sessions": 463,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -21.83634,
+          "closingDrawdownPct": 22.88716217625677,
+          "sessions": 463,
+          "costs": 2215225,
+          "closedTrades": 379
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -6.807629999999998,
+          "closingDrawdownPct": 9.45049033598665,
+          "sessions": 463,
+          "costs": 868963,
+          "closedTrades": 123
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -15.538920000000001,
+          "closingDrawdownPct": 15.731700588563546,
+          "sessions": 463,
+          "costs": 1496489,
+          "closedTrades": 237
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -9.229469999999996,
+          "closingDrawdownPct": 10.078489999999995,
+          "sessions": 463,
+          "costs": 572996,
+          "closedTrades": 83
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -91.98809,
+          "closingDrawdownPct": 91.99079951252492,
+          "sessions": 463,
+          "costs": 3602371,
+          "closedTrades": 2288
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -92.20021,
+          "closingDrawdownPct": 92.20284777659717,
+          "sessions": 463,
+          "costs": 3478597,
+          "closedTrades": 2268
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -79.72093,
+          "closingDrawdownPct": 79.8021660952998,
+          "sessions": 463,
+          "costs": 3188218,
+          "closedTrades": 1958
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 102.35311,
+          "closingDrawdownPct": 37.789244821921955,
+          "sessions": 463,
+          "costs": 139356,
+          "closedTrades": 27
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 129.38116000000002,
+          "closingDrawdownPct": 50.65678968767963,
+          "sessions": 463,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -26.995979999999996,
+          "closingDrawdownPct": 27.82824854514061,
+          "sessions": 463,
+          "costs": 2082982,
+          "closedTrades": 372
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -9.91725,
+          "closingDrawdownPct": 11.34999379259205,
+          "sessions": 463,
+          "costs": 851571,
+          "closedTrades": 123
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -20.911690000000004,
+          "closingDrawdownPct": 20.911690000000004,
+          "sessions": 463,
+          "costs": 1422426,
+          "closedTrades": 234
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -10.902109999999999,
+          "closingDrawdownPct": 11.743669999999995,
+          "sessions": 463,
+          "costs": 557893,
+          "closedTrades": 83
+        }
+      ],
+      "indexPriceReturnPct": 96.2292835513793
+    },
+    {
+      "id": "2025-develop",
+      "from": "2025-01-01",
+      "until": "2025-09-30",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -65.1359,
+          "closingDrawdownPct": 65.20224539892241,
+          "sessions": 183,
+          "costs": 3325060,
+          "closedTrades": 1052
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -65.29791,
+          "closingDrawdownPct": 65.54213015254385,
+          "sessions": 183,
+          "costs": 3187591,
+          "closedTrades": 1034
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -27.930370000000003,
+          "closingDrawdownPct": 28.74453252392193,
+          "sessions": 183,
+          "costs": 1145961,
+          "closedTrades": 370
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 23.420480000000012,
+          "closingDrawdownPct": 9.432000848612432,
+          "sessions": 183,
+          "costs": 30204,
+          "closedTrades": 9
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 49.05971,
+          "closingDrawdownPct": 13.45999785764105,
+          "sessions": 183,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -13.540129999999994,
+          "closingDrawdownPct": 14.236363162726008,
+          "sessions": 183,
+          "costs": 853778,
+          "closedTrades": 140
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -2.6005900000000026,
+          "closingDrawdownPct": 4.700794577728407,
+          "sessions": 183,
+          "costs": 308741,
+          "closedTrades": 41
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -5.663209999999996,
+          "closingDrawdownPct": 7.253895905161489,
+          "sessions": 183,
+          "costs": 499511,
+          "closedTrades": 78
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -2.6519700000000035,
+          "closingDrawdownPct": 3.5692399999999957,
+          "sessions": 183,
+          "costs": 170636,
+          "closedTrades": 24
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -71.50858,
+          "closingDrawdownPct": 71.51821538773433,
+          "sessions": 183,
+          "costs": 2947995,
+          "closedTrades": 1016
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -72.06154000000001,
+          "closingDrawdownPct": 72.07098838462949,
+          "sessions": 183,
+          "costs": 2844801,
+          "closedTrades": 1013
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -32.388839999999995,
+          "closingDrawdownPct": 32.73235336166673,
+          "sessions": 183,
+          "costs": 1085387,
+          "closedTrades": 372
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 22.219180000000005,
+          "closingDrawdownPct": 9.705094962640581,
+          "sessions": 183,
+          "costs": 30047,
+          "closedTrades": 9
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 49.00996,
+          "closingDrawdownPct": 13.465963086634913,
+          "sessions": 183,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -16.811549999999997,
+          "closingDrawdownPct": 17.40808876951717,
+          "sessions": 183,
+          "costs": 839171,
+          "closedTrades": 138
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -4.440849999999996,
+          "closingDrawdownPct": 6.24876764695027,
+          "sessions": 183,
+          "costs": 305569,
+          "closedTrades": 41
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -8.599860000000003,
+          "closingDrawdownPct": 9.297,
+          "sessions": 183,
+          "costs": 491220,
+          "closedTrades": 77
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -3.6487500000000006,
+          "closingDrawdownPct": 4.21532,
+          "sessions": 183,
+          "costs": 162083,
+          "closedTrades": 24
+        }
+      ],
+      "indexPriceReturnPct": 42.6399596812822
+    },
+    {
+      "id": "2025-select",
+      "from": "2025-10-01",
+      "until": "2025-12-31",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -24.699906207244705,
+          "closingDrawdownPct": 24.699906207244705,
+          "sessions": 59,
+          "costs": 421144,
+          "closedTrades": 276
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -25.244156764045044,
+          "closingDrawdownPct": 25.244156764045044,
+          "sessions": 59,
+          "costs": 423185,
+          "closedTrades": 277
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -22.50314036578237,
+          "closingDrawdownPct": 22.543035152742284,
+          "sessions": 59,
+          "costs": 855601,
+          "closedTrades": 349
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 28.87629346442342,
+          "closingDrawdownPct": 7.105851313361644,
+          "sessions": 59,
+          "costs": 22269,
+          "closedTrades": 5
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 27.75478363670505,
+          "closingDrawdownPct": 9.522137192214863,
+          "sessions": 59,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -3.8585762388955724,
+          "closingDrawdownPct": 4.857332256226687,
+          "sessions": 59,
+          "costs": 436864,
+          "closedTrades": 76
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -5.571173377744277,
+          "closingDrawdownPct": 6.307949424919224,
+          "sessions": 59,
+          "costs": 201466,
+          "closedTrades": 29
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 2.992681858265467,
+          "closingDrawdownPct": 0.9162385109775295,
+          "sessions": 59,
+          "costs": 291486,
+          "closedTrades": 45
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -1.1806607694064275,
+          "closingDrawdownPct": 1.635219328351567,
+          "sessions": 59,
+          "costs": 158084,
+          "closedTrades": 22
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -29.697080735182734,
+          "closingDrawdownPct": 29.697080735182734,
+          "sessions": 59,
+          "costs": 299437,
+          "closedTrades": 249
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -29.21005667456259,
+          "closingDrawdownPct": 29.21005667456259,
+          "sessions": 59,
+          "costs": 294579,
+          "closedTrades": 252
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -23.89638042003717,
+          "closingDrawdownPct": 23.89638042003717,
+          "sessions": 59,
+          "costs": 771819,
+          "closedTrades": 347
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 28.294347908405214,
+          "closingDrawdownPct": 7.2471745551138556,
+          "sessions": 59,
+          "costs": 22001,
+          "closedTrades": 5
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 27.764050134635298,
+          "closingDrawdownPct": 9.524665480708904,
+          "sessions": 59,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -5.635710245833403,
+          "closingDrawdownPct": 6.001420952253634,
+          "sessions": 59,
+          "costs": 404232,
+          "closedTrades": 74
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -5.995888410476658,
+          "closingDrawdownPct": 6.822586912275441,
+          "sessions": 59,
+          "costs": 197257,
+          "closedTrades": 29
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 1.819296994512265,
+          "closingDrawdownPct": 1.0207095962872725,
+          "sessions": 59,
+          "costs": 280957,
+          "closedTrades": 45
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -1.4826273660175637,
+          "closingDrawdownPct": 1.9078439647771228,
+          "sessions": 59,
+          "costs": 157136,
+          "closedTrades": 22
+        }
+      ],
+      "indexPriceReturnPct": 23.05583133796649
+    },
+    {
+      "id": "2026-confirm-seen",
+      "from": "2026-01-01",
+      "until": "2026-11-26",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -55.494215833038126,
+          "closingDrawdownPct": 55.58575897267666,
+          "sessions": 221,
+          "costs": 538108,
+          "closedTrades": 1084
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -55.08418061324871,
+          "closingDrawdownPct": 55.245588698464395,
+          "sessions": 221,
+          "costs": 522866,
+          "closedTrades": 1070
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -48.73738847698459,
+          "closingDrawdownPct": 52.3356761200233,
+          "sessions": 221,
+          "costs": 1678568,
+          "closedTrades": 1276
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 30.59055673044606,
+          "closingDrawdownPct": 37.24517569097014,
+          "sessions": 221,
+          "costs": 88974,
+          "closedTrades": 13
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 20.479868525545577,
+          "closingDrawdownPct": 50.65135014083886,
+          "sessions": 221,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -5.96711529496684,
+          "closingDrawdownPct": 13.467168028769072,
+          "sessions": 221,
+          "costs": 924583,
+          "closedTrades": 163
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 1.3256590621259834,
+          "closingDrawdownPct": 3.897809332764268,
+          "sessions": 221,
+          "costs": 358756,
+          "closedTrades": 53
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -13.07010220976762,
+          "closingDrawdownPct": 15.731700588563546,
+          "sessions": 221,
+          "costs": 705492,
+          "closedTrades": 114
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -5.642644992633993,
+          "closingDrawdownPct": 6.716399794845918,
+          "sessions": 221,
+          "costs": 244276,
+          "closedTrades": 37
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -60.00104841165634,
+          "closingDrawdownPct": 60.064111478805884,
+          "sessions": 221,
+          "costs": 354939,
+          "closedTrades": 1023
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -60.56254493715625,
+          "closingDrawdownPct": 60.56254493715625,
+          "sessions": 221,
+          "costs": 339217,
+          "closedTrades": 1003
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -60.58837568074653,
+          "closingDrawdownPct": 62.90141316826905,
+          "sessions": 221,
+          "costs": 1331012,
+          "closedTrades": 1239
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 29.051481406604452,
+          "closingDrawdownPct": 37.789244821921955,
+          "sessions": 221,
+          "costs": 87308,
+          "closedTrades": 13
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 20.485220281250527,
+          "closingDrawdownPct": 50.65678968767963,
+          "sessions": 221,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -7.001473499618283,
+          "closingDrawdownPct": 12.849942307395457,
+          "sessions": 221,
+          "costs": 839579,
+          "closedTrades": 160
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0.28188948556227,
+          "closingDrawdownPct": 4.255825866291341,
+          "sessions": 221,
+          "costs": 348745,
+          "closedTrades": 53
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -15.016357739672637,
+          "closingDrawdownPct": 16.579003660518545,
+          "sessions": 221,
+          "costs": 650249,
+          "closedTrades": 112
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -6.136391793239804,
+          "closingDrawdownPct": 7.022965629303501,
+          "sessions": 221,
+          "costs": 238674,
+          "closedTrades": 37
+        }
+      ],
+      "indexPriceReturnPct": 11.794493340325607
+    }
+  ],
+  "monthly": [
+    {
+      "month": "2025-01",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -6.944090000000003,
+          "closingDrawdownPct": 7.1211727719929225,
+          "sessions": 18,
+          "costs": 354783,
+          "closedTrades": 67
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.69921,
+          "closingDrawdownPct": 7.355825586158105,
+          "sessions": 18,
+          "costs": 348801,
+          "closedTrades": 65
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -0.08384000000000169,
+          "closingDrawdownPct": 0.10711504219517165,
+          "sessions": 18,
+          "costs": 1799,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 4.78691,
+          "closingDrawdownPct": 1.7694948868291038,
+          "sessions": 18,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -6.588269999999996,
+          "closingDrawdownPct": 6.619860501192443,
+          "sessions": 18,
+          "costs": 342406,
+          "closedTrades": 65
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -6.658260000000005,
+          "closingDrawdownPct": 6.689826831582879,
+          "sessions": 18,
+          "costs": 332351,
+          "closedTrades": 64
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -0.08384000000000169,
+          "closingDrawdownPct": 0.10711504219517165,
+          "sessions": 18,
+          "costs": 1799,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 4.737159999999996,
+          "closingDrawdownPct": 1.7703205146721968,
+          "sessions": 18,
+          "costs": 1494,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        }
+      ]
+    },
+    {
+      "month": "2025-02",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -7.163585848550613,
+          "closingDrawdownPct": 7.712879278704598,
+          "sessions": 20,
+          "costs": 552566,
+          "closedTrades": 122
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.161555545242436,
+          "closingDrawdownPct": 7.345432101214988,
+          "sessions": 20,
+          "costs": 530018,
+          "closedTrades": 119
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -3.0967463121080674,
+          "closingDrawdownPct": 3.0967463121080674,
+          "sessions": 20,
+          "costs": 105142,
+          "closedTrades": 30
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -1.0859500000000022,
+          "closingDrawdownPct": 5.045596119038054,
+          "sessions": 20,
+          "costs": 4445,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 0.9974528307018504,
+          "closingDrawdownPct": 5.039116410318667,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -3.835630000000001,
+          "closingDrawdownPct": 4.516672893065865,
+          "sessions": 20,
+          "costs": 190616,
+          "closedTrades": 27
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.05886000000000502,
+          "closingDrawdownPct": 0.75063238262284,
+          "sessions": 20,
+          "costs": 47744,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -3.503259999999997,
+          "closingDrawdownPct": 4.85896693836011,
+          "sessions": 20,
+          "costs": 158529,
+          "closedTrades": 24
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -1.558079999999995,
+          "closingDrawdownPct": 1.6166499999999973,
+          "sessions": 20,
+          "costs": 40358,
+          "closedTrades": 6
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -9.663936210152624,
+          "closingDrawdownPct": 9.663936210152624,
+          "sessions": 20,
+          "costs": 542639,
+          "closedTrades": 122
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -10.264871856899171,
+          "closingDrawdownPct": 10.601312981737854,
+          "sessions": 20,
+          "costs": 521540,
+          "closedTrades": 115
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -4.013204670796,
+          "closingDrawdownPct": 4.013204670796,
+          "sessions": 20,
+          "costs": 109983,
+          "closedTrades": 31
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -1.234040000000003,
+          "closingDrawdownPct": 5.052779240075845,
+          "sessions": 20,
+          "costs": 4446,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 0.9979266193584024,
+          "closingDrawdownPct": 5.041366856747265,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -4.68984,
+          "closingDrawdownPct": 5.141110699541917,
+          "sessions": 20,
+          "costs": 188500,
+          "closedTrades": 27
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.2660100000000054,
+          "closingDrawdownPct": 0.8096397767123897,
+          "sessions": 20,
+          "costs": 47720,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -4.307810000000001,
+          "closingDrawdownPct": 5.524450000000003,
+          "sessions": 20,
+          "costs": 151135,
+          "closedTrades": 23
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -1.6810199999999997,
+          "closingDrawdownPct": 1.7107500000000053,
+          "sessions": 20,
+          "costs": 40350,
+          "closedTrades": 6
+        }
+      ]
+    },
+    {
+      "month": "2025-03",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -15.92121381964554,
+          "closingDrawdownPct": 15.92121381964554,
+          "sessions": 20,
+          "costs": 575800,
+          "closedTrades": 161
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -17.82995044888176,
+          "closingDrawdownPct": 17.82995044888176,
+          "sessions": 20,
+          "costs": 553969,
+          "closedTrades": 154
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -7.497365526702038,
+          "closingDrawdownPct": 7.520335510489817,
+          "sessions": 20,
+          "costs": 132848,
+          "closedTrades": 35
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -4.53483605210786,
+          "closingDrawdownPct": 4.87186303984436,
+          "sessions": 20,
+          "costs": 4352,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 0.25058557369781465,
+          "closingDrawdownPct": 5.52846145236443,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": 0.21824091396844825,
+          "closingDrawdownPct": 2.2547856231503016,
+          "sessions": 20,
+          "costs": 95982,
+          "closedTrades": 15
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 1.4120411274075817,
+          "closingDrawdownPct": 0.2164371960474587,
+          "sessions": 20,
+          "costs": 20835,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.81948115552919,
+          "closingDrawdownPct": 1.81948115552919,
+          "sessions": 20,
+          "costs": 30116,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.522348609210388,
+          "closingDrawdownPct": 0.522348609210388,
+          "sessions": 20,
+          "costs": 6552,
+          "closedTrades": 1
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -17.985357022997594,
+          "closingDrawdownPct": 17.985357022997594,
+          "sessions": 20,
+          "costs": 511092,
+          "closedTrades": 148
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -18.01536598530593,
+          "closingDrawdownPct": 18.01536598530593,
+          "sessions": 20,
+          "costs": 507865,
+          "closedTrades": 149
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -7.183499481577438,
+          "closingDrawdownPct": 7.2065323745087895,
+          "sessions": 20,
+          "costs": 126175,
+          "closedTrades": 35
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -4.674120516825841,
+          "closingDrawdownPct": 4.913824115835452,
+          "sessions": 20,
+          "costs": 4342,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 0.2507034254104479,
+          "closingDrawdownPct": 5.530911567059538,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": 0.1434789323614627,
+          "closingDrawdownPct": 2.3900436052977536,
+          "sessions": 20,
+          "costs": 94662,
+          "closedTrades": 15
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 1.3541922869023892,
+          "closingDrawdownPct": 0.24273037526495456,
+          "sessions": 20,
+          "costs": 20699,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.9078986487821026,
+          "closingDrawdownPct": 1.9078986487821026,
+          "sessions": 20,
+          "costs": 29786,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.5521314399315358,
+          "closingDrawdownPct": 0.5521314399315358,
+          "sessions": 20,
+          "costs": 6549,
+          "closedTrades": 1
+        }
+      ]
+    },
+    {
+      "month": "2025-04",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -14.537140050171082,
+          "closingDrawdownPct": 14.537140050171082,
+          "sessions": 22,
+          "costs": 457144,
+          "closedTrades": 163
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -15.095286408281838,
+          "closingDrawdownPct": 15.095286408281838,
+          "sessions": 22,
+          "costs": 435496,
+          "closedTrades": 162
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -3.6583224015387605,
+          "closingDrawdownPct": 3.997469488206673,
+          "sessions": 22,
+          "costs": 108008,
+          "closedTrades": 28
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 0.25303812007524407,
+          "closingDrawdownPct": 0.2404117200871636,
+          "sessions": 22,
+          "costs": 2826,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 0.20584876280087538,
+          "closingDrawdownPct": 9.683812482628317,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -1.3919798485570456,
+          "closingDrawdownPct": 1.8967460654272017,
+          "sessions": 22,
+          "costs": 65432,
+          "closedTrades": 10
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.7568744089308188,
+          "closingDrawdownPct": 0.7568744089308188,
+          "sessions": 22,
+          "costs": 20703,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -0.9218395414867908,
+          "closingDrawdownPct": 0.9218395414867908,
+          "sessions": 22,
+          "costs": 31565,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.7553633185132136,
+          "closingDrawdownPct": 0.7553633185132136,
+          "sessions": 22,
+          "costs": 19980,
+          "closedTrades": 2
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -17.454477201429963,
+          "closingDrawdownPct": 17.454477201429963,
+          "sessions": 22,
+          "costs": 404583,
+          "closedTrades": 162
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -18.51772082958355,
+          "closingDrawdownPct": 18.51772082958355,
+          "sessions": 22,
+          "costs": 392122,
+          "closedTrades": 171
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -4.568470095955945,
+          "closingDrawdownPct": 4.568470095955945,
+          "sessions": 22,
+          "costs": 95350,
+          "closedTrades": 26
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 0.15319249636109866,
+          "closingDrawdownPct": 0.2900873106443491,
+          "sessions": 22,
+          "costs": 2817,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 0.20594533245272828,
+          "closingDrawdownPct": 9.688291529364424,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.4879056849509298,
+          "closingDrawdownPct": 2.1025105332198146,
+          "sessions": 22,
+          "costs": 71113,
+          "closedTrades": 10
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.8439269372242486,
+          "closingDrawdownPct": 0.8439269372242486,
+          "sessions": 22,
+          "costs": 20620,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.1351336494135111,
+          "closingDrawdownPct": 1.1351336494135111,
+          "sessions": 22,
+          "costs": 37746,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.8455335673440922,
+          "closingDrawdownPct": 0.8455335673440922,
+          "sessions": 22,
+          "costs": 19972,
+          "closedTrades": 2
+        }
+      ]
+    },
+    {
+      "month": "2025-05",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -12.089209497658926,
+          "closingDrawdownPct": 12.649047352015119,
+          "sessions": 19,
+          "costs": 316553,
+          "closedTrades": 95
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -12.611131802870744,
+          "closingDrawdownPct": 12.844343850659158,
+          "sessions": 19,
+          "costs": 284351,
+          "closedTrades": 94
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -2.267471783795383,
+          "closingDrawdownPct": 2.6895837147755453,
+          "sessions": 19,
+          "costs": 121859,
+          "closedTrades": 43
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 5.134903884547382,
+          "closingDrawdownPct": 1.9379200991556655,
+          "sessions": 19,
+          "costs": 1418,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 6.470915728258797,
+          "closingDrawdownPct": 1.933087075478579,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.309783166283874,
+          "closingDrawdownPct": 2.39095565048949,
+          "sessions": 19,
+          "costs": 81513,
+          "closedTrades": 13
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.543867072345805,
+          "closingDrawdownPct": 0.543867072345805,
+          "sessions": 19,
+          "costs": 6749,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0.605224548097727,
+          "closingDrawdownPct": 0.29876110659647903,
+          "sessions": 19,
+          "costs": 45205,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.7791496892620486,
+          "closingDrawdownPct": 0.7791496892620486,
+          "sessions": 19,
+          "costs": 12905,
+          "closedTrades": 2
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -14.896915337191352,
+          "closingDrawdownPct": 15.075339852051018,
+          "sessions": 19,
+          "costs": 273230,
+          "closedTrades": 91
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -15.616421023058614,
+          "closingDrawdownPct": 15.792117755950075,
+          "sessions": 19,
+          "costs": 248638,
+          "closedTrades": 91
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -3.0266092432058467,
+          "closingDrawdownPct": 3.1879016181482256,
+          "sessions": 19,
+          "costs": 112810,
+          "closedTrades": 39
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 5.068024126731618,
+          "closingDrawdownPct": 1.9325540147322795,
+          "sessions": 19,
+          "costs": 1409,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 6.473945184328067,
+          "closingDrawdownPct": 1.933957329872027,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -2.6094914479124265,
+          "closingDrawdownPct": 2.63067878355987,
+          "sessions": 19,
+          "costs": 81016,
+          "closedTrades": 13
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.5602530142719608,
+          "closingDrawdownPct": 0.5602530142719608,
+          "sessions": 19,
+          "costs": 6746,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 0.4601137251043719,
+          "closingDrawdownPct": 0.35065366234857676,
+          "sessions": 19,
+          "costs": 43871,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.8246879299923515,
+          "closingDrawdownPct": 0.8246879299923515,
+          "sessions": 19,
+          "costs": 12899,
+          "closedTrades": 2
+        }
+      ]
+    },
+    {
+      "month": "2025-06",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -10.589991425976164,
+          "closingDrawdownPct": 11.666325106686203,
+          "sessions": 19,
+          "costs": 194268,
+          "closedTrades": 87
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -11.043029375977099,
+          "closingDrawdownPct": 12.56462036507986,
+          "sessions": 19,
+          "costs": 183675,
+          "closedTrades": 85
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -6.214700386778638,
+          "closingDrawdownPct": 6.662340989773563,
+          "sessions": 19,
+          "costs": 247623,
+          "closedTrades": 86
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 15.362436962766846,
+          "closingDrawdownPct": 1.5075195116405093,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 15.325016557664807,
+          "closingDrawdownPct": 1.5043633142189927,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -3.995855992954589,
+          "closingDrawdownPct": 4.399679095815401,
+          "sessions": 19,
+          "costs": 129012,
+          "closedTrades": 23
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -1.8514029492136985,
+          "closingDrawdownPct": 2.1648351692150625,
+          "sessions": 19,
+          "costs": 73395,
+          "closedTrades": 10
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.3098747031711988,
+          "closingDrawdownPct": 1.794269095019807,
+          "sessions": 19,
+          "costs": 70401,
+          "closedTrades": 11
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0.15892231897789433,
+          "closingDrawdownPct": 0.16313522289168603,
+          "sessions": 19,
+          "costs": 32962,
+          "closedTrades": 4
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -11.561428884073067,
+          "closingDrawdownPct": 12.44468056814403,
+          "sessions": 19,
+          "costs": 169160,
+          "closedTrades": 87
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -11.463371759328878,
+          "closingDrawdownPct": 12.894544266470632,
+          "sessions": 19,
+          "costs": 155821,
+          "closedTrades": 84
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -8.418655369622407,
+          "closingDrawdownPct": 8.535302487884644,
+          "sessions": 19,
+          "costs": 242506,
+          "closedTrades": 94
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 15.32088898865862,
+          "closingDrawdownPct": 1.5040150447486855,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 15.331754953530652,
+          "closingDrawdownPct": 1.5049318192659866,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -4.61790483736878,
+          "closingDrawdownPct": 4.885876457428074,
+          "sessions": 19,
+          "costs": 127357,
+          "closedTrades": 23
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -1.505358435516424,
+          "closingDrawdownPct": 2.1074894152706247,
+          "sessions": 19,
+          "costs": 73393,
+          "closedTrades": 10
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.6617117868931164,
+          "closingDrawdownPct": 1.9678546949232878,
+          "sessions": 19,
+          "costs": 69640,
+          "closedTrades": 11
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0.19871061708143234,
+          "closingDrawdownPct": 0.06529820169063338,
+          "sessions": 19,
+          "costs": 26280,
+          "closedTrades": 4
+        }
+      ]
+    },
+    {
+      "month": "2025-07",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -12.766715321525822,
+          "closingDrawdownPct": 12.766715321525822,
+          "sessions": 23,
+          "costs": 369266,
+          "closedTrades": 135
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -11.1679021346756,
+          "closingDrawdownPct": 11.255685762975743,
+          "sessions": 23,
+          "costs": 352142,
+          "closedTrades": 135
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -7.150396565693551,
+          "closingDrawdownPct": 7.150396565693551,
+          "sessions": 23,
+          "costs": 198338,
+          "closedTrades": 70
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 5.329063753500307,
+          "closingDrawdownPct": 1.9241132316920817,
+          "sessions": 23,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 5.317807969220145,
+          "closingDrawdownPct": 1.9201071417972893,
+          "sessions": 23,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.429684851071523,
+          "closingDrawdownPct": 3.921111730164706,
+          "sessions": 23,
+          "costs": 109947,
+          "closedTrades": 19
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -1.3780670335346912,
+          "closingDrawdownPct": 1.948414703088519,
+          "sessions": 23,
+          "costs": 46758,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0.3272146539288645,
+          "closingDrawdownPct": 1.0498792096480414,
+          "sessions": 23,
+          "costs": 55205,
+          "closedTrades": 9
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0.5876335016531176,
+          "closingDrawdownPct": 0.3877200938622538,
+          "sessions": 23,
+          "costs": 17756,
+          "closedTrades": 3
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -14.704800189038025,
+          "closingDrawdownPct": 14.704800189038025,
+          "sessions": 23,
+          "costs": 314037,
+          "closedTrades": 135
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -14.187732574995715,
+          "closingDrawdownPct": 14.187732574995715,
+          "sessions": 23,
+          "costs": 307017,
+          "closedTrades": 133
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -7.560363427852179,
+          "closingDrawdownPct": 7.560363427852179,
+          "sessions": 23,
+          "costs": 187818,
+          "closedTrades": 65
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 5.316565979334342,
+          "closingDrawdownPct": 1.919665085546085,
+          "sessions": 23,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 5.319835368644199,
+          "closingDrawdownPct": 1.920828739248026,
+          "sessions": 23,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -3.3003500969781996,
+          "closingDrawdownPct": 4.1558767616658,
+          "sessions": 23,
+          "costs": 107646,
+          "closedTrades": 19
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -2.1359981648079063,
+          "closingDrawdownPct": 2.2422406227343816,
+          "sessions": 23,
+          "costs": 46462,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -0.3140857677207287,
+          "closingDrawdownPct": 1.174351986139155,
+          "sessions": 23,
+          "costs": 54336,
+          "closedTrades": 9
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0.057234240939951775,
+          "closingDrawdownPct": 0.41944010645363905,
+          "sessions": 23,
+          "costs": 17655,
+          "closedTrades": 3
+        }
+      ]
+    },
+    {
+      "month": "2025-08",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -7.572696191849159,
+          "closingDrawdownPct": 7.572696191849159,
+          "sessions": 20,
+          "costs": 273815,
+          "closedTrades": 117
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.93908593098419,
+          "closingDrawdownPct": 6.93908593098419,
+          "sessions": 20,
+          "costs": 271235,
+          "closedTrades": 116
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -2.0248288732200637,
+          "closingDrawdownPct": 2.877735861770647,
+          "sessions": 20,
+          "costs": 104608,
+          "closedTrades": 33
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -6.2566341233382,
+          "closingDrawdownPct": 6.2566341233382,
+          "sessions": 20,
+          "costs": 12075,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -1.6452762569397872,
+          "closingDrawdownPct": 4.050783611913811,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.4805865149445476,
+          "closingDrawdownPct": 1.0772115655841907,
+          "sessions": 20,
+          "costs": 28879,
+          "closedTrades": 5
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0.008777998329279058,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 6658,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0.7437671998504536,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 18813,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -10.373841790671179,
+          "closingDrawdownPct": 10.373841790671179,
+          "sessions": 20,
+          "costs": 208415,
+          "closedTrades": 105
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -10.263983327720894,
+          "closingDrawdownPct": 10.263983327720894,
+          "sessions": 20,
+          "costs": 203256,
+          "closedTrades": 104
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -2.548794429827461,
+          "closingDrawdownPct": 3.313580349345291,
+          "sessions": 20,
+          "costs": 99140,
+          "closedTrades": 33
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -6.573944387409403,
+          "closingDrawdownPct": 6.573944387409403,
+          "sessions": 20,
+          "costs": 11983,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -1.6458718303870135,
+          "closingDrawdownPct": 4.052249954814924,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -0.6196181227704378,
+          "closingDrawdownPct": 1.2050077135553727,
+          "sessions": 20,
+          "costs": 27981,
+          "closedTrades": 5
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.020796759452690328,
+          "closingDrawdownPct": 0.020796759452690328,
+          "sessions": 20,
+          "costs": 6526,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 0.6655700577399282,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 18316,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        }
+      ]
+    },
+    {
+      "month": "2025-09",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -11.378019046147148,
+          "closingDrawdownPct": 11.378019046147148,
+          "sessions": 22,
+          "costs": 230865,
+          "closedTrades": 105
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -11.59622133546373,
+          "closingDrawdownPct": 11.59622133546373,
+          "sessions": 22,
+          "costs": 227904,
+          "closedTrades": 104
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": 0.1705145249381701,
+          "closingDrawdownPct": 0.9380244749777389,
+          "sessions": 22,
+          "costs": 125736,
+          "closedTrades": 43
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 8.864597471143988,
+          "closingDrawdownPct": 2.657744592038358,
+          "sessions": 22,
+          "costs": 5088,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 10.232911665372878,
+          "closingDrawdownPct": 2.66113546143506,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.09785710390115554,
+          "closingDrawdownPct": 2.4846613791776107,
+          "sessions": 22,
+          "costs": 152397,
+          "closedTrades": 28
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0.5760959324157655,
+          "closingDrawdownPct": 1.631945975839444,
+          "sessions": 22,
+          "costs": 85899,
+          "closedTrades": 12
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0.14609470550537296,
+          "closingDrawdownPct": 1.1420325706040013,
+          "sessions": 22,
+          "costs": 89677,
+          "closedTrades": 14
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0.20222009793562368,
+          "closingDrawdownPct": 1.1145445124626896,
+          "sessions": 22,
+          "costs": 40123,
+          "closedTrades": 6
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -13.319740209482578,
+          "closingDrawdownPct": 13.319740209482578,
+          "sessions": 22,
+          "costs": 182433,
+          "closedTrades": 101
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -13.209664266908971,
+          "closingDrawdownPct": 13.209664266908971,
+          "sessions": 22,
+          "costs": 176191,
+          "closedTrades": 102
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -0.5169615596836485,
+          "closingDrawdownPct": 0.9993452271473191,
+          "sessions": 22,
+          "costs": 109806,
+          "closedTrades": 47
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 8.72094228295406,
+          "closingDrawdownPct": 2.6629857082240527,
+          "sessions": 22,
+          "costs": 5050,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 10.236677863202615,
+          "closingDrawdownPct": 2.662011101501671,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -0.8934055895302273,
+          "closingDrawdownPct": 2.681944185068985,
+          "sessions": 22,
+          "costs": 140896,
+          "closedTrades": 26
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.5138117957770638,
+          "closingDrawdownPct": 1.926946496867754,
+          "sessions": 22,
+          "costs": 83403,
+          "closedTrades": 12
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -0.6510498472267701,
+          "closingDrawdownPct": 1.8735140183363197,
+          "sessions": 22,
+          "costs": 86390,
+          "closedTrades": 14
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.04649567145216249,
+          "closingDrawdownPct": 1.2688568764200658,
+          "sessions": 22,
+          "costs": 38378,
+          "closedTrades": 6
+        }
+      ]
+    },
+    {
+      "month": "2025-10",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -6.737417572804116,
+          "closingDrawdownPct": 6.744014616754768,
+          "sessions": 18,
+          "costs": 100164,
+          "closedTrades": 66
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.9921148841467495,
+          "closingDrawdownPct": 6.998742727023066,
+          "sessions": 18,
+          "costs": 100769,
+          "closedTrades": 67
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -7.086160980707135,
+          "closingDrawdownPct": 7.133992310012582,
+          "sessions": 18,
+          "costs": 358891,
+          "closedTrades": 154
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 21.970259717025886,
+          "closingDrawdownPct": 1.9105511182363366,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 21.99870105744872,
+          "closingDrawdownPct": 1.9128693663025942,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.061997086046974,
+          "closingDrawdownPct": 2.5990661471617105,
+          "sessions": 18,
+          "costs": 198904,
+          "closedTrades": 34
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -1.6616835769333704,
+          "closingDrawdownPct": 2.4289632165487296,
+          "sessions": 18,
+          "costs": 106423,
+          "closedTrades": 16
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 1.0846881688469479,
+          "closingDrawdownPct": 0.9162385109775295,
+          "sessions": 18,
+          "costs": 211956,
+          "closedTrades": 33
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.23362568302615072,
+          "closingDrawdownPct": 1.3692013191695662,
+          "sessions": 18,
+          "costs": 119077,
+          "closedTrades": 17
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -9.934394284314363,
+          "closingDrawdownPct": 9.934394284314363,
+          "sessions": 18,
+          "costs": 78496,
+          "closedTrades": 61
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -9.835939418278606,
+          "closingDrawdownPct": 9.835939418278606,
+          "sessions": 18,
+          "costs": 75857,
+          "closedTrades": 60
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -6.173862421529231,
+          "closingDrawdownPct": 6.173862421529231,
+          "sessions": 18,
+          "costs": 307511,
+          "closedTrades": 147
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 22.014220681238417,
+          "closingDrawdownPct": 1.914134209336038,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 22.00604577036327,
+          "closingDrawdownPct": 1.9134679713641578,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -2.6104345014241748,
+          "closingDrawdownPct": 2.9496678395332543,
+          "sessions": 18,
+          "costs": 183346,
+          "closedTrades": 33
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -1.733073180328626,
+          "closingDrawdownPct": 2.5972600739075147,
+          "sessions": 18,
+          "costs": 105292,
+          "closedTrades": 16
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 0.5285549890842622,
+          "closingDrawdownPct": 1.0207095962872725,
+          "sessions": 18,
+          "costs": 205131,
+          "closedTrades": 33
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.35343599590041963,
+          "closingDrawdownPct": 1.4556533234017732,
+          "sessions": 18,
+          "costs": 118659,
+          "closedTrades": 17
+        }
+      ]
+    },
+    {
+      "month": "2025-11",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -14.023120292196012,
+          "closingDrawdownPct": 14.439910490983287,
+          "sessions": 20,
+          "costs": 203189,
+          "closedTrades": 127
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -14.340456963261506,
+          "closingDrawdownPct": 14.340456963261506,
+          "sessions": 20,
+          "costs": 206258,
+          "closedTrades": 125
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -8.637037417569736,
+          "closingDrawdownPct": 9.562980629509166,
+          "sessions": 20,
+          "costs": 301217,
+          "closedTrades": 116
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -4.263975435024703,
+          "closingDrawdownPct": 7.105851313361644,
+          "sessions": 20,
+          "costs": 6612,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -4.280649461693653,
+          "closingDrawdownPct": 9.522137192214863,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.3448040892298221,
+          "closingDrawdownPct": 1.8607989220459253,
+          "sessions": 20,
+          "costs": 111960,
+          "closedTrades": 21
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -2.824925293069791,
+          "closingDrawdownPct": 3.0108514029399402,
+          "sessions": 20,
+          "costs": 51204,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 1.399170826777052,
+          "closingDrawdownPct": 0.5542447894088864,
+          "sessions": 20,
+          "costs": 33046,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.7976371645150415,
+          "closingDrawdownPct": 1.035183863544198,
+          "sessions": 20,
+          "costs": 19404,
+          "closedTrades": 2
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -15.960737259737257,
+          "closingDrawdownPct": 15.986769011459812,
+          "sessions": 20,
+          "costs": 140561,
+          "closedTrades": 115
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -15.654265803111889,
+          "closingDrawdownPct": 15.695670383022142,
+          "sessions": 20,
+          "costs": 140414,
+          "closedTrades": 115
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -9.91871612975027,
+          "closingDrawdownPct": 10.70480233029285,
+          "sessions": 20,
+          "costs": 285891,
+          "closedTrades": 121
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -4.404968778495433,
+          "closingDrawdownPct": 7.2471745551138556,
+          "sessions": 20,
+          "costs": 6543,
+          "closedTrades": 2
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -4.281820864069297,
+          "closingDrawdownPct": 9.524665480708904,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.2498508026785093,
+          "closingDrawdownPct": 2.05168700821865,
+          "sessions": 20,
+          "costs": 106956,
+          "closedTrades": 21
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -3.0122986433666066,
+          "closingDrawdownPct": 3.1398013222846965,
+          "sessions": 20,
+          "costs": 49401,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 1.304982279684519,
+          "closingDrawdownPct": 0.6050151795712666,
+          "sessions": 20,
+          "costs": 32090,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.8987434839300756,
+          "closingDrawdownPct": 1.1049578472961175,
+          "sessions": 20,
+          "costs": 19272,
+          "closedTrades": 2
+        }
+      ]
+    },
+    {
+      "month": "2025-12",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -6.091176268586674,
+          "closingDrawdownPct": 6.634559371112392,
+          "sessions": 21,
+          "costs": 117791,
+          "closedTrades": 83
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.168291906594514,
+          "closingDrawdownPct": 6.168291906594514,
+          "sessions": 21,
+          "costs": 116158,
+          "closedTrades": 85
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -8.707830962451702,
+          "closingDrawdownPct": 8.707830962451702,
+          "sessions": 21,
+          "costs": 195493,
+          "closedTrades": 79
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 10.368133768672694,
+          "closingDrawdownPct": 0.5737674179394747,
+          "sessions": 21,
+          "costs": 15657,
+          "closedTrades": 3
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 9.401234045538121,
+          "closingDrawdownPct": 4.4286269907326865,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -1.4947544056948425,
+          "closingDrawdownPct": 1.980551068849834,
+          "sessions": 21,
+          "costs": 126000,
+          "closedTrades": 21
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -1.1840748126246359,
+          "closingDrawdownPct": 1.1840748126246359,
+          "sessions": 21,
+          "costs": 43839,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 0.4816106016590327,
+          "closingDrawdownPct": 0.5301248202798869,
+          "sessions": 21,
+          "costs": 46484,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.15283468642629527,
+          "closingDrawdownPct": 0.1529279569617903,
+          "sessions": 21,
+          "costs": 19603,
+          "closedTrades": 3
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -7.11787321199947,
+          "closingDrawdownPct": 7.298931246271534,
+          "sessions": 21,
+          "costs": 80380,
+          "closedTrades": 73
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -6.9160124195947965,
+          "closingDrawdownPct": 7.097732451548078,
+          "sessions": 21,
+          "costs": 78308,
+          "closedTrades": 77
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -9.957632197919642,
+          "closingDrawdownPct": 9.957632197919642,
+          "sessions": 21,
+          "costs": 178417,
+          "closedTrades": 79
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 9.992165879092463,
+          "closingDrawdownPct": 0.5734438595684344,
+          "sessions": 21,
+          "costs": 15458,
+          "closedTrades": 3
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 9.40392178316618,
+          "closingDrawdownPct": 4.429820958151454,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.8800119193623122,
+          "closingDrawdownPct": 1.9186348530353614,
+          "sessions": 21,
+          "costs": 113930,
+          "closedTrades": 20
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -1.3668714808991345,
+          "closingDrawdownPct": 1.3668714808991345,
+          "sessions": 21,
+          "costs": 42564,
+          "closedTrades": 6
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -0.020755825758500546,
+          "closingDrawdownPct": 0.6231731298603327,
+          "sessions": 21,
+          "costs": 43736,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.23657925110632805,
+          "closingDrawdownPct": 0.23657925110632805,
+          "sessions": 21,
+          "costs": 19205,
+          "closedTrades": 3
+        }
+      ]
+    },
+    {
+      "month": "2026-01",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -10.387655364971982,
+          "closingDrawdownPct": 10.571977370118235,
+          "sessions": 21,
+          "costs": 68322,
+          "closedTrades": 71
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -9.667741378406468,
+          "closingDrawdownPct": 9.992356560682758,
+          "sessions": 21,
+          "costs": 64864,
+          "closedTrades": 70
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -2.0612980446432227,
+          "closingDrawdownPct": 12.302209965139566,
+          "sessions": 21,
+          "costs": 347825,
+          "closedTrades": 189
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 26.82388390676358,
+          "closingDrawdownPct": 0.9821732408789363,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 26.885971400336217,
+          "closingDrawdownPct": 0.9840697144003152,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": 6.549632325298127,
+          "closingDrawdownPct": 1.8845919380190979,
+          "sessions": 21,
+          "costs": 226102,
+          "closedTrades": 41
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 3.672486048097534,
+          "closingDrawdownPct": 1.5989183561818887,
+          "sessions": 21,
+          "costs": 134986,
+          "closedTrades": 19
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 2.3153151827207896,
+          "closingDrawdownPct": 0.681544887029617,
+          "sessions": 21,
+          "costs": 177383,
+          "closedTrades": 28
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.7042820130172212,
+          "closingDrawdownPct": 0.8422152985883002,
+          "sessions": 21,
+          "costs": 81231,
+          "closedTrades": 12
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -9.754272277499588,
+          "closingDrawdownPct": 9.896555316462575,
+          "sessions": 21,
+          "costs": 47085,
+          "closedTrades": 65
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -10.034220497714086,
+          "closingDrawdownPct": 10.034220497714086,
+          "sessions": 21,
+          "costs": 46549,
+          "closedTrades": 65
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -7.5355838376944035,
+          "closingDrawdownPct": 13.031076627229588,
+          "sessions": 21,
+          "costs": 308195,
+          "closedTrades": 182
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 26.896440886911567,
+          "closingDrawdownPct": 0.9843893636580336,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 26.89299718522569,
+          "closingDrawdownPct": 0.9842842267926866,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": 5.271617813918672,
+          "closingDrawdownPct": 1.008321697740644,
+          "sessions": 21,
+          "costs": 206154,
+          "closedTrades": 41
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 3.375627146217952,
+          "closingDrawdownPct": 1.7356128091976286,
+          "sessions": 21,
+          "costs": 130913,
+          "closedTrades": 19
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 1.1926546947024441,
+          "closingDrawdownPct": 0.6170586193552152,
+          "sessions": 21,
+          "costs": 162117,
+          "closedTrades": 27
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -1.0616109610006919,
+          "closingDrawdownPct": 1.1203429484532235,
+          "sessions": 21,
+          "costs": 79565,
+          "closedTrades": 12
+        }
+      ]
+    },
+    {
+      "month": "2026-02",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -1.9292976265065431,
+          "closingDrawdownPct": 3.1625929306101197,
+          "sessions": 17,
+          "costs": 42121,
+          "closedTrades": 52
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -2.723624159069038,
+          "closingDrawdownPct": 3.400533772691483,
+          "sessions": 17,
+          "costs": 42834,
+          "closedTrades": 51
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -5.4465933814414225,
+          "closingDrawdownPct": 7.433471629861166,
+          "sessions": 17,
+          "costs": 220478,
+          "closedTrades": 157
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 21.672494546308265,
+          "closingDrawdownPct": 5.9352861960005665,
+          "sessions": 17,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 21.712029183780125,
+          "closingDrawdownPct": 5.946113255504459,
+          "sessions": 17,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.9410729941553453,
+          "closingDrawdownPct": 1.9655846549630485,
+          "sessions": 17,
+          "costs": 106618,
+          "closedTrades": 18
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0.26525204502698685,
+          "closingDrawdownPct": 0.451874581349343,
+          "sessions": 17,
+          "costs": 32431,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.049728119682669,
+          "closingDrawdownPct": 1.8584983134084188,
+          "sessions": 17,
+          "costs": 90081,
+          "closedTrades": 14
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0.4620651108021345,
+          "closingDrawdownPct": 0.44950072534249985,
+          "sessions": 17,
+          "costs": 19841,
+          "closedTrades": 3
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -4.115677324524835,
+          "closingDrawdownPct": 4.975266556813951,
+          "sessions": 17,
+          "costs": 37786,
+          "closedTrades": 51
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -5.379335461125634,
+          "closingDrawdownPct": 5.401535090307529,
+          "sessions": 17,
+          "costs": 36950,
+          "closedTrades": 50
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -6.912941803563644,
+          "closingDrawdownPct": 8.297683401736133,
+          "sessions": 17,
+          "costs": 187447,
+          "closedTrades": 162
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 21.718691889392595,
+          "closingDrawdownPct": 5.947937921537482,
+          "sessions": 17,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 21.71650046386222,
+          "closingDrawdownPct": 5.947337771994377,
+          "sessions": 17,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.4851808638161268,
+          "closingDrawdownPct": 1.9963474616286225,
+          "sessions": 17,
+          "costs": 88178,
+          "closedTrades": 16
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0.11878937570051207,
+          "closingDrawdownPct": 0.5115558875208426,
+          "sessions": 17,
+          "costs": 31883,
+          "closedTrades": 5
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.3675908886739196,
+          "closingDrawdownPct": 2.0264910832873406,
+          "sessions": 17,
+          "costs": 79168,
+          "closedTrades": 13
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0.35804713218898776,
+          "closingDrawdownPct": 0.47966570910212836,
+          "sessions": 17,
+          "costs": 19288,
+          "closedTrades": 3
+        }
+      ]
+    },
+    {
+      "month": "2026-03",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -10.172383751925517,
+          "closingDrawdownPct": 13.235563099162695,
+          "sessions": 21,
+          "costs": 112064,
+          "closedTrades": 132
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -7.585806032743159,
+          "closingDrawdownPct": 10.531023530856832,
+          "sessions": 21,
+          "costs": 105040,
+          "closedTrades": 127
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -8.802168243843134,
+          "closingDrawdownPct": 8.988726462226648,
+          "sessions": 21,
+          "costs": 181823,
+          "closedTrades": 110
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -15.796015836395593,
+          "closingDrawdownPct": 19.30047472192723,
+          "sessions": 21,
+          "costs": 22691,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -19.828019655421137,
+          "closingDrawdownPct": 19.828019655421137,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.9785525795080092,
+          "closingDrawdownPct": 2.9977684823834116,
+          "sessions": 21,
+          "costs": 83003,
+          "closedTrades": 14
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 1.142601743404592,
+          "closingDrawdownPct": 0,
+          "sessions": 21,
+          "costs": 6700,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.6497058638745399,
+          "closingDrawdownPct": 1.6497058638745399,
+          "sessions": 21,
+          "costs": 19838,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -11.217122495747878,
+          "closingDrawdownPct": 13.179387648189644,
+          "sessions": 21,
+          "costs": 76019,
+          "closedTrades": 127
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -9.723365609523437,
+          "closingDrawdownPct": 11.40963914102806,
+          "sessions": 21,
+          "costs": 70846,
+          "closedTrades": 123
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -9.500959172835355,
+          "closingDrawdownPct": 9.685952182253676,
+          "sessions": 21,
+          "costs": 145510,
+          "closedTrades": 102
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -16.10579443165253,
+          "closingDrawdownPct": 19.334274886240486,
+          "sessions": 21,
+          "costs": 22377,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -19.831374414558734,
+          "closingDrawdownPct": 19.831374414558734,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -2.8589348207965326,
+          "closingDrawdownPct": 2.8589348207965326,
+          "sessions": 21,
+          "costs": 76869,
+          "closedTrades": 14
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 1.0921872840415014,
+          "closingDrawdownPct": 0,
+          "sessions": 21,
+          "costs": 6392,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.7097809118802876,
+          "closingDrawdownPct": 1.7097809118802876,
+          "sessions": 21,
+          "costs": 18742,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        }
+      ]
+    },
+    {
+      "month": "2026-04",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -3.9678009421548976,
+          "closingDrawdownPct": 6.9777952685245115,
+          "sessions": 22,
+          "costs": 33484,
+          "closedTrades": 43
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -4.17480562621847,
+          "closingDrawdownPct": 6.961709697936158,
+          "sessions": 22,
+          "costs": 31573,
+          "closedTrades": 43
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -4.168837958520655,
+          "closingDrawdownPct": 6.205423486749884,
+          "sessions": 22,
+          "costs": 248531,
+          "closedTrades": 152
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 13.176440703183868,
+          "closingDrawdownPct": 1.1228309984208873,
+          "sessions": 22,
+          "costs": 3083,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 32.386955795380715,
+          "closingDrawdownPct": 4.83534625025277,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.3087042567703886,
+          "closingDrawdownPct": 3.317862233808655,
+          "sessions": 22,
+          "costs": 206664,
+          "closedTrades": 36
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -2.6894360073016377,
+          "closingDrawdownPct": 2.6894360073016377,
+          "sessions": 22,
+          "costs": 89907,
+          "closedTrades": 13
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -6.815109722877876,
+          "closingDrawdownPct": 6.815109722877876,
+          "sessions": 22,
+          "costs": 212460,
+          "closedTrades": 35
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -3.8966559242804566,
+          "closingDrawdownPct": 3.8966559242804566,
+          "sessions": 22,
+          "costs": 75704,
+          "closedTrades": 11
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -4.5949165307951345,
+          "closingDrawdownPct": 7.538565405946008,
+          "sessions": 22,
+          "costs": 24760,
+          "closedTrades": 42
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -4.432354404128713,
+          "closingDrawdownPct": 7.219211201211085,
+          "sessions": 22,
+          "costs": 23887,
+          "closedTrades": 41
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -9.10186435451179,
+          "closingDrawdownPct": 9.287591229220492,
+          "sessions": 22,
+          "costs": 196508,
+          "closedTrades": 149
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 13.123120651931242,
+          "closingDrawdownPct": 1.1399179928001546,
+          "sessions": 22,
+          "costs": 3032,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 32.39379093978392,
+          "closingDrawdownPct": 4.836283153442311,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -0.9857290259927431,
+          "closingDrawdownPct": 2.459520301438378,
+          "sessions": 22,
+          "costs": 189375,
+          "closedTrades": 36
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -2.8374600133336814,
+          "closingDrawdownPct": 2.8374600133336814,
+          "sessions": 22,
+          "costs": 87247,
+          "closedTrades": 13
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -6.925352424458797,
+          "closingDrawdownPct": 6.925352424458797,
+          "sessions": 22,
+          "costs": 198062,
+          "closedTrades": 35
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -3.882324344276744,
+          "closingDrawdownPct": 3.882324344276744,
+          "sessions": 22,
+          "costs": 74571,
+          "closedTrades": 11
+        }
+      ]
+    },
+    {
+      "month": "2026-05",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -6.882850454540657,
+          "closingDrawdownPct": 8.608411702845519,
+          "sessions": 18,
+          "costs": 38926,
+          "closedTrades": 68
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.690134042440421,
+          "closingDrawdownPct": 8.50443035058892,
+          "sessions": 18,
+          "costs": 39587,
+          "closedTrades": 67
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -8.199055089402806,
+          "closingDrawdownPct": 11.705803182989872,
+          "sessions": 18,
+          "costs": 203949,
+          "closedTrades": 190
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 34.774698067467625,
+          "closingDrawdownPct": 9.187078649415426,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 34.89410640557278,
+          "closingDrawdownPct": 9.212328100608502,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": 1.3687744524938372,
+          "closingDrawdownPct": 0.7276557792248672,
+          "sessions": 18,
+          "costs": 57087,
+          "closedTrades": 10
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.542693154499474,
+          "closingDrawdownPct": 0.542693154499474,
+          "sessions": 18,
+          "costs": 12836,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.803026086157855,
+          "closingDrawdownPct": 1.803026086157855,
+          "sessions": 18,
+          "costs": 5872,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -1.8026590052547475,
+          "closingDrawdownPct": 1.8026590052547475,
+          "sessions": 18,
+          "costs": 6006,
+          "closedTrades": 1
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -5.570446072978896,
+          "closingDrawdownPct": 7.006769868737162,
+          "sessions": 18,
+          "costs": 19584,
+          "closedTrades": 60
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -5.8722569318944595,
+          "closingDrawdownPct": 6.84628491764342,
+          "sessions": 18,
+          "costs": 19194,
+          "closedTrades": 60
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -11.19295240761632,
+          "closingDrawdownPct": 12.228781053537796,
+          "sessions": 18,
+          "costs": 152106,
+          "closedTrades": 182
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 34.78150587784865,
+          "closingDrawdownPct": 9.188519120570493,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 34.89966880317097,
+          "closingDrawdownPct": 9.21350345476888,
+          "sessions": 18,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": 1.29137637197565,
+          "closingDrawdownPct": 0.7818642428010225,
+          "sessions": 18,
+          "costs": 53578,
+          "closedTrades": 10
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.5922752251624863,
+          "closingDrawdownPct": 0.5922752251624863,
+          "sessions": 18,
+          "costs": 12297,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.8304841561395557,
+          "closingDrawdownPct": 1.8304841561395557,
+          "sessions": 18,
+          "costs": 5527,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -1.83237771316338,
+          "closingDrawdownPct": 1.83237771316338,
+          "sessions": 18,
+          "costs": 5900,
+          "closedTrades": 1
+        }
+      ]
+    },
+    {
+      "month": "2026-06",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -4.902536874111362,
+          "closingDrawdownPct": 9.113412820689504,
+          "sessions": 21,
+          "costs": 59038,
+          "closedTrades": 111
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -6.6089732835855735,
+          "closingDrawdownPct": 9.0608290022532,
+          "sessions": 21,
+          "costs": 52768,
+          "closedTrades": 101
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -7.59217572966654,
+          "closingDrawdownPct": 9.773764638202165,
+          "sessions": 21,
+          "costs": 143307,
+          "closedTrades": 139
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -18.314038084312724,
+          "closingDrawdownPct": 22.962781670420274,
+          "sessions": 21,
+          "costs": 28900,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 2.789807498580199,
+          "closingDrawdownPct": 15.534639846328135,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.9860683443115303,
+          "closingDrawdownPct": 1.66646973771436,
+          "sessions": 21,
+          "costs": 32579,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.7028913217605237,
+          "closingDrawdownPct": 0.7028913217605237,
+          "sessions": 21,
+          "costs": 12458,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -0.6337102828273378,
+          "closingDrawdownPct": 0.6337102828273378,
+          "sessions": 21,
+          "costs": 23964,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.7058577480705264,
+          "closingDrawdownPct": 0.7058577480705264,
+          "sessions": 21,
+          "costs": 12252,
+          "closedTrades": 2
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -5.020911146023133,
+          "closingDrawdownPct": 8.77822370011836,
+          "sessions": 21,
+          "costs": 37119,
+          "closedTrades": 101
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -4.583943143394409,
+          "closingDrawdownPct": 7.499869601502196,
+          "sessions": 21,
+          "costs": 33027,
+          "closedTrades": 97
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -9.228745968483466,
+          "closingDrawdownPct": 10.476580501291167,
+          "sessions": 21,
+          "costs": 96708,
+          "closedTrades": 133
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -18.598256431213546,
+          "closingDrawdownPct": 23.192191232953018,
+          "sessions": 21,
+          "costs": 28343,
+          "closedTrades": 4
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 2.7901371639296624,
+          "closingDrawdownPct": 15.536387965549004,
+          "sessions": 21,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -0.8048389181147364,
+          "closingDrawdownPct": 1.5038903405837467,
+          "sessions": 21,
+          "costs": 30930,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.7646630832723322,
+          "closingDrawdownPct": 0.7646630832723322,
+          "sessions": 21,
+          "costs": 12262,
+          "closedTrades": 2
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -0.7514133504677556,
+          "closingDrawdownPct": 0.7514133504677556,
+          "sessions": 21,
+          "costs": 22565,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.7599164936321068,
+          "closingDrawdownPct": 0.7599164936321068,
+          "sessions": 21,
+          "costs": 11794,
+          "closedTrades": 2
+        }
+      ]
+    },
+    {
+      "month": "2026-07",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -11.957390116250044,
+          "closingDrawdownPct": 17.424136774701793,
+          "sessions": 22,
+          "costs": 52145,
+          "closedTrades": 172
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -10.907047563392936,
+          "closingDrawdownPct": 16.551346900427312,
+          "sessions": 22,
+          "costs": 54714,
+          "closedTrades": 177
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -5.525437625633844,
+          "closingDrawdownPct": 7.430795116827083,
+          "sessions": 22,
+          "costs": 74912,
+          "closedTrades": 71
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -21.45320243652551,
+          "closingDrawdownPct": 36.72491257153199,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.11161810791731064,
+          "closingDrawdownPct": 0.6945662882530512,
+          "sessions": 22,
+          "costs": 34306,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 1.0025710481810002,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 18735,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": 1.1548287708257776,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 18064,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": 2.2824905854005317,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 18645,
+          "closedTrades": 3
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -12.945733196125264,
+          "closingDrawdownPct": 17.343420890386508,
+          "sessions": 22,
+          "costs": 33138,
+          "closedTrades": 170
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -13.8073030211045,
+          "closingDrawdownPct": 17.657968215745523,
+          "sessions": 22,
+          "costs": 32260,
+          "closedTrades": 157
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -6.859006269974611,
+          "closingDrawdownPct": 8.34620992395264,
+          "sessions": 22,
+          "costs": 55796,
+          "closedTrades": 71
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -21.4556687015821,
+          "closingDrawdownPct": 36.729134475877025,
+          "sessions": 22,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -0.39017810693838806,
+          "closingDrawdownPct": 0.7629498041278437,
+          "sessions": 22,
+          "costs": 31556,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0.9460326051784707,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 18327,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": 1.1371995210164076,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 16338,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": 2.3815515555654754,
+          "closingDrawdownPct": 0,
+          "sessions": 22,
+          "costs": 18299,
+          "closedTrades": 3
+        }
+      ]
+    },
+    {
+      "month": "2026-08",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -4.8893128049134145,
+          "closingDrawdownPct": 6.27014764737347,
+          "sessions": 20,
+          "costs": 23506,
+          "closedTrades": 69
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -4.6173105438991,
+          "closingDrawdownPct": 6.034737978505378,
+          "sessions": 20,
+          "costs": 23782,
+          "closedTrades": 68
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -9.036873254055012,
+          "closingDrawdownPct": 9.217761436284743,
+          "sessions": 20,
+          "costs": 109225,
+          "closedTrades": 100
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -10.120556122281165,
+          "closingDrawdownPct": 10.482053235255485,
+          "sessions": 20,
+          "costs": 10942,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -1.1059048630604362,
+          "closingDrawdownPct": 9.847600979783,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -1.7883171404581955,
+          "closingDrawdownPct": 2.5500097355871665,
+          "sessions": 20,
+          "costs": 72242,
+          "closedTrades": 12
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0.6149880128371699,
+          "closingDrawdownPct": 0.02134595177467613,
+          "sessions": 20,
+          "costs": 19362,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.2365766864105399,
+          "closingDrawdownPct": 2.774416610897168,
+          "sessions": 20,
+          "costs": 71159,
+          "closedTrades": 12
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.021908374935686314,
+          "closingDrawdownPct": 0.021908374935686314,
+          "sessions": 20,
+          "costs": 6284,
+          "closedTrades": 1
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -5.4398861005309325,
+          "closingDrawdownPct": 6.920334928647076,
+          "sessions": 20,
+          "costs": 15672,
+          "closedTrades": 66
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -5.030717731263435,
+          "closingDrawdownPct": 6.629836219531282,
+          "sessions": 20,
+          "costs": 15452,
+          "closedTrades": 65
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -12.55407314795013,
+          "closingDrawdownPct": 12.55407314795013,
+          "sessions": 20,
+          "costs": 85011,
+          "closedTrades": 94
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -10.256985662064476,
+          "closingDrawdownPct": 10.61923499127866,
+          "sessions": 20,
+          "costs": 10715,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -1.1060667271616142,
+          "closingDrawdownPct": 9.849042309082279,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.4541678049649454,
+          "closingDrawdownPct": 2.16910685646019,
+          "sessions": 20,
+          "costs": 63446,
+          "closedTrades": 11
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0.5251274138305062,
+          "closingDrawdownPct": 0.05186297107452331,
+          "sessions": 20,
+          "costs": 18946,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.7622578492787033,
+          "closingDrawdownPct": 3.114011562071639,
+          "sessions": 20,
+          "costs": 66684,
+          "closedTrades": 12
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.04497654889097369,
+          "closingDrawdownPct": 0.04497654889097369,
+          "sessions": 20,
+          "costs": 5384,
+          "closedTrades": 1
+        }
+      ]
+    },
+    {
+      "month": "2026-09",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -8.18597862588799,
+          "closingDrawdownPct": 8.18597862588799,
+          "sessions": 20,
+          "costs": 44982,
+          "closedTrades": 118
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -9.031647390143894,
+          "closingDrawdownPct": 9.031647390143894,
+          "sessions": 20,
+          "costs": 44607,
+          "closedTrades": 115
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -4.398745729907083,
+          "closingDrawdownPct": 4.398745729907083,
+          "sessions": 20,
+          "costs": 82235,
+          "closedTrades": 87
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -9.189454308938483,
+          "closingDrawdownPct": 10.439802366764772,
+          "sessions": 20,
+          "costs": 20256,
+          "closedTrades": 3
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": 1.7910910708952343,
+          "closingDrawdownPct": 6.971633811550171,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -2.0894714498501887,
+          "closingDrawdownPct": 2.2154653960537507,
+          "sessions": 20,
+          "costs": 32218,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -0.26944185244688335,
+          "closingDrawdownPct": 0.26944185244688335,
+          "sessions": 20,
+          "costs": 6437,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.3625974377105332,
+          "closingDrawdownPct": 1.4671500270484916,
+          "sessions": 20,
+          "costs": 41584,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.2698746250970996,
+          "closingDrawdownPct": 0.2698746250970996,
+          "sessions": 20,
+          "costs": 6278,
+          "closedTrades": 1
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -8.519924938971402,
+          "closingDrawdownPct": 8.519924938971402,
+          "sessions": 20,
+          "costs": 25378,
+          "closedTrades": 102
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -10.08357798036269,
+          "closingDrawdownPct": 10.08357798036269,
+          "sessions": 20,
+          "costs": 26897,
+          "closedTrades": 109
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -6.399181608430404,
+          "closingDrawdownPct": 6.399181608430404,
+          "sessions": 20,
+          "costs": 57529,
+          "closedTrades": 84
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -9.480356693013691,
+          "closingDrawdownPct": 10.555712173709232,
+          "sessions": 20,
+          "costs": 19821,
+          "closedTrades": 3
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": 1.7913561532322264,
+          "closingDrawdownPct": 6.97262438112033,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -2.211347673477293,
+          "closingDrawdownPct": 2.211347673477293,
+          "sessions": 20,
+          "costs": 30306,
+          "closedTrades": 6
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -0.2975535759975889,
+          "closingDrawdownPct": 0.2975535759975889,
+          "sessions": 20,
+          "costs": 6195,
+          "closedTrades": 1
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.1082827434547582,
+          "closingDrawdownPct": 1.183315059503709,
+          "sessions": 20,
+          "costs": 38880,
+          "closedTrades": 7
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.2973175980396259,
+          "closingDrawdownPct": 0.2973175980396259,
+          "sessions": 20,
+          "costs": 6116,
+          "closedTrades": 1
+        }
+      ]
+    },
+    {
+      "month": "2026-10",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -11.39886125041052,
+          "closingDrawdownPct": 11.39886125041052,
+          "sessions": 20,
+          "costs": 31844,
+          "closedTrades": 122
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -11.672665904352908,
+          "closingDrawdownPct": 11.672665904352908,
+          "sessions": 20,
+          "costs": 31962,
+          "closedTrades": 119
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -2.096940944040837,
+          "closingDrawdownPct": 3.7014822500974542,
+          "sessions": 20,
+          "costs": 31464,
+          "closedTrades": 36
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": -1.172642639453636,
+          "closingDrawdownPct": 3.3808492886468144,
+          "sessions": 20,
+          "costs": 3102,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -17.08976280708743,
+          "closingDrawdownPct": 23.230724311729933,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -1.903222523034065,
+          "closingDrawdownPct": 1.903222523034065,
+          "sessions": 20,
+          "costs": 26166,
+          "closedTrades": 5
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -0.9991949865358118,
+          "closingDrawdownPct": 1.1110754762996278,
+          "sessions": 20,
+          "costs": 22709,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.4825111647973723,
+          "closingDrawdownPct": 0.4825111647973723,
+          "sessions": 20,
+          "costs": 5737,
+          "closedTrades": 1
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -13.711199119778861,
+          "closingDrawdownPct": 13.711199119778861,
+          "sessions": 20,
+          "costs": 19942,
+          "closedTrades": 114
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -11.76511634204206,
+          "closingDrawdownPct": 11.76511634204206,
+          "sessions": 20,
+          "costs": 19135,
+          "closedTrades": 115
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -2.1511518843738586,
+          "closingDrawdownPct": 3.972476979307926,
+          "sessions": 20,
+          "costs": 20741,
+          "closedTrades": 35
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": -1.2208158005213465,
+          "closingDrawdownPct": 3.4261083873147746,
+          "sessions": 20,
+          "costs": 3020,
+          "closedTrades": 1
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -17.092247588882646,
+          "closingDrawdownPct": 23.234026242689044,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.9809606282635173,
+          "closingDrawdownPct": 1.9809606282635173,
+          "sessions": 20,
+          "costs": 24522,
+          "closedTrades": 5
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 20,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.0401095367161384,
+          "closingDrawdownPct": 1.1137576856656173,
+          "sessions": 20,
+          "costs": 20621,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.46943315213945347,
+          "closingDrawdownPct": 0.46943315213945347,
+          "sessions": 20,
+          "costs": 5745,
+          "closedTrades": 1
+        }
+      ]
+    },
+    {
+      "month": "2026-11",
+      "results": [
+        {
+          "id": "current-proxy",
+          "bps": 5,
+          "returnPct": -2.6774595786399624,
+          "closingDrawdownPct": 3.6249612321255342,
+          "sessions": 19,
+          "costs": 31676,
+          "closedTrades": 126
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 5,
+          "returnPct": -2.993775178806468,
+          "closingDrawdownPct": 3.385090180626593,
+          "sessions": 19,
+          "costs": 31135,
+          "closedTrades": 132
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 5,
+          "returnPct": -7.171374935560538,
+          "closingDrawdownPct": 7.698807113665174,
+          "sessions": 19,
+          "costs": 34819,
+          "closedTrades": 45
+        },
+        {
+          "id": "index-trend20",
+          "bps": 5,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 5,
+          "returnPct": -19.13887739633786,
+          "closingDrawdownPct": 21.276127615034024,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 5,
+          "returnPct": -0.6088314124456429,
+          "closingDrawdownPct": 1.7570915253668273,
+          "sessions": 19,
+          "costs": 47598,
+          "closedTrades": 9
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 5,
+          "returnPct": -1.0502486103694864,
+          "closingDrawdownPct": 1.1092410813969722,
+          "sessions": 19,
+          "costs": 24904,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-early",
+          "bps": 5,
+          "returnPct": -1.578476469213197,
+          "closingDrawdownPct": 1.578476469213197,
+          "sessions": 19,
+          "costs": 22378,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 5,
+          "returnPct": -0.5397906449875256,
+          "closingDrawdownPct": 0.5397906449875256,
+          "sessions": 19,
+          "costs": 12298,
+          "closedTrades": 2
+        },
+        {
+          "id": "current-proxy",
+          "bps": 10,
+          "returnPct": -6.360585919101281,
+          "closingDrawdownPct": 6.360585919101281,
+          "sessions": 19,
+          "costs": 18456,
+          "closedTrades": 125
+        },
+        {
+          "id": "rearm-proxy",
+          "bps": 10,
+          "returnPct": -7.936554775093574,
+          "closingDrawdownPct": 7.936554775093574,
+          "sessions": 19,
+          "costs": 15020,
+          "closedTrades": 121
+        },
+        {
+          "id": "trend-intraday",
+          "bps": 10,
+          "returnPct": -7.434348635210252,
+          "closingDrawdownPct": 7.985071771729646,
+          "sessions": 19,
+          "costs": 25461,
+          "closedTrades": 45
+        },
+        {
+          "id": "index-trend20",
+          "bps": 10,
+          "returnPct": 0,
+          "closingDrawdownPct": 0,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "index-hold",
+          "bps": 10,
+          "returnPct": -19.142233795005414,
+          "closingDrawdownPct": 21.27977283061795,
+          "sessions": 19,
+          "costs": 0,
+          "closedTrades": 0
+        },
+        {
+          "id": "sector-early",
+          "bps": 10,
+          "returnPct": -1.3810752329102116,
+          "closingDrawdownPct": 2.3769904728557556,
+          "sessions": 19,
+          "costs": 44665,
+          "closedTrades": 9
+        },
+        {
+          "id": "sector-confirmed",
+          "bps": 10,
+          "returnPct": -1.1637807035194792,
+          "closingDrawdownPct": 1.1967507048777803,
+          "sessions": 19,
+          "costs": 24283,
+          "closedTrades": 4
+        },
+        {
+          "id": "theme-early",
+          "bps": 10,
+          "returnPct": -1.753835241300794,
+          "closingDrawdownPct": 1.753835241300794,
+          "sessions": 19,
+          "costs": 21545,
+          "closedTrades": 3
+        },
+        {
+          "id": "theme-confirmed",
+          "bps": 10,
+          "returnPct": -0.5895813405684125,
+          "closingDrawdownPct": 0.5895813405684125,
+          "sessions": 19,
+          "costs": 12012,
+          "closedTrades": 2
+        }
+      ]
+    }
+  ],
+  "selectedBy2025Q4": "index-trend20",
+  "assumptions": [
+    "Domestic regular-session price/volume approximation, not a replay of the complete operating strategy. No real orders, server or account database.",
+    "Current surviving universe only; not point-in-time constituents. Historical names/security/leverage/asset classification may differ. No order books, contemporaneous news/disclosure original versions or NXT sessions. No claim of full KOSPI coverage.",
+    "Current baseline uses prior regular-session RSI5/SMA5/ATR5 rather than consolidated daily candles; actual indicatorPlan/manageIndicatorPosition are reused. Top30 is reconstructed cumulative close-times-volume within this stored universe, not actual exchange rankings.",
+    "No historical spread/depth/admission/API budgets; buy/sell at next available minute open with adverse impact, <=10% bar volume. Buy marketable limit +0.2%, five-minute expiry. Target sales never fill below target; stops use completed close then next bar, not guaranteed stop price.",
+    "KR commission 1.5bps each side; non-ETF sale tax20bps fixed across historical years (a scenario, not a claim about historical statutory rates). Impact5/10bps and minimum adverse 5won ETF/1won stock are already in prices; no double subtraction.",
+    "Baseline initial/additional stage30%, max20 names, no daily-loss pause, 10minute/two-review profitable additions and five-session stop cooldown. Added tranche checks are approximations without book capacity and complete staged-entry state.",
+    "Relative-strength cash rotation, news vetoes, NXT/5second monitoring and corporate action adjustments are not reproduced. Corporate gap candidates block new buys; held gaps are flagged, not silently price-adjusted.",
+    "Three fixed alternatives plus four user-requested sector/theme flow variants and index ETF control. All periods are retrospective, including already inspected 2026 data; no independent forward-validation or automatic promotion.",
+    "Sector/theme membership is a December2026 bounded public UI snapshot, not membership known in January2025. Theme lists may be capped at100, multiple membership is allowed. Results are exploratory only; this classification look-ahead/survivorship bias prevents a historical predictive claim.",
+    "Category flow: >=3 members, >=1% market turnover share, >=1.5x historical same-minute share and group amount, >=50% positive breadth and leader +3%; candidate return0..2%, >=1pp behind leader, >=2x prior20 full-session same-minute volume, >=day open. Confirmed version adds indicator recovery/VWAP/EMA. Same 30% stages, intraday exit, one initial entry per symbol/day; no top30 cutoff for category laggards."
+  ],
+  "verification": {
+    "accounts": 18,
+    "cashAndPositionLedger": true,
+    "costsReconciled": true,
+    "monthlyChain": true,
+    "oneDraftRunAbortedForTrailingCooldownClassification": true
+  }
+}
