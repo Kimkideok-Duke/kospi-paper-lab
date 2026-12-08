@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1080" viewBox="0 0 1280 1080">
+<rect width="1280" height="1080" fill="#f2f5fc"/>
+<text x="64" y="76" font-size="36" font-weight="700" fill="#172b4d">연구 결과와 운영 규칙의 경계</text>
+<text x="66" y="118" font-size="21" fill="#5b6a80">같은 신호를 쓰더라도, 주문 시점과 배정 방식은 달라질 수 있다.</text>
+<rect x="64" y="160" width="1152" height="132" rx="18" fill="#ffffff"/>
+<text x="96" y="201" font-size="25" font-weight="700" fill="#214e98">먼저 자료가 준비됐는지 확인</text>
+<text x="96" y="242" font-size="22" fill="#334b6a">전일 완료 일봉 · 동일 날짜121개 이상 · 6개 일반1배 ETF</text>
+<text x="96" y="273" font-size="19" fill="#8a621e">누락·오류·상품 상태 미확인 → 신규 진입 보류 / 기존 보호 유지</text>
+<line x1="640" y1="296" x2="640" y2="323" stroke="#97a9c0" stroke-width="4"/>
+<polygon points="632,323 648,323 640,335" fill="#97a9c0"/>
+<rect x="64" y="350" width="552" height="250" rx="18" fill="#e3f4ed"/>
+<text x="96" y="395" font-size="27" font-weight="700" fill="#1d7258">연구에서 계산한 목표</text>
+<text x="96" y="441" font-size="22" fill="#334b6a">120일 모멘텀 + 60일 추세</text>
+<text x="96" y="478" font-size="22" fill="#334b6a">월간 선정 / 고변동 새 주 재검토</text>
+<text x="96" y="515" font-size="22" fill="#334b6a">일일 위험 점검 + 변동성 비중 조절</text>
+<text x="96" y="566" font-size="20" fill="#1d7258">과거의 다음 시가·비용 가정으로 계산</text>
+<rect x="640" y="350" width="576" height="250" rx="18" fill="#e9effc"/>
+<text x="672" y="395" font-size="27" font-weight="700" fill="#214e98">운영에서 허용한 주문</text>
+<text x="672" y="441" font-size="22" fill="#334b6a">초기·추가 단계당30% 이내</text>
+<text x="672" y="478" font-size="22" fill="#334b6a">10분 + 새 완료 봉2회 + 수익 확인</text>
+<text x="672" y="515" font-size="22" fill="#334b6a">최신 호가·잔량·현금·상품 자격 검사</text>
+<text x="672" y="566" font-size="20" fill="#214e98">지난 시가 소급 체결 없음 / 물타기 금지</text>
+<rect x="64" y="628" width="1152" height="132" rx="18" fill="#fff0db"/>
+<text x="96" y="672" font-size="25" font-weight="700" fill="#90601d">실행 범위는 따로 고정</text>
+<text x="96" y="711" font-size="22" fill="#334b6a">국내 명시 적용 · 새 전략 보유만 익일 보유 · 과거 원장과 기존 보호 보존</text>
+<text x="96" y="744" font-size="20" fill="#334b6a">미국·다른 사용자 자동 전환 없음 · 실제 주문 연결 없음</text>
+<rect x="64" y="790" width="1152" height="182" rx="18" fill="#ffffff"/>
+<text x="96" y="833" font-size="25" font-weight="700" fill="#172b4d">수집 오류도 같은 경계로 분리</text>
+<text x="96" y="877" font-size="22" fill="#334b6a">내부 큐 대기 초과 → 동시 읽기 감속 / 같은 커서 제한 재시도</text>
+<text x="96" y="916" font-size="22" fill="#334b6a">공급원429·인증·연결 실패 → 저장 지점을 남기고 중단</text>
+<text x="96" y="950" font-size="19" fill="#5b6a80">요청 한도와 완료 자료가 확인되지 않으면 성공으로 처리하지 않는다.</text>
+<text x="66" y="1032" font-size="19" fill="#66748c">구현 설명용 자체 도식 / 연구의 과거 성과가 운영 수익을 보장하지 않음</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#f2f5fc"/>
+<rect x="48" y="40" width="1184" height="640" rx="28" fill="#ffffff"/>
+<rect x="80" y="80" width="230" height="42" rx="12" fill="#dfe9ff"/>
+<text x="102" y="109" font-size="21" font-weight="700" fill="#2853a5">MARKETLAB · 12</text>
+<text x="82" y="224" font-size="56" font-weight="700" fill="#172b4d">1위가 바뀐 이유를</text>
+<text x="82" y="303" font-size="56" font-weight="700" fill="#172b4d">운영 규칙으로 옮기다</text>
+<text x="84" y="364" font-size="24" fill="#52627c">수집 오류 구분 · 시장 국면 비교 · 단계 진입의 경계</text>
+<rect x="82" y="423" width="310" height="134" rx="16" fill="#e9effc"/>
+<text x="110" y="465" font-size="18" fill="#52627c">01  자료</text>
+<text x="110" y="514" font-size="31" font-weight="700" fill="#214e98">오류의 위치 확인</text>
+<line x1="409" y1="490" x2="449" y2="490" stroke="#92a4bf" stroke-width="4"/>
+<polygon points="449,482 461,490 449,498" fill="#92a4bf"/>
+<rect x="478" y="423" width="310" height="134" rx="16" fill="#e3f4ed"/>
+<text x="506" y="465" font-size="18" fill="#52627c">02  연구</text>
+<text x="506" y="514" font-size="31" font-weight="700" fill="#1d7258">순위보다 실패 원인</text>
+<line x1="805" y1="490" x2="845" y2="490" stroke="#92a4bf" stroke-width="4"/>
+<polygon points="845,482 857,490 845,498" fill="#92a4bf"/>
+<rect x="874" y="423" width="310" height="134" rx="16" fill="#fff0db"/>
+<text x="902" y="465" font-size="18" fill="#52627c">03  운영</text>
+<text x="902" y="514" font-size="31" font-weight="700" fill="#90601d">목표와 주문 구분</text>
+<text x="84" y="625" font-size="20" fill="#66748c">2026.12.08 개발 기록  /  자체 코드 도식 · 성과 그래프 아님</text>
+</svg>
