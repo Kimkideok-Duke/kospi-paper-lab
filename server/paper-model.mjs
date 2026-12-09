@@ -219,6 +219,17 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if(reversal&&!stock.directional&&!stock.inverse)state.paperOrders.at(-1).reversal=structuredClone(stock.reversal??{atr:reversalMetrics(state,stock.symbol,now)?.atr});
     if(state.adaptiveStrategy?.enabled)state.paperOrders.at(-1).adaptive=structuredClone(stock.adaptive?{version:stock.adaptive.version,appliedAt:stock.adaptive.appliedAt,originalEntry:stock.adaptive.originalEntry,stopPrice:stock.adaptive.stopPrice,targetPrice:stock.adaptive.targetPrice,trailingStop:stock.adaptive.trailingStop??null,plan:stock.adaptive.plan??null}:adaptivePlan(state,stock.symbol,now));
   }
+  // Measure both entry paths with already received quotes; never request new prices.
+  const observations = state.entryObservations ??= [];
+  for (const row of observations) {
+    const age = now - row.time;
+    const quote = quotes.get(row.symbol);
+    if (row.session === regularStart && row.afterPrice == null && age >= 600000 && age <= 720000
+        && fresh(quote) && Number.isFinite(quote.price) && quote.price > 0 && quote.time >= row.time + 600000) {
+      row.afterPrice = quote.price;
+      row.afterTime = quote.time;
+    }
+  }
   if(allocation)planAllocationOrders(state,{now,quotes,books,monitor});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
@@ -265,18 +276,6 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       const target = state.adaptiveStrategy?.enabled&&state.adaptiveStrategy.overlay?p.adaptive?.targetPrice:p.adaptive?.targetPrice??(market === "US" ? p.entryUsd : p.entryPrice ?? p.entry) * 1.05;
       if (Number.isFinite(target) && target > 0) newOrder(p, "SELL", p.quantity, q, p.adaptive?"종목별 동적 목표가 사전 익절 주문":"매수가 대비 +5% 목표가 사전 지정 주문", {
         style: "RESTING_TAKE_PROFIT", limitPrice: target, ttlSeconds: (regularEnd - now) / 1000 });
-    }
-  }
-  // Reuse scan/monitor quotes so a slightly early ten-minute scan cannot lose the window.
-  // This records observations only: no extra quote request or candidate/order is created.
-  const observations = state.entryObservations ??= [];
-  for (const row of observations) {
-    const age = now - row.time;
-    const quote = quotes.get(row.symbol);
-    if (row.session === regularStart && row.afterPrice == null && age >= 600000 && age <= 720000
-        && fresh(quote) && Number.isFinite(quote.price) && quote.price > 0 && quote.time >= row.time + 600000) {
-      row.afterPrice = quote.price;
-      row.afterTime = quote.time;
     }
   }
   if (!monitor) for (const c of candidates) {
