@@ -1,0 +1,2867 @@
+{
+  "createdAt": "2026-12-10T03:21:56.604Z",
+  "start": "2025-08-01",
+  "end": "2026-11-26",
+  "initial": 10000000,
+  "models": [
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF",
+      "kind": "etf"
+    },
+    {
+      "id": "theme-top1",
+      "label": "6ETF+테마 상위1",
+      "kind": "etf",
+      "pool": [
+        "069500",
+        "229200",
+        "360750",
+        "411060",
+        "148070",
+        "357870",
+        "0000Z0",
+        "0001P0",
+        "0005G0",
+        "0080G0",
+        "0090B0",
+        "0093A0",
+        "0105D0",
+        "0111J0",
+        "0115D0",
+        "0141S0",
+        "0148J0",
+        "0167A0",
+        "0168K0",
+        "0177X0",
+        "0182R0",
+        "0184V0",
+        "0210A0",
+        "0214M0",
+        "0216Z0",
+        "0219B0",
+        "0221Z0",
+        "0228G0",
+        "0229F0",
+        "0239Y0",
+        "0239Z0",
+        "0243M0",
+        "0254H0",
+        "091160",
+        "091170",
+        "091180",
+        "091220",
+        "091230",
+        "102960",
+        "102970",
+        "117460",
+        "117680",
+        "117700",
+        "139220",
+        "139240",
+        "139250",
+        "140700",
+        "140710",
+        "143860",
+        "157490",
+        "157500",
+        "227540",
+        "228810",
+        "244580",
+        "253280",
+        "261070",
+        "266420",
+        "300610",
+        "300640",
+        "300950",
+        "305540",
+        "305720",
+        "364970",
+        "364980",
+        "364990",
+        "365000",
+        "377990",
+        "381570",
+        "385510",
+        "385600",
+        "388420",
+        "395160",
+        "395270",
+        "395280",
+        "395290",
+        "396500",
+        "404120",
+        "422420",
+        "441540",
+        "445150",
+        "445290",
+        "449450",
+        "455850",
+        "455860",
+        "461950",
+        "462010",
+        "462900",
+        "463050",
+        "463250",
+        "464600",
+        "465330",
+        "466810",
+        "466920",
+        "466930",
+        "466940",
+        "469070",
+        "469150",
+        "471760",
+        "471990",
+        "474590",
+        "475300",
+        "475310",
+        "476260",
+        "482030",
+        "486240",
+        "490480",
+        "494670",
+        "498050"
+      ],
+      "topN": 1
+    },
+    {
+      "id": "theme-top3",
+      "label": "6ETF+테마 상위3",
+      "kind": "etf",
+      "pool": [
+        "069500",
+        "229200",
+        "360750",
+        "411060",
+        "148070",
+        "357870",
+        "0000Z0",
+        "0001P0",
+        "0005G0",
+        "0080G0",
+        "0090B0",
+        "0093A0",
+        "0105D0",
+        "0111J0",
+        "0115D0",
+        "0141S0",
+        "0148J0",
+        "0167A0",
+        "0168K0",
+        "0177X0",
+        "0182R0",
+        "0184V0",
+        "0210A0",
+        "0214M0",
+        "0216Z0",
+        "0219B0",
+        "0221Z0",
+        "0228G0",
+        "0229F0",
+        "0239Y0",
+        "0239Z0",
+        "0243M0",
+        "0254H0",
+        "091160",
+        "091170",
+        "091180",
+        "091220",
+        "091230",
+        "102960",
+        "102970",
+        "117460",
+        "117680",
+        "117700",
+        "139220",
+        "139240",
+        "139250",
+        "140700",
+        "140710",
+        "143860",
+        "157490",
+        "157500",
+        "227540",
+        "228810",
+        "244580",
+        "253280",
+        "261070",
+        "266420",
+        "300610",
+        "300640",
+        "300950",
+        "305540",
+        "305720",
+        "364970",
+        "364980",
+        "364990",
+        "365000",
+        "377990",
+        "381570",
+        "385510",
+        "385600",
+        "388420",
+        "395160",
+        "395270",
+        "395280",
+        "395290",
+        "396500",
+        "404120",
+        "422420",
+        "441540",
+        "445150",
+        "445290",
+        "449450",
+        "455850",
+        "455860",
+        "461950",
+        "462010",
+        "462900",
+        "463050",
+        "463250",
+        "464600",
+        "465330",
+        "466810",
+        "466920",
+        "466930",
+        "466940",
+        "469070",
+        "469150",
+        "471760",
+        "471990",
+        "474590",
+        "475300",
+        "475310",
+        "476260",
+        "482030",
+        "486240",
+        "490480",
+        "494670",
+        "498050"
+      ],
+      "topN": 3
+    },
+    {
+      "id": "theme-distinct3",
+      "label": "6ETF+서로 다른 테마 상위3",
+      "kind": "etf",
+      "pool": [
+        "069500",
+        "229200",
+        "360750",
+        "411060",
+        "148070",
+        "357870",
+        "0000Z0",
+        "0001P0",
+        "0005G0",
+        "0080G0",
+        "0090B0",
+        "0093A0",
+        "0105D0",
+        "0111J0",
+        "0115D0",
+        "0141S0",
+        "0148J0",
+        "0167A0",
+        "0168K0",
+        "0177X0",
+        "0182R0",
+        "0184V0",
+        "0210A0",
+        "0214M0",
+        "0216Z0",
+        "0219B0",
+        "0221Z0",
+        "0228G0",
+        "0229F0",
+        "0239Y0",
+        "0239Z0",
+        "0243M0",
+        "0254H0",
+        "091160",
+        "091170",
+        "091180",
+        "091220",
+        "091230",
+        "102960",
+        "102970",
+        "117460",
+        "117680",
+        "117700",
+        "139220",
+        "139240",
+        "139250",
+        "140700",
+        "140710",
+        "143860",
+        "157490",
+        "157500",
+        "227540",
+        "228810",
+        "244580",
+        "253280",
+        "261070",
+        "266420",
+        "300610",
+        "300640",
+        "300950",
+        "305540",
+        "305720",
+        "364970",
+        "364980",
+        "364990",
+        "365000",
+        "377990",
+        "381570",
+        "385510",
+        "385600",
+        "388420",
+        "395160",
+        "395270",
+        "395280",
+        "395290",
+        "396500",
+        "404120",
+        "422420",
+        "441540",
+        "445150",
+        "445290",
+        "449450",
+        "455850",
+        "455860",
+        "461950",
+        "462010",
+        "462900",
+        "463050",
+        "463250",
+        "464600",
+        "465330",
+        "466810",
+        "466920",
+        "466930",
+        "466940",
+        "469070",
+        "469150",
+        "471760",
+        "471990",
+        "474590",
+        "475300",
+        "475310",
+        "476260",
+        "482030",
+        "486240",
+        "490480",
+        "494670",
+        "498050"
+      ],
+      "topN": 3,
+      "distinctThemes": true
+    },
+    {
+      "id": "theme-stock3",
+      "label": "6ETF+테마+일반주식 상위3",
+      "kind": "mixed",
+      "pool": [
+        "069500",
+        "229200",
+        "360750",
+        "411060",
+        "148070",
+        "357870",
+        "0000Z0",
+        "0001P0",
+        "0005G0",
+        "0080G0",
+        "0090B0",
+        "0093A0",
+        "0105D0",
+        "0111J0",
+        "0115D0",
+        "0141S0",
+        "0148J0",
+        "0167A0",
+        "0168K0",
+        "0177X0",
+        "0182R0",
+        "0184V0",
+        "0210A0",
+        "0214M0",
+        "0216Z0",
+        "0219B0",
+        "0221Z0",
+        "0228G0",
+        "0229F0",
+        "0239Y0",
+        "0239Z0",
+        "0243M0",
+        "0254H0",
+        "091160",
+        "091170",
+        "091180",
+        "091220",
+        "091230",
+        "102960",
+        "102970",
+        "117460",
+        "117680",
+        "117700",
+        "139220",
+        "139240",
+        "139250",
+        "140700",
+        "140710",
+        "143860",
+        "157490",
+        "157500",
+        "227540",
+        "228810",
+        "244580",
+        "253280",
+        "261070",
+        "266420",
+        "300610",
+        "300640",
+        "300950",
+        "305540",
+        "305720",
+        "364970",
+        "364980",
+        "364990",
+        "365000",
+        "377990",
+        "381570",
+        "385510",
+        "385600",
+        "388420",
+        "395160",
+        "395270",
+        "395280",
+        "395290",
+        "396500",
+        "404120",
+        "422420",
+        "441540",
+        "445150",
+        "445290",
+        "449450",
+        "455850",
+        "455860",
+        "461950",
+        "462010",
+        "462900",
+        "463050",
+        "463250",
+        "464600",
+        "465330",
+        "466810",
+        "466920",
+        "466930",
+        "466940",
+        "469070",
+        "469150",
+        "471760",
+        "471990",
+        "474590",
+        "475300",
+        "475310",
+        "476260",
+        "482030",
+        "486240",
+        "490480",
+        "494670",
+        "498050"
+      ],
+      "topN": 3
+    }
+  ],
+  "bases": [
+    "native",
+    "ETF-public-sensitivity"
+  ],
+  "costs": [
+    5,
+    10
+  ],
+  "experiments": 20,
+  "promote": false,
+  "sourceHashes": {
+    "research/equity-extension.mjs": "4ca2dd5b99c919efbdb285cc93a5e7cfe801b80a5364c37c23a6b474b4e3508a",
+    "research/theme-universe.mjs": "1492bc84f652d6fb3c6454916000ef2a2d275507fe2e6d0244609ac15e1f13c7",
+    "research/collect-theme-extension.mjs": "05cfc7227ea2d4b27209f0787dbf505a0266946472437c81464e5bf2f9e4a2ff",
+    "research/run-theme-extension.mjs": "a6b2791a28848d9ee736043b8ed088c1995e4eb1a8e8f772c0561c0152e47315"
+  },
+  "inputHashes": {
+    "themes": "b307f31093b943bd389f9d8eb8fc7c424e07cb360e67a7ce9a7e45395834df58",
+    "stocks": "58c5cc0dea858b4de0c543a7145dc7f63da20cc8a5bb8f127a61d7f7946287cf",
+    "etfs": "5f30f8825923334aced058d025bf6dbbf846c67c39672eff57767edc975dc5ba"
+  },
+  "universe": [
+    {
+      "symbol": "0000Z0",
+      "name": "RISE 바이오TOP10액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0001P0",
+      "name": "마이티 바이오시밀러&CDMO액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0005G0",
+      "name": "IBK K-AI반도체코어테크",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0080G0",
+      "name": "KODEX 방산TOP10",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "0090B0",
+      "name": "PLUS K방산소부장",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "0093A0",
+      "name": "RISE AI반도체TOP10",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0105D0",
+      "name": "SOL 한국AI소프트웨어",
+      "type": "ETF",
+      "group": "소프트웨어"
+    },
+    {
+      "symbol": "0111J0",
+      "name": "HANARO 증권고배당TOP3플러스",
+      "type": "ETF",
+      "group": "증권"
+    },
+    {
+      "symbol": "0115D0",
+      "name": "KODEX 조선TOP10",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "0141S0",
+      "name": "SOL 조선기자재",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "0148J0",
+      "name": "TIGER 코리아휴머노이드로봇산업",
+      "type": "ETF",
+      "group": "로봇"
+    },
+    {
+      "symbol": "0167A0",
+      "name": "SOL AI반도체TOP2플러스",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0168K0",
+      "name": "TIGER 기술이전바이오액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0177X0",
+      "name": "ACE K휴머노이드로봇산업TOP2+",
+      "type": "ETF",
+      "group": "로봇"
+    },
+    {
+      "symbol": "0182R0",
+      "name": "1Q K반도체TOP2+",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0184V0",
+      "name": "UNICORN K바이오액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0210A0",
+      "name": "ACE K반도체TOP2+",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0214M0",
+      "name": "MIDAS 바이오헬스케어액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0216Z0",
+      "name": "ACE K방산TOP5+",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "0219B0",
+      "name": "KoAct 광통신&위성네트워크액티브",
+      "type": "ETF",
+      "group": "통신"
+    },
+    {
+      "symbol": "0221Z0",
+      "name": "ACE K바이오코스닥액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0228G0",
+      "name": "ACE 반도체Plus전략산업",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0229F0",
+      "name": "마이티 신약포커스바이오액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "0239Y0",
+      "name": "PLUS 코리아HBM반도체",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0239Z0",
+      "name": "PLUS AI반도체소부장액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0243M0",
+      "name": "DS AI반도체액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "0254H0",
+      "name": "RISE 반도체소부장액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "091160",
+      "name": "KODEX 반도체",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "091170",
+      "name": "KODEX 은행",
+      "type": "ETF",
+      "group": "은행"
+    },
+    {
+      "symbol": "091180",
+      "name": "KODEX 자동차",
+      "type": "ETF",
+      "group": "자동차"
+    },
+    {
+      "symbol": "091220",
+      "name": "TIGER 은행",
+      "type": "ETF",
+      "group": "은행"
+    },
+    {
+      "symbol": "091230",
+      "name": "TIGER 반도체",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "102960",
+      "name": "KODEX 기계장비",
+      "type": "ETF",
+      "group": "기계"
+    },
+    {
+      "symbol": "102970",
+      "name": "KODEX 증권",
+      "type": "ETF",
+      "group": "증권"
+    },
+    {
+      "symbol": "117460",
+      "name": "KODEX 에너지화학",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "117680",
+      "name": "KODEX 철강",
+      "type": "ETF",
+      "group": "철강"
+    },
+    {
+      "symbol": "117700",
+      "name": "KODEX 건설",
+      "type": "ETF",
+      "group": "건설"
+    },
+    {
+      "symbol": "139220",
+      "name": "TIGER 200 건설",
+      "type": "ETF",
+      "group": "건설"
+    },
+    {
+      "symbol": "139240",
+      "name": "TIGER 200 철강소재",
+      "type": "ETF",
+      "group": "철강"
+    },
+    {
+      "symbol": "139250",
+      "name": "TIGER 200 에너지화학",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "140700",
+      "name": "KODEX 보험",
+      "type": "ETF",
+      "group": "보험"
+    },
+    {
+      "symbol": "140710",
+      "name": "KODEX 운송",
+      "type": "ETF",
+      "group": "운송"
+    },
+    {
+      "symbol": "143860",
+      "name": "TIGER 헬스케어",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "157490",
+      "name": "TIGER 소프트웨어",
+      "type": "ETF",
+      "group": "소프트웨어"
+    },
+    {
+      "symbol": "157500",
+      "name": "TIGER 증권",
+      "type": "ETF",
+      "group": "증권"
+    },
+    {
+      "symbol": "227540",
+      "name": "TIGER 200 헬스케어",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "228810",
+      "name": "TIGER 미디어컨텐츠",
+      "type": "ETF",
+      "group": "미디어"
+    },
+    {
+      "symbol": "244580",
+      "name": "KODEX 바이오",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "253280",
+      "name": "RISE 헬스케어",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "261070",
+      "name": "TIGER 코스닥150바이오테크",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "266420",
+      "name": "KODEX 헬스케어",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "300610",
+      "name": "TIGER K게임",
+      "type": "ETF",
+      "group": "게임"
+    },
+    {
+      "symbol": "300640",
+      "name": "RISE 게임테마",
+      "type": "ETF",
+      "group": "게임"
+    },
+    {
+      "symbol": "300950",
+      "name": "KODEX 게임산업",
+      "type": "ETF",
+      "group": "게임"
+    },
+    {
+      "symbol": "305540",
+      "name": "TIGER 2차전지테마",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "305720",
+      "name": "KODEX 2차전지산업",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "364970",
+      "name": "TIGER 바이오TOP10",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "364980",
+      "name": "TIGER 2차전지TOP10",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "364990",
+      "name": "TIGER 게임TOP10",
+      "type": "ETF",
+      "group": "게임"
+    },
+    {
+      "symbol": "365000",
+      "name": "TIGER 인터넷TOP10",
+      "type": "ETF",
+      "group": "인터넷"
+    },
+    {
+      "symbol": "377990",
+      "name": "TIGER Fn신재생에너지",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "381570",
+      "name": "HANARO Fn친환경에너지",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "385510",
+      "name": "KODEX 신재생에너지액티브",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "385600",
+      "name": "ACE 2차전지&친환경차액티브",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "388420",
+      "name": "RISE 비메모리반도체액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "395160",
+      "name": "KODEX AI반도체TOP2플러스",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "395270",
+      "name": "HANARO Fn K-반도체",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "395280",
+      "name": "HANARO Fn K-게임",
+      "type": "ETF",
+      "group": "게임"
+    },
+    {
+      "symbol": "395290",
+      "name": "HANARO Fn K-POP&미디어",
+      "type": "ETF",
+      "group": "미디어"
+    },
+    {
+      "symbol": "396500",
+      "name": "TIGER 반도체TOP10",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "404120",
+      "name": "TIME K신재생에너지액티브",
+      "type": "ETF",
+      "group": "에너지화학"
+    },
+    {
+      "symbol": "422420",
+      "name": "RISE 2차전지액티브",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "441540",
+      "name": "HANARO Fn조선해운",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "445150",
+      "name": "KODEX 친환경조선해운액티브",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "445290",
+      "name": "KODEX 로봇액티브",
+      "type": "ETF",
+      "group": "로봇"
+    },
+    {
+      "symbol": "449450",
+      "name": "PLUS K방산",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "455850",
+      "name": "SOL AI반도체소부장",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "455860",
+      "name": "SOL 2차전지소부장Fn",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "461950",
+      "name": "KODEX 2차전지핵심소재10",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "462010",
+      "name": "TIGER 2차전지소재Fn",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "462900",
+      "name": "KoAct 바이오헬스케어액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "463050",
+      "name": "TIME K바이오액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    },
+    {
+      "symbol": "463250",
+      "name": "TIGER K방산&우주",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "464600",
+      "name": "SOL 자동차소부장Fn",
+      "type": "ETF",
+      "group": "자동차"
+    },
+    {
+      "symbol": "465330",
+      "name": "RISE 2차전지TOP10",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "466810",
+      "name": "BNK 2차전지양극재",
+      "type": "ETF",
+      "group": "2차전지"
+    },
+    {
+      "symbol": "466920",
+      "name": "SOL 조선TOP3플러스",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "466930",
+      "name": "SOL 자동차TOP3플러스",
+      "type": "ETF",
+      "group": "자동차"
+    },
+    {
+      "symbol": "466940",
+      "name": "TIGER 은행고배당플러스TOP10",
+      "type": "ETF",
+      "group": "은행"
+    },
+    {
+      "symbol": "469070",
+      "name": "RISE AI&로봇",
+      "type": "ETF",
+      "group": "로봇"
+    },
+    {
+      "symbol": "469150",
+      "name": "ACE AI반도체TOP3+",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "471760",
+      "name": "TIGER AI반도체핵심공정",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "471990",
+      "name": "KODEX AI반도체핵심장비",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "474590",
+      "name": "WON 반도체밸류체인액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "475300",
+      "name": "SOL 반도체전공정",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "475310",
+      "name": "SOL 반도체후공정",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "476260",
+      "name": "HANARO 반도체핵심공정주도주",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "482030",
+      "name": "KoAct 반도체&2차전지핵심소재액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "486240",
+      "name": "DAISHIN AI반도체&인프라액티브",
+      "type": "ETF",
+      "group": "반도체"
+    },
+    {
+      "symbol": "490480",
+      "name": "SOL K방산",
+      "type": "ETF",
+      "group": "방산"
+    },
+    {
+      "symbol": "494670",
+      "name": "TIGER 조선TOP10",
+      "type": "ETF",
+      "group": "조선"
+    },
+    {
+      "symbol": "498050",
+      "name": "HANARO 바이오코리아액티브",
+      "type": "ETF",
+      "group": "바이오헬스"
+    }
+  ],
+  "previousRunId": "50005a5614f59849",
+  "assumptions": [
+    "Fixed five exploratory configurations before simulation; no tuning to resulting profits. Already observed historical period, not unseen validation. No operating account, API, server or settings changes.",
+    "102 present-catalog ETF names match the published domestic sector/theme keyword taxonomy. Overseas geography, leverage, inverse, covered call, bonds, mixed assets, futures and synthetic names excluded. Includes domestic active funds. Name-based classification, not verified fund mandates/leverage/history; not a complete global theme ETF survey. Current universe and renamed funds create survivorship/classification bias.",
+    "Require121 complete preceding sessions and quarantine any prior close jump >35% within that window for added themes/stocks. Themes and stocks each limited to prior20day median turnover top30, >=1billion KRW/day and last close>=1000. History eligibility is evaluated as of the signal date; no backfilling pre-inception bars.",
+    "Prior120day momentum>0 and close>60MA; rank at monthly review or new week with market vol>35%; same daily risk veto and KODEX200 volatility exposure min(1,25%/vol). Theme top3 uses equal leader weights, distinct3 permits one ETF per name-based theme group. Cross-theme funds are assigned to the first matching group, so economic overlap may remain. Stock combined model uses the preceding equity-study top30 STOCK pool.",
+    "Initial and each extra tranche <=30% of current equity including fees. Additional tranche uses two prior completed daily closes, profit, rising vs last buy, prior volume and at least2sessions. DAILY approximation of operating5minute/10minute checks; no intraday book/stop replay. All models here permit overnight holdings; not theme day-trading backtests.",
+    "Whole shares, cash-only, per-side daily capacity1% prior20meanvolume. Commission1.5bps per side, adverse impact max5KRW or5/10bps. Domestic stock sell tax20bps assumption; domestic equity theme ETFs assumed zero turnover/gain tax. Base gold/bond/foreign/CD ETFs positive price gain15.4% proxy. Not historical tax-law or tax-NAV reproduction.",
+    "Owned minute-derived daily bars for themes/stocks; existing ETF public-price sensitivity changes only eight base series, not theme/stock sources. Corporate actions, distributions, dividends, historical index constituents, fund fees in addition to price series, and total return unverified. No new public theme-price cross-check. Input weaknesses also affect high baseline return.",
+    "Daily closing net equity includes hypothetical liquidation impact/commission/tax; actual fees/taxes debited cash. Closing maximum drawdown excludes intraday extremes. Cash interest omitted. Costed KODEX200 full holding is passive alternative without staged restriction, KOSPI is price index. First day cash anchor then next open entry.",
+    "Ledger cash/quantity/fee/tax replay and terminal liquidation checks required. Baseline must match preceding equity-extension study under both bases and both costs. No performance evidence is an automatic activation approval."
+  ],
+  "runId": "a7906ab1fbed4ac0",
+  "index": {
+    "start": "2025-08-01",
+    "end": "2026-11-26",
+    "returnPct": 51.02888046136931
+  },
+  "coverage": [
+    {
+      "date": "2025-08-01",
+      "catalog": 102,
+      "validHistory": 78,
+      "liquid": 54,
+      "ranked": 30
+    },
+    {
+      "date": "2026-11-26",
+      "catalog": 102,
+      "validHistory": 91,
+      "liquid": 51,
+      "ranked": 30
+    }
+  ],
+  "summary": [
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 111.9278,
+      "mdd": 10.563464774654818,
+      "costs": 34380,
+      "trades": 69,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 54.778489472444804,
+      "stageDenials": 211,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 0,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 23,
+          "sells": 27,
+          "turnover": 98856403
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 8,
+          "sells": 5,
+          "turnover": 69936786
+        },
+        {
+          "symbol": "360750",
+          "name": "TIGER 미국S&P500",
+          "group": null,
+          "buys": 1,
+          "sells": 1,
+          "turnover": 12960185
+        },
+        {
+          "symbol": "148070",
+          "name": "KIWOOM 국고채10년",
+          "group": null,
+          "buys": 3,
+          "sells": 1,
+          "turnover": 10187946
+        }
+      ],
+      "y2026": 52.44606066744344,
+      "themeTradingDays": 0,
+      "excessVsKospi": 60.89891953863069,
+      "excessVsEtf": 38.007729999999995,
+      "excessVsBase": 0
+    },
+    {
+      "id": "theme-top1",
+      "label": "6ETF+테마 상위1",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 22.6685,
+      "mdd": 30.70729915752668,
+      "costs": 38148,
+      "trades": 87,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 35.586225944050994,
+      "stageDenials": 223,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 81,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 18,
+          "sells": 17,
+          "turnover": 78514059
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 33524212
+        },
+        {
+          "symbol": "091170",
+          "name": "KODEX 은행",
+          "group": "은행",
+          "buys": 5,
+          "sells": 3,
+          "turnover": 23163213
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 22726173
+        },
+        {
+          "symbol": "471990",
+          "name": "KODEX AI반도체핵심장비",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 2,
+          "turnover": 16001289
+        },
+        {
+          "symbol": "0167A0",
+          "name": "SOL AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 1,
+          "turnover": 15809308
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 14256030
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 13819881
+        }
+      ],
+      "y2026": 37.448440797732864,
+      "themeTradingDays": 65,
+      "excessVsKospi": -28.36038046136931,
+      "excessVsEtf": -51.25157000000001,
+      "excessVsBase": -89.2593
+    },
+    {
+      "id": "theme-top3",
+      "label": "6ETF+테마 상위3",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 27.989109999999997,
+      "mdd": 34.29598605563743,
+      "costs": 44727,
+      "trades": 186,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.65045716253848,
+      "stageDenials": 640,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 177,
+      "mostTraded": [
+        {
+          "symbol": "395160",
+          "name": "KODEX AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 9,
+          "sells": 7,
+          "turnover": 31763795
+        },
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 14,
+          "sells": 16,
+          "turnover": 30691036
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 12,
+          "sells": 13,
+          "turnover": 24790458
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 23369672
+        },
+        {
+          "symbol": "396500",
+          "name": "TIGER 반도체TOP10",
+          "group": "반도체",
+          "buys": 4,
+          "sells": 7,
+          "turnover": 20143644
+        },
+        {
+          "symbol": "449450",
+          "name": "PLUS K방산",
+          "group": "방산",
+          "buys": 6,
+          "sells": 3,
+          "turnover": 17527616
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 15773422
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 9,
+          "sells": 3,
+          "turnover": 15217055
+        }
+      ],
+      "y2026": 31.633028138131003,
+      "themeTradingDays": 95,
+      "excessVsKospi": -23.039770461369315,
+      "excessVsEtf": -45.93096000000001,
+      "excessVsBase": -83.93869000000001
+    },
+    {
+      "id": "theme-distinct3",
+      "label": "6ETF+서로 다른 테마 상위3",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 11.079170000000005,
+      "mdd": 23.19854618539988,
+      "costs": 47763,
+      "trades": 199,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 55.96263786732417,
+      "stageDenials": 630,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 172,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 15,
+          "sells": 14,
+          "turnover": 36168555
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 25608983
+        },
+        {
+          "symbol": "102970",
+          "name": "KODEX 증권",
+          "group": "증권",
+          "buys": 8,
+          "sells": 7,
+          "turnover": 21905366
+        },
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 6,
+          "sells": 7,
+          "turnover": 21885044
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 5,
+          "sells": 5,
+          "turnover": 16598786
+        },
+        {
+          "symbol": "445290",
+          "name": "KODEX 로봇액티브",
+          "group": "로봇",
+          "buys": 7,
+          "sells": 8,
+          "turnover": 16409836
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 12,
+          "sells": 5,
+          "turnover": 16277895
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 14819041
+        }
+      ],
+      "y2026": 8.961225287354523,
+      "themeTradingDays": 108,
+      "excessVsKospi": -39.94971046136931,
+      "excessVsEtf": -62.840900000000005,
+      "excessVsBase": -100.84863
+    },
+    {
+      "id": "theme-stock3",
+      "label": "6ETF+테마+일반주식 상위3",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 15.364139999999992,
+      "mdd": 37.53104790869535,
+      "costs": 314764,
+      "trades": 164,
+      "stockTrades": 157,
+      "avgClosingInvestedPct": 52.90409132152939,
+      "stageDenials": 650,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 2,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "name": "SK스퀘어",
+          "group": null,
+          "buys": 6,
+          "sells": 11,
+          "turnover": 32026850
+        },
+        {
+          "symbol": "475150",
+          "name": "SK이터닉스",
+          "group": null,
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20204231
+        },
+        {
+          "symbol": "034020",
+          "name": "두산에너빌리티",
+          "group": null,
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19385700
+        },
+        {
+          "symbol": "009150",
+          "name": "삼성전기",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15680987
+        },
+        {
+          "symbol": "000660",
+          "name": "SK하이닉스",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 14998235
+        },
+        {
+          "symbol": "064350",
+          "name": "현대로템",
+          "group": null,
+          "buys": 4,
+          "sells": 2,
+          "turnover": 13438029
+        },
+        {
+          "symbol": "006340",
+          "name": "대원전선",
+          "group": null,
+          "buys": 3,
+          "sells": 3,
+          "turnover": 12155072
+        },
+        {
+          "symbol": "010060",
+          "name": "OCI홀딩스",
+          "group": null,
+          "buys": 2,
+          "sells": 2,
+          "turnover": 9774200
+        }
+      ],
+      "y2026": 4.539484123046611,
+      "themeTradingDays": 2,
+      "excessVsKospi": -35.66474046136932,
+      "excessVsEtf": -58.55593000000002,
+      "excessVsBase": -96.56366000000001
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 110.03162999999998,
+      "mdd": 10.704278074088315,
+      "costs": 27279,
+      "trades": 64,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 53.41873195690913,
+      "stageDenials": 218,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 0,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 23,
+          "sells": 25,
+          "turnover": 96735271
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 7,
+          "sells": 4,
+          "turnover": 56222545
+        },
+        {
+          "symbol": "360750",
+          "name": "TIGER 미국S&P500",
+          "group": null,
+          "buys": 1,
+          "sells": 1,
+          "turnover": 12849509
+        },
+        {
+          "symbol": "148070",
+          "name": "KIWOOM 국고채10년",
+          "group": null,
+          "buys": 3,
+          "sells": 0,
+          "turnover": 8879066
+        }
+      ],
+      "y2026": 51.25965917544788,
+      "themeTradingDays": 0,
+      "excessVsKospi": 59.00274953863067,
+      "excessVsEtf": 36.24844999999999,
+      "excessVsBase": 0
+    },
+    {
+      "id": "theme-top1",
+      "label": "6ETF+테마 상위1",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 21.35416000000001,
+      "mdd": 30.89500297003036,
+      "costs": 38641,
+      "trades": 89,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 35.47359631846588,
+      "stageDenials": 223,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 81,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 18,
+          "sells": 17,
+          "turnover": 78066270
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 33459812
+        },
+        {
+          "symbol": "091170",
+          "name": "KODEX 은행",
+          "group": "은행",
+          "buys": 5,
+          "sells": 3,
+          "turnover": 22936760
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 22499458
+        },
+        {
+          "symbol": "471990",
+          "name": "KODEX AI반도체핵심장비",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 2,
+          "turnover": 15907806
+        },
+        {
+          "symbol": "0167A0",
+          "name": "SOL AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 1,
+          "turnover": 15668326
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 14121396
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 13819829
+        }
+      ],
+      "y2026": 36.46680821543631,
+      "themeTradingDays": 65,
+      "excessVsKospi": -29.6747204613693,
+      "excessVsEtf": -52.42901999999998,
+      "excessVsBase": -88.67746999999997
+    },
+    {
+      "id": "theme-top3",
+      "label": "6ETF+테마 상위3",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 25.52996999999999,
+      "mdd": 34.47921446846496,
+      "costs": 44116,
+      "trades": 184,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.37871404293041,
+      "stageDenials": 645,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 176,
+      "mostTraded": [
+        {
+          "symbol": "395160",
+          "name": "KODEX AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 9,
+          "sells": 8,
+          "turnover": 31799819
+        },
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 13,
+          "sells": 16,
+          "turnover": 30171031
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 13,
+          "sells": 13,
+          "turnover": 24524972
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 23121054
+        },
+        {
+          "symbol": "396500",
+          "name": "TIGER 반도체TOP10",
+          "group": "반도체",
+          "buys": 4,
+          "sells": 7,
+          "turnover": 19932691
+        },
+        {
+          "symbol": "449450",
+          "name": "PLUS K방산",
+          "group": "방산",
+          "buys": 6,
+          "sells": 3,
+          "turnover": 17527649
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 15504147
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 9,
+          "sells": 3,
+          "turnover": 14990131
+        }
+      ],
+      "y2026": 30.720093671127824,
+      "themeTradingDays": 94,
+      "excessVsKospi": -25.49891046136932,
+      "excessVsEtf": -48.253209999999996,
+      "excessVsBase": -84.50165999999999
+    },
+    {
+      "id": "theme-distinct3",
+      "label": "6ETF+서로 다른 테마 상위3",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 8.712370000000004,
+      "mdd": 23.74850116125605,
+      "costs": 46863,
+      "trades": 198,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 55.968539443179246,
+      "stageDenials": 636,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 171,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 16,
+          "sells": 14,
+          "turnover": 35703912
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 25223867
+        },
+        {
+          "symbol": "102970",
+          "name": "KODEX 증권",
+          "group": "증권",
+          "buys": 8,
+          "sells": 7,
+          "turnover": 21793179
+        },
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 6,
+          "sells": 7,
+          "turnover": 21696342
+        },
+        {
+          "symbol": "445290",
+          "name": "KODEX 로봇액티브",
+          "group": "로봇",
+          "buys": 7,
+          "sells": 8,
+          "turnover": 16169635
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 5,
+          "sells": 5,
+          "turnover": 16077636
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 12,
+          "sells": 5,
+          "turnover": 16020078
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 14501680
+        }
+      ],
+      "y2026": 7.67212803661268,
+      "themeTradingDays": 106,
+      "excessVsKospi": -42.316510461369305,
+      "excessVsEtf": -65.07080999999998,
+      "excessVsBase": -101.31925999999997
+    },
+    {
+      "id": "theme-stock3",
+      "label": "6ETF+테마+일반주식 상위3",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 14.727,
+      "mdd": 37.84944936629363,
+      "costs": 315279,
+      "trades": 166,
+      "stockTrades": 159,
+      "avgClosingInvestedPct": 52.94424361481958,
+      "stageDenials": 651,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 2,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "name": "SK스퀘어",
+          "group": null,
+          "buys": 7,
+          "sells": 11,
+          "turnover": 32065243
+        },
+        {
+          "symbol": "475150",
+          "name": "SK이터닉스",
+          "group": null,
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20106101
+        },
+        {
+          "symbol": "034020",
+          "name": "두산에너빌리티",
+          "group": null,
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19388899
+        },
+        {
+          "symbol": "009150",
+          "name": "삼성전기",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15679976
+        },
+        {
+          "symbol": "000660",
+          "name": "SK하이닉스",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15159309
+        },
+        {
+          "symbol": "064350",
+          "name": "현대로템",
+          "group": null,
+          "buys": 4,
+          "sells": 2,
+          "turnover": 13437955
+        },
+        {
+          "symbol": "006340",
+          "name": "대원전선",
+          "group": null,
+          "buys": 3,
+          "sells": 3,
+          "turnover": 12155703
+        },
+        {
+          "symbol": "010060",
+          "name": "OCI홀딩스",
+          "group": null,
+          "buys": 2,
+          "sells": 3,
+          "turnover": 10468440
+        }
+      ],
+      "y2026": 4.339169646575347,
+      "themeTradingDays": 2,
+      "excessVsKospi": -36.30188046136931,
+      "excessVsEtf": -59.05617999999998,
+      "excessVsBase": -95.30462999999997
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유",
+      "basis": "native",
+      "bps": 5,
+      "returnPct": 73.92007000000001,
+      "mdd": 50.686789783639554,
+      "costs": 1499,
+      "trades": 1,
+      "themeTrades": 0,
+      "stockTrades": 0,
+      "excessVsKospi": 22.891189538630698,
+      "excessVsEtf": 0,
+      "excessVsBase": -38.007729999999995
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유",
+      "basis": "native",
+      "bps": 10,
+      "returnPct": 73.78317999999999,
+      "mdd": 50.693990133645904,
+      "costs": 1500,
+      "trades": 1,
+      "themeTrades": 0,
+      "stockTrades": 0,
+      "excessVsKospi": 22.754299538630676,
+      "excessVsEtf": 0,
+      "excessVsBase": -36.24844999999999
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 114.36147000000001,
+      "mdd": 10.510142934502142,
+      "costs": 34784,
+      "trades": 69,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.09833874368605,
+      "stageDenials": 212,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 0,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 24,
+          "sells": 26,
+          "turnover": 98832582
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 8,
+          "sells": 5,
+          "turnover": 70731411
+        },
+        {
+          "symbol": "360750",
+          "name": "TIGER 미국S&P500",
+          "group": null,
+          "buys": 1,
+          "sells": 1,
+          "turnover": 13118418
+        },
+        {
+          "symbol": "148070",
+          "name": "KIWOOM 국고채10년",
+          "group": null,
+          "buys": 3,
+          "sells": 1,
+          "turnover": 10514896
+        }
+      ],
+      "y2026": 54.091549707841956,
+      "themeTradingDays": 0,
+      "excessVsKospi": 63.3325895386307,
+      "excessVsEtf": 38.676830000000024,
+      "excessVsBase": 0
+    },
+    {
+      "id": "theme-top1",
+      "label": "6ETF+테마 상위1",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 22.644160000000003,
+      "mdd": 30.710939165393402,
+      "costs": 38170,
+      "trades": 87,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 35.591689690985426,
+      "stageDenials": 223,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 81,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 18,
+          "sells": 17,
+          "turnover": 78730201
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 33524212
+        },
+        {
+          "symbol": "091170",
+          "name": "KODEX 은행",
+          "group": "은행",
+          "buys": 5,
+          "sells": 3,
+          "turnover": 23163213
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 22726173
+        },
+        {
+          "symbol": "471990",
+          "name": "KODEX AI반도체핵심장비",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 2,
+          "turnover": 16001289
+        },
+        {
+          "symbol": "0167A0",
+          "name": "SOL AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 1,
+          "turnover": 15809308
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 14242215
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 13819881
+        }
+      ],
+      "y2026": 37.42116814787557,
+      "themeTradingDays": 65,
+      "excessVsKospi": -28.38472046136931,
+      "excessVsEtf": -53.04047999999999,
+      "excessVsBase": -91.71731000000001
+    },
+    {
+      "id": "theme-top3",
+      "label": "6ETF+테마 상위3",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 27.428490000000004,
+      "mdd": 34.310997065966056,
+      "costs": 44675,
+      "trades": 188,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.68344378343778,
+      "stageDenials": 641,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 179,
+      "mostTraded": [
+        {
+          "symbol": "395160",
+          "name": "KODEX AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 9,
+          "sells": 8,
+          "turnover": 31651610
+        },
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 14,
+          "sells": 16,
+          "turnover": 30690612
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 13,
+          "sells": 13,
+          "turnover": 24700586
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 23369672
+        },
+        {
+          "symbol": "396500",
+          "name": "TIGER 반도체TOP10",
+          "group": "반도체",
+          "buys": 4,
+          "sells": 7,
+          "turnover": 20143644
+        },
+        {
+          "symbol": "449450",
+          "name": "PLUS K방산",
+          "group": "방산",
+          "buys": 6,
+          "sells": 3,
+          "turnover": 17527616
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 15682924
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 9,
+          "sells": 3,
+          "turnover": 15190415
+        }
+      ],
+      "y2026": 31.05644698810348,
+      "themeTradingDays": 96,
+      "excessVsKospi": -23.600390461369308,
+      "excessVsEtf": -48.256149999999984,
+      "excessVsBase": -86.93298000000001
+    },
+    {
+      "id": "theme-distinct3",
+      "label": "6ETF+서로 다른 테마 상위3",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 13.244459999999991,
+      "mdd": 23.316316157290075,
+      "costs": 49148,
+      "trades": 200,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 56.04050749993792,
+      "stageDenials": 629,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 169,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 16,
+          "sells": 14,
+          "turnover": 36871003
+        },
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 6,
+          "sells": 10,
+          "turnover": 26303897
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 25608983
+        },
+        {
+          "symbol": "102970",
+          "name": "KODEX 증권",
+          "group": "증권",
+          "buys": 8,
+          "sells": 6,
+          "turnover": 21791915
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 6,
+          "sells": 5,
+          "turnover": 16829514
+        },
+        {
+          "symbol": "445290",
+          "name": "KODEX 로봇액티브",
+          "group": "로봇",
+          "buys": 7,
+          "sells": 8,
+          "turnover": 16710342
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 12,
+          "sells": 5,
+          "turnover": 16579965
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 15136747
+        }
+      ],
+      "y2026": 8.472380335701324,
+      "themeTradingDays": 105,
+      "excessVsKospi": -37.78442046136932,
+      "excessVsEtf": -62.44018,
+      "excessVsBase": -101.11701000000002
+    },
+    {
+      "id": "theme-stock3",
+      "label": "6ETF+테마+일반주식 상위3",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 14.963180000000008,
+      "mdd": 37.614605615366855,
+      "costs": 315390,
+      "trades": 165,
+      "stockTrades": 158,
+      "avgClosingInvestedPct": 52.905404154726796,
+      "stageDenials": 650,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 2,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "name": "SK스퀘어",
+          "group": null,
+          "buys": 6,
+          "sells": 11,
+          "turnover": 32026850
+        },
+        {
+          "symbol": "475150",
+          "name": "SK이터닉스",
+          "group": null,
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20105975
+        },
+        {
+          "symbol": "034020",
+          "name": "두산에너빌리티",
+          "group": null,
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19385700
+        },
+        {
+          "symbol": "009150",
+          "name": "삼성전기",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15680987
+        },
+        {
+          "symbol": "000660",
+          "name": "SK하이닉스",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 14998235
+        },
+        {
+          "symbol": "064350",
+          "name": "현대로템",
+          "group": null,
+          "buys": 4,
+          "sells": 2,
+          "turnover": 13438029
+        },
+        {
+          "symbol": "006340",
+          "name": "대원전선",
+          "group": null,
+          "buys": 3,
+          "sells": 3,
+          "turnover": 12155072
+        },
+        {
+          "symbol": "010060",
+          "name": "OCI홀딩스",
+          "group": null,
+          "buys": 2,
+          "sells": 3,
+          "turnover": 10468219
+        }
+      ],
+      "y2026": 4.1761463340770355,
+      "themeTradingDays": 2,
+      "excessVsKospi": -36.0657004613693,
+      "excessVsEtf": -60.72145999999998,
+      "excessVsBase": -99.39829
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 112.99423000000002,
+      "mdd": 10.710576058036791,
+      "costs": 27818,
+      "trades": 65,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 55.673412477806195,
+      "stageDenials": 214,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 0,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 23,
+          "sells": 26,
+          "turnover": 98852427
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 7,
+          "sells": 4,
+          "turnover": 57064262
+        },
+        {
+          "symbol": "360750",
+          "name": "TIGER 미국S&P500",
+          "group": null,
+          "buys": 1,
+          "sells": 1,
+          "turnover": 13063395
+        },
+        {
+          "symbol": "148070",
+          "name": "KIWOOM 국고채10년",
+          "group": null,
+          "buys": 3,
+          "sells": 0,
+          "turnover": 8988035
+        }
+      ],
+      "y2026": 53.4920421588484,
+      "themeTradingDays": 0,
+      "excessVsKospi": 61.965349538630704,
+      "excessVsEtf": 37.447070000000025,
+      "excessVsBase": 0
+    },
+    {
+      "id": "theme-top1",
+      "label": "6ETF+테마 상위1",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 21.33263000000001,
+      "mdd": 30.903868873979214,
+      "costs": 37958,
+      "trades": 88,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 35.573577779298624,
+      "stageDenials": 223,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 81,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 18,
+          "sells": 17,
+          "turnover": 78282413
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 33459812
+        },
+        {
+          "symbol": "091170",
+          "name": "KODEX 은행",
+          "group": "은행",
+          "buys": 5,
+          "sells": 3,
+          "turnover": 22936760
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 22499458
+        },
+        {
+          "symbol": "471990",
+          "name": "KODEX AI반도체핵심장비",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 2,
+          "turnover": 15907806
+        },
+        {
+          "symbol": "0167A0",
+          "name": "SOL AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 1,
+          "turnover": 15668326
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 14134421
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 2,
+          "sells": 2,
+          "turnover": 13819829
+        }
+      ],
+      "y2026": 36.44259701096768,
+      "themeTradingDays": 65,
+      "excessVsKospi": -29.696250461369303,
+      "excessVsEtf": -54.21452999999998,
+      "excessVsBase": -91.6616
+    },
+    {
+      "id": "theme-top3",
+      "label": "6ETF+테마 상위3",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 25.53000999999999,
+      "mdd": 34.479197193507936,
+      "costs": 44113,
+      "trades": 184,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.37759136282842,
+      "stageDenials": 645,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 176,
+      "mostTraded": [
+        {
+          "symbol": "395160",
+          "name": "KODEX AI반도체TOP2플러스",
+          "group": "반도체",
+          "buys": 9,
+          "sells": 8,
+          "turnover": 31799819
+        },
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 13,
+          "sells": 16,
+          "turnover": 30066487
+        },
+        {
+          "symbol": "469150",
+          "name": "ACE AI반도체TOP3+",
+          "group": "반도체",
+          "buys": 13,
+          "sells": 13,
+          "turnover": 24658021
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 23121054
+        },
+        {
+          "symbol": "396500",
+          "name": "TIGER 반도체TOP10",
+          "group": "반도체",
+          "buys": 4,
+          "sells": 7,
+          "turnover": 19932691
+        },
+        {
+          "symbol": "449450",
+          "name": "PLUS K방산",
+          "group": "방산",
+          "buys": 6,
+          "sells": 3,
+          "turnover": 17527649
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 15504147
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 9,
+          "sells": 3,
+          "turnover": 14990131
+        }
+      ],
+      "y2026": 30.720135324955567,
+      "themeTradingDays": 94,
+      "excessVsKospi": -25.49887046136932,
+      "excessVsEtf": -50.01715,
+      "excessVsBase": -87.46422000000003
+    },
+    {
+      "id": "theme-distinct3",
+      "label": "6ETF+서로 다른 테마 상위3",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 11.155559999999998,
+      "mdd": 23.428179855607368,
+      "costs": 48295,
+      "trades": 199,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 55.90330113169776,
+      "stageDenials": 638,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 168,
+      "mostTraded": [
+        {
+          "symbol": "395270",
+          "name": "HANARO Fn K-반도체",
+          "group": "반도체",
+          "buys": 16,
+          "sells": 14,
+          "turnover": 36363651
+        },
+        {
+          "symbol": "069500",
+          "name": "KODEX 200",
+          "group": null,
+          "buys": 7,
+          "sells": 10,
+          "turnover": 26436338
+        },
+        {
+          "symbol": "463250",
+          "name": "TIGER K방산&우주",
+          "group": "방산",
+          "buys": 6,
+          "sells": 4,
+          "turnover": 25223867
+        },
+        {
+          "symbol": "102970",
+          "name": "KODEX 증권",
+          "group": "증권",
+          "buys": 8,
+          "sells": 6,
+          "turnover": 21712448
+        },
+        {
+          "symbol": "357870",
+          "name": "TIGER CD금리투자KIS(합성)",
+          "group": null,
+          "buys": 5,
+          "sells": 5,
+          "turnover": 16541581
+        },
+        {
+          "symbol": "445290",
+          "name": "KODEX 로봇액티브",
+          "group": "로봇",
+          "buys": 7,
+          "sells": 8,
+          "turnover": 16538981
+        },
+        {
+          "symbol": "117700",
+          "name": "KODEX 건설",
+          "group": "건설",
+          "buys": 12,
+          "sells": 5,
+          "turnover": 16337512
+        },
+        {
+          "symbol": "475300",
+          "name": "SOL 반도체전공정",
+          "group": "반도체",
+          "buys": 3,
+          "sells": 3,
+          "turnover": 14819397
+        }
+      ],
+      "y2026": 7.669741356605764,
+      "themeTradingDays": 105,
+      "excessVsKospi": -39.87332046136932,
+      "excessVsEtf": -64.3916,
+      "excessVsBase": -101.83867000000002
+    },
+    {
+      "id": "theme-stock3",
+      "label": "6ETF+테마+일반주식 상위3",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 14.404679999999992,
+      "mdd": 37.71661159629577,
+      "costs": 314382,
+      "trades": 165,
+      "stockTrades": 158,
+      "avgClosingInvestedPct": 52.85495371996917,
+      "stageDenials": 651,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "themeTrades": 2,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "name": "SK스퀘어",
+          "group": null,
+          "buys": 7,
+          "sells": 11,
+          "turnover": 32065243
+        },
+        {
+          "symbol": "475150",
+          "name": "SK이터닉스",
+          "group": null,
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20106101
+        },
+        {
+          "symbol": "034020",
+          "name": "두산에너빌리티",
+          "group": null,
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19388899
+        },
+        {
+          "symbol": "009150",
+          "name": "삼성전기",
+          "group": null,
+          "buys": 4,
+          "sells": 5,
+          "turnover": 15593063
+        },
+        {
+          "symbol": "000660",
+          "name": "SK하이닉스",
+          "group": null,
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15159309
+        },
+        {
+          "symbol": "064350",
+          "name": "현대로템",
+          "group": null,
+          "buys": 4,
+          "sells": 2,
+          "turnover": 13437955
+        },
+        {
+          "symbol": "006340",
+          "name": "대원전선",
+          "group": null,
+          "buys": 3,
+          "sells": 3,
+          "turnover": 12186666
+        },
+        {
+          "symbol": "010060",
+          "name": "OCI홀딩스",
+          "group": null,
+          "buys": 2,
+          "sells": 3,
+          "turnover": 10468440
+        }
+      ],
+      "y2026": 4.046033757373291,
+      "themeTradingDays": 2,
+      "excessVsKospi": -36.62420046136932,
+      "excessVsEtf": -61.14248,
+      "excessVsBase": -98.58955000000003
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유",
+      "basis": "ETF-public-sensitivity",
+      "bps": 5,
+      "returnPct": 75.68463999999999,
+      "mdd": 50.47496774271294,
+      "costs": 1495,
+      "trades": 1,
+      "themeTrades": 0,
+      "stockTrades": 0,
+      "excessVsKospi": 24.655759538630676,
+      "excessVsEtf": 0,
+      "excessVsBase": -38.676830000000024
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유",
+      "basis": "ETF-public-sensitivity",
+      "bps": 10,
+      "returnPct": 75.54715999999999,
+      "mdd": 50.48205144869339,
+      "costs": 1495,
+      "trades": 1,
+      "themeTrades": 0,
+      "stockTrades": 0,
+      "excessVsKospi": 24.51827953863068,
+      "excessVsEtf": 0,
+      "excessVsBase": -37.447070000000025
+    }
+  ],
+  "generatedAt": "2026-12-10T03:22:05.770Z",
+  "checks": {
+    "ledgerReplay": true,
+    "terminalLiquidation": true,
+    "baselineMatchesPrevious": true
+  }
+}

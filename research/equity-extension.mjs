@@ -7,7 +7,7 @@ export function extensionFeature(data,symbol,at){
  const a=data.assets[symbol],rows=a?.slice(at-121,at);let result=null;
  if(at>=121&&rows?.length===121&&rows.every(b=>b&&b.close>0&&Number.isFinite(b.close)&&b.volume>=0)){
   const last=rows.at(-1),tail=rows.slice(-20),r=tail.slice(1).map((b,i)=>b.close/tail[i].close-1),mu=avg(r),amounts=tail.map(b=>b.amount??b.close*b.volume).sort((a,b)=>a-b);
-  const discontinuity=data.stockCodes.has(symbol)&&rows.some((b,i)=>i&&Math.abs(b.close/rows[i-1].close-1)>.35);
+  const discontinuity=(data.stockCodes.has(symbol)||data.quarantineCodes?.has(symbol))&&rows.some((b,i)=>i&&Math.abs(b.close/rows[i-1].close-1)>.35);
   if(!discontinuity)result={close:last.close,ma60:avg(rows.slice(-60).map(b=>b.close)),momentum120:last.close/rows[0].close-1,momentum20:last.close/rows.at(-21).close-1,vol20:Math.sqrt(avg(r.map(x=>(x-mu)**2))*252),volume20:avg(tail.map(b=>b.volume)),amount20:amounts[10],lastVolume:last.volume};
  }
  data.featureCache.set(key,result);return result;
@@ -18,8 +18,10 @@ export function extensionWeights(data,config,at,state){
  const scale=Math.min(1,.25/Math.max(.01,market.vol20));
  const eligibleStocks=[...data.stockCodes].map(symbol=>({symbol,m:f(symbol)})).filter(x=>x.m&&x.m.close>=1000&&x.m.amount20>=1e9).sort((a,b)=>b.m.amount20-a.m.amount20||a.symbol.localeCompare(b.symbol)).slice(0,30);
  const date=data.dates[at],due=!state.reviewDate||date.slice(0,7)!==state.reviewDate.slice(0,7)||market.vol20>.35&&monday(date)!==monday(state.reviewDate);
- if(due){const pool=config.kind==='mixed'?[...ETF_POOL,...eligibleStocks.map(x=>x.symbol)]:ETF_POOL;
-  const leaders=pool.map(symbol=>({symbol,m:f(symbol)})).filter(x=>x.m?.momentum120>0&&x.m.close>x.m.ma60).sort((a,b)=>b.m.momentum120-a.m.momentum120||a.symbol.localeCompare(b.symbol)).slice(0,config.kind==='mixed'?3:1);
+ if(due){const liquidThemes=new Set([...(data.themeCodes??[])].map(symbol=>({symbol,m:f(symbol)})).filter(x=>x.m&&x.m.amount20>=1e9&&x.m.close>=1000).sort((a,b)=>b.m.amount20-a.m.amount20||a.symbol.localeCompare(b.symbol)).slice(0,30).map(x=>x.symbol));const basePool=(config.pool??ETF_POOL).filter(s=>!data.themeCodes?.has(s)||liquidThemes.has(s));const pool=config.kind==='mixed'?[...basePool,...eligibleStocks.map(x=>x.symbol)]:basePool;
+  let ranked=pool.map(symbol=>({symbol,m:f(symbol)})).filter(x=>x.m?.momentum120>0&&x.m.close>x.m.ma60).sort((a,b)=>b.m.momentum120-a.m.momentum120||a.symbol.localeCompare(b.symbol));
+  if(config.distinctThemes){const seen=new Set();ranked=ranked.filter(x=>{const group=data.themeGroups?.[x.symbol];if(!group)return true;if(seen.has(group))return false;seen.add(group);return true;});}
+  const leaders=ranked.slice(0,config.topN??(config.kind==='mixed'?3:1));
   state.leaders=leaders.map(x=>x.symbol);state.reviewDate=date;
  }
  const live=(state.leaders??[]).filter(s=>{const m=f(s);return m&&(s==='357870'||!(m.close<m.ma60&&m.momentum20<=0));});

@@ -1,0 +1,4 @@
+// Reproducible present-catalog research taxonomy, not verified historical fund metadata.
+export const THEME_GROUPS=[['반도체',/반도체/],['2차전지',/2차전지|이차전지/],['방산',/방산/],['조선',/조선/],['자동차',/자동차/],['바이오헬스',/바이오|헬스/],['로봇',/로봇/],['소프트웨어',/소프트웨어/],['게임',/게임/],['인터넷',/인터넷/],['건설',/건설/],['철강',/철강/],['에너지화학',/에너지|화학/],['은행',/은행/],['증권',/증권/],['보험',/보험/],['운송',/운송/],['미디어',/미디어/],['통신',/통신/],['기계',/기계/]];
+export function themeGroup(s){if(s.type!=='ETF'||/미국|중국|차이나|일본|글로벌|유럽|아시아|인도|베트남|대만|해외|레버리지|인버스|커버드콜|채권|은행채|국채|혼합|선물|합성|TRF|TDF/i.test(s.name))return null;return THEME_GROUPS.find(([,re])=>re.test(s.name))?.[0]??null;}
+export const themeUniverse=stocks=>stocks.flatMap(s=>{const group=themeGroup(s);return group?[{symbol:s.symbol,name:s.name,type:s.type,group}]:[];}).sort((a,b)=>a.symbol.localeCompare(b.symbol));
