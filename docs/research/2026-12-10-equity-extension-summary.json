@@ -1,0 +1,923 @@
+{
+  "createdAt": "2026-12-10T03:16:20.490Z",
+  "start": "2025-08-01",
+  "end": "2026-11-26",
+  "models": [
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF 대응형·단계 진입",
+      "kind": "etf"
+    },
+    {
+      "id": "mixed-top3",
+      "label": "6ETF+일반주식 상위3 자산배분",
+      "kind": "mixed"
+    },
+    {
+      "id": "hybrid-70-30",
+      "label": "ETF70%+일반주식30% 당일매매",
+      "kind": "hybrid"
+    },
+    {
+      "id": "stocks-day",
+      "label": "일반주식 최대3종목 당일매매",
+      "kind": "day"
+    }
+  ],
+  "bases": [
+    "native",
+    "ETF-public-sensitivity"
+  ],
+  "costs": [
+    5,
+    10
+  ],
+  "sourceHashes": {
+    "research/equity-extension.mjs": "9092c674ceee60903e82747e1381806e5ecc083bacba6e731bc8bcd7c383df4f",
+    "research/run-equity-extension.mjs": "60b9bf95c8ec45a5ae2375e67c5aa982fe1fd82f28d3aa185b63ed0facc66768",
+    "research/collect-equity-extension.mjs": "85cbe83690bdc66db1b7c709ce6676a79dbb4cb86e595d39601f9bd1455b090d"
+  },
+  "inputKey": "244931b2f06bd61e3adc60fee3ede58d692d25fc6d365c658194a1e2948df335",
+  "experiments": 16,
+  "promote": false,
+  "assumptions": [
+    "Fixed four exploratory configurations frozen before results; no profit-maximizing parameter search. All evaluation dates already historical, not untouched validation.",
+    "908 present-universe STOCK classified Korean listings, including possible preferred shares. Historical membership, delistings and adjustments are incomplete: survivorship and corporate-action bias remain. Only names with121 complete prior sessions and no >35% one-day close jump in that window can rank.",
+    "Prior20daily median trading amount top30, minimum1billion KRW/day, prior price>=1000; stock selection uses only completed past data. Mixed allocation ranks120day momentum above60MA; stock intraday sleeves rank20day momentum above60MA and require prior KODEX200 above60MA and positive20day return.",
+    "Equity features are owned regular minute aggregates January2025-November2026. Existing ETF native/public sensitivity retained. Input basis/distributions/splits unverified; no claim of total returns or complete historical universe.",
+    "Signals before next open; integer shares; no borrowing; per-side capacity1% of prior20day average volume per symbol/day; commissions1.5bps/side, adverse max5KRW or5/10bps. Domestic stock sell tax assumed20bps; non-domestic-equity ETF gain withholding15.4% of positive price gain is a conservative proxy, not verified historical law/tax NAV.",
+    "Every buy tranche capped30% of current marked equity including fees. Additions require two prior completed daily closes above average entry, rising vs last actual buy, volume>=prior20day mean, and next open above last buy; at least two sessions after prior buy. This is a DAILY staged approximation, not the operating two5minute checks/10minute delay or a reproduction of intraday RSI/MACD/OBV.",
+    "ETF-only and mixed-long models permit overnight holdings. Hybrid retains ETF overnight, closes stock sleeve using daily close-auction proxy. Stocks-only variant likewise uses open/close proxies; this differs from execution5minutes before close. No intraday stop/book replay; residual positions and missing marks reported.",
+    "Monthly leader review accelerated once per new week when prior20day KODEX200 annualized volatility>35%; daily trend veto; min(1,25%/volatility) exposure scaling. ETF and combined leader rules retained within scenarios. Hybrid uses ETF70/stock30 reference sleeves; stocks-only max90%.",
+    "Net end-of-day equity includes hypothetical liquidation impact, fees and applicable tax; actual trading costs already debited cash. Cash interest and distributions omitted. Maximum drawdown is closing-only. Compare same period KOSPI price and costed KODEX200 hold; no live strategy/settings/account changes."
+  ],
+  "runId": "50005a5614f59849",
+  "index": {
+    "start": "2025-08-01",
+    "end": "2026-11-26",
+    "returnPct": 51.02888046136931
+  },
+  "summary": [
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF 대응형·단계 진입",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 111.9278,
+      "mdd": 10.563464774654818,
+      "costs": 34380,
+      "trades": 69,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 54.778489472444804,
+      "stageDenials": 211,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 52.44606066744344,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 23,
+          "sells": 27,
+          "turnover": 98856403
+        },
+        {
+          "symbol": "357870",
+          "buys": 8,
+          "sells": 5,
+          "turnover": 69936786
+        },
+        {
+          "symbol": "360750",
+          "buys": 1,
+          "sells": 1,
+          "turnover": 12960185
+        },
+        {
+          "symbol": "148070",
+          "buys": 3,
+          "sells": 1,
+          "turnover": 10187946
+        }
+      ],
+      "excessVsKospi": 60.89891953863069,
+      "excessVsEtf": 38.007729999999995
+    },
+    {
+      "id": "mixed-top3",
+      "label": "6ETF+일반주식 상위3 자산배분",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 16.019699999999993,
+      "mdd": 37.17489554256951,
+      "costs": 319162,
+      "trades": 164,
+      "stockTrades": 159,
+      "avgClosingInvestedPct": 53.039989669114064,
+      "stageDenials": 654,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 5.133532708783073,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 6,
+          "sells": 11,
+          "turnover": 32026850
+        },
+        {
+          "symbol": "475150",
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20413633
+        },
+        {
+          "symbol": "034020",
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19385700
+        },
+        {
+          "symbol": "009150",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15680987
+        },
+        {
+          "symbol": "000660",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 14998235
+        }
+      ],
+      "excessVsKospi": -35.00918046136932,
+      "excessVsEtf": -57.90037000000002
+    },
+    {
+      "id": "hybrid-70-30",
+      "label": "ETF70%+일반주식30% 당일매매",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 42.62011000000001,
+      "mdd": 10.385683288814128,
+      "costs": 983257,
+      "trades": 1044,
+      "stockTrades": 980,
+      "avgClosingInvestedPct": 40.242010536908964,
+      "stageDenials": 213,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 20.484005384689794,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 20,
+          "sells": 28,
+          "turnover": 56717134
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 53210021
+        },
+        {
+          "symbol": "272210",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 50375873
+        },
+        {
+          "symbol": "402340",
+          "buys": 28,
+          "sells": 28,
+          "turnover": 48232293
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 42154495
+        }
+      ],
+      "excessVsKospi": -8.4087704613693,
+      "excessVsEtf": -31.29996
+    },
+    {
+      "id": "stocks-day",
+      "label": "일반주식 최대3종목 당일매매",
+      "bps": 5,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": -46.28051,
+      "mdd": 48.0492717207305,
+      "costs": 2041307,
+      "trades": 1026,
+      "stockTrades": 1026,
+      "avgClosingInvestedPct": 0,
+      "stageDenials": 0,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": -31.477550393561383,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 31,
+          "sells": 31,
+          "turnover": 119247042
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 116841321
+        },
+        {
+          "symbol": "000660",
+          "buys": 24,
+          "sells": 24,
+          "turnover": 109591209
+        },
+        {
+          "symbol": "097230",
+          "buys": 19,
+          "sells": 19,
+          "turnover": 102576727
+        },
+        {
+          "symbol": "307950",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 92460237
+        }
+      ],
+      "excessVsKospi": -97.3093904613693,
+      "excessVsEtf": -120.20058
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF 대응형·단계 진입",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 110.03162999999998,
+      "mdd": 10.704278074088315,
+      "costs": 27279,
+      "trades": 64,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 53.41873195690913,
+      "stageDenials": 218,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 51.25965917544788,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 23,
+          "sells": 25,
+          "turnover": 96735271
+        },
+        {
+          "symbol": "357870",
+          "buys": 7,
+          "sells": 4,
+          "turnover": 56222545
+        },
+        {
+          "symbol": "360750",
+          "buys": 1,
+          "sells": 1,
+          "turnover": 12849509
+        },
+        {
+          "symbol": "148070",
+          "buys": 3,
+          "sells": 0,
+          "turnover": 8879066
+        }
+      ],
+      "excessVsKospi": 59.00274953863067,
+      "excessVsEtf": 36.24844999999999
+    },
+    {
+      "id": "mixed-top3",
+      "label": "6ETF+일반주식 상위3 자산배분",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 15.2339,
+      "mdd": 37.568344322346356,
+      "costs": 319136,
+      "trades": 166,
+      "stockTrades": 161,
+      "avgClosingInvestedPct": 53.09164155529052,
+      "stageDenials": 655,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 4.80017294217141,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 7,
+          "sells": 11,
+          "turnover": 32065243
+        },
+        {
+          "symbol": "475150",
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20308163
+        },
+        {
+          "symbol": "034020",
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19388899
+        },
+        {
+          "symbol": "009150",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15679976
+        },
+        {
+          "symbol": "000660",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15159309
+        }
+      ],
+      "excessVsKospi": -35.79498046136931,
+      "excessVsEtf": -58.54927999999999
+    },
+    {
+      "id": "hybrid-70-30",
+      "label": "ETF70%+일반주식30% 당일매매",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 37.37043,
+      "mdd": 10.459314503899487,
+      "costs": 954350,
+      "trades": 1033,
+      "stockTrades": 972,
+      "avgClosingInvestedPct": 39.56224650438289,
+      "stageDenials": 219,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 18.63666798599923,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 20,
+          "sells": 27,
+          "turnover": 55112124
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 52269355
+        },
+        {
+          "symbol": "272210",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 49103866
+        },
+        {
+          "symbol": "402340",
+          "buys": 27,
+          "sells": 27,
+          "turnover": 43987839
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 41554516
+        }
+      ],
+      "excessVsKospi": -13.658450461369313,
+      "excessVsEtf": -36.41274999999999
+    },
+    {
+      "id": "stocks-day",
+      "label": "일반주식 최대3종목 당일매매",
+      "bps": 10,
+      "basis": "native",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": -51.27212999999999,
+      "mdd": 52.75805914716037,
+      "costs": 1936622,
+      "trades": 1018,
+      "stockTrades": 1018,
+      "avgClosingInvestedPct": 0,
+      "stageDenials": 0,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": -33.88038298677252,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 29,
+          "sells": 29,
+          "turnover": 112073752
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 109679223
+        },
+        {
+          "symbol": "000660",
+          "buys": 24,
+          "sells": 24,
+          "turnover": 106505942
+        },
+        {
+          "symbol": "097230",
+          "buys": 19,
+          "sells": 19,
+          "turnover": 100703748
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 86612546
+        }
+      ],
+      "excessVsKospi": -102.3010104613693,
+      "excessVsEtf": -125.05530999999998
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유 비교(동일 체결비용)",
+      "basis": "native",
+      "bps": 5,
+      "returnPct": 73.92007000000001,
+      "mdd": 50.686789783639554,
+      "costs": 1499,
+      "trades": 1,
+      "stockTrades": 0,
+      "excessVsKospi": 22.891189538630698,
+      "excessVsEtf": 0
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유 비교(동일 체결비용)",
+      "basis": "native",
+      "bps": 10,
+      "returnPct": 73.78317999999999,
+      "mdd": 50.693990133645904,
+      "costs": 1500,
+      "trades": 1,
+      "stockTrades": 0,
+      "excessVsKospi": 22.754299538630676,
+      "excessVsEtf": 0
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF 대응형·단계 진입",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 114.36147000000001,
+      "mdd": 10.510142934502142,
+      "costs": 34784,
+      "trades": 69,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 57.09833874368605,
+      "stageDenials": 212,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 54.091549707841956,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 24,
+          "sells": 26,
+          "turnover": 98832582
+        },
+        {
+          "symbol": "357870",
+          "buys": 8,
+          "sells": 5,
+          "turnover": 70731411
+        },
+        {
+          "symbol": "360750",
+          "buys": 1,
+          "sells": 1,
+          "turnover": 13118418
+        },
+        {
+          "symbol": "148070",
+          "buys": 3,
+          "sells": 1,
+          "turnover": 10514896
+        }
+      ],
+      "excessVsKospi": 63.3325895386307,
+      "excessVsEtf": 38.676830000000024
+    },
+    {
+      "id": "mixed-top3",
+      "label": "6ETF+일반주식 상위3 자산배분",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 15.473629999999993,
+      "mdd": 37.33105649696048,
+      "costs": 319250,
+      "trades": 165,
+      "stockTrades": 160,
+      "avgClosingInvestedPct": 53.05281148547528,
+      "stageDenials": 654,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 4.638700639692361,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 6,
+          "sells": 11,
+          "turnover": 32026850
+        },
+        {
+          "symbol": "475150",
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20308032
+        },
+        {
+          "symbol": "034020",
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19385700
+        },
+        {
+          "symbol": "009150",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15680987
+        },
+        {
+          "symbol": "000660",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 14998235
+        }
+      ],
+      "excessVsKospi": -35.55525046136932,
+      "excessVsEtf": -60.211009999999995
+    },
+    {
+      "id": "hybrid-70-30",
+      "label": "ETF70%+일반주식30% 당일매매",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 44.62785,
+      "mdd": 10.400809992156612,
+      "costs": 983031,
+      "trades": 1039,
+      "stockTrades": 980,
+      "avgClosingInvestedPct": 41.98638994933957,
+      "stageDenials": 211,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 22.221806256078214,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 16,
+          "sells": 27,
+          "turnover": 57103757
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 52966327
+        },
+        {
+          "symbol": "272210",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 50375873
+        },
+        {
+          "symbol": "402340",
+          "buys": 28,
+          "sells": 28,
+          "turnover": 46502792
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 42154495
+        }
+      ],
+      "excessVsKospi": -6.401030461369309,
+      "excessVsEtf": -31.056789999999985
+    },
+    {
+      "id": "stocks-day",
+      "label": "일반주식 최대3종목 당일매매",
+      "bps": 5,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": -46.23002,
+      "mdd": 47.999818996565146,
+      "costs": 2041652,
+      "trades": 1026,
+      "stockTrades": 1026,
+      "avgClosingInvestedPct": 0,
+      "stageDenials": 0,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": -31.402358550322194,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 31,
+          "sells": 31,
+          "turnover": 119247042
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 116841321
+        },
+        {
+          "symbol": "000660",
+          "buys": 24,
+          "sells": 24,
+          "turnover": 109591209
+        },
+        {
+          "symbol": "097230",
+          "buys": 19,
+          "sells": 19,
+          "turnover": 102576727
+        },
+        {
+          "symbol": "307950",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 92460237
+        }
+      ],
+      "excessVsKospi": -97.25890046136931,
+      "excessVsEtf": -121.91466
+    },
+    {
+      "id": "etf-base",
+      "label": "기존 6ETF 대응형·단계 진입",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 112.99423000000002,
+      "mdd": 10.710576058036791,
+      "costs": 27818,
+      "trades": 65,
+      "stockTrades": 0,
+      "avgClosingInvestedPct": 55.673412477806195,
+      "stageDenials": 214,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 53.4920421588484,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 23,
+          "sells": 26,
+          "turnover": 98852427
+        },
+        {
+          "symbol": "357870",
+          "buys": 7,
+          "sells": 4,
+          "turnover": 57064262
+        },
+        {
+          "symbol": "360750",
+          "buys": 1,
+          "sells": 1,
+          "turnover": 13063395
+        },
+        {
+          "symbol": "148070",
+          "buys": 3,
+          "sells": 0,
+          "turnover": 8988035
+        }
+      ],
+      "excessVsKospi": 61.965349538630704,
+      "excessVsEtf": 37.447070000000025
+    },
+    {
+      "id": "mixed-top3",
+      "label": "6ETF+일반주식 상위3 자산배분",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 14.669390000000003,
+      "mdd": 37.56907669323625,
+      "costs": 318252,
+      "trades": 165,
+      "stockTrades": 160,
+      "avgClosingInvestedPct": 53.06101402782279,
+      "stageDenials": 655,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 4.286775880824156,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 7,
+          "sells": 11,
+          "turnover": 32065243
+        },
+        {
+          "symbol": "475150",
+          "buys": 6,
+          "sells": 6,
+          "turnover": 20106101
+        },
+        {
+          "symbol": "034020",
+          "buys": 4,
+          "sells": 4,
+          "turnover": 19388899
+        },
+        {
+          "symbol": "009150",
+          "buys": 4,
+          "sells": 5,
+          "turnover": 15593063
+        },
+        {
+          "symbol": "000660",
+          "buys": 4,
+          "sells": 6,
+          "turnover": 15159309
+        }
+      ],
+      "excessVsKospi": -36.359490461369305,
+      "excessVsEtf": -60.877769999999984
+    },
+    {
+      "id": "hybrid-70-30",
+      "label": "ETF70%+일반주식30% 당일매매",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": 38.91918000000001,
+      "mdd": 10.490314349116192,
+      "costs": 958239,
+      "trades": 1031,
+      "stockTrades": 974,
+      "avgClosingInvestedPct": 41.26187289194995,
+      "stageDenials": 211,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": 19.422881136136795,
+      "mostTraded": [
+        {
+          "symbol": "069500",
+          "buys": 16,
+          "sells": 27,
+          "turnover": 55458571
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 52269355
+        },
+        {
+          "symbol": "272210",
+          "buys": 23,
+          "sells": 23,
+          "turnover": 49284662
+        },
+        {
+          "symbol": "402340",
+          "buys": 27,
+          "sells": 27,
+          "turnover": 43558338
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 41554516
+        }
+      ],
+      "excessVsKospi": -12.1097004613693,
+      "excessVsEtf": -36.62797999999998
+    },
+    {
+      "id": "stocks-day",
+      "label": "일반주식 최대3종목 당일매매",
+      "bps": 10,
+      "basis": "ETF-public-sensitivity",
+      "start": "2025-08-01",
+      "end": "2026-11-26",
+      "returnPct": -51.37461,
+      "mdd": 52.858598900832064,
+      "costs": 1939217,
+      "trades": 1018,
+      "stockTrades": 1018,
+      "avgClosingInvestedPct": 0,
+      "stageDenials": 0,
+      "missingMarks": 0,
+      "residualDays": 0,
+      "y2026": -34.04645777725393,
+      "mostTraded": [
+        {
+          "symbol": "402340",
+          "buys": 29,
+          "sells": 29,
+          "turnover": 112073752
+        },
+        {
+          "symbol": "042700",
+          "buys": 32,
+          "sells": 32,
+          "turnover": 109679223
+        },
+        {
+          "symbol": "000660",
+          "buys": 24,
+          "sells": 24,
+          "turnover": 107656430
+        },
+        {
+          "symbol": "097230",
+          "buys": 19,
+          "sells": 19,
+          "turnover": 100703748
+        },
+        {
+          "symbol": "307950",
+          "buys": 22,
+          "sells": 22,
+          "turnover": 86612546
+        }
+      ],
+      "excessVsKospi": -102.4034904613693,
+      "excessVsEtf": -126.92176999999998
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유 비교(동일 체결비용)",
+      "basis": "ETF-public-sensitivity",
+      "bps": 5,
+      "returnPct": 75.68463999999999,
+      "mdd": 50.47496774271294,
+      "costs": 1495,
+      "trades": 1,
+      "stockTrades": 0,
+      "excessVsKospi": 24.655759538630676,
+      "excessVsEtf": 0
+    },
+    {
+      "id": "hold-200",
+      "label": "KODEX200 전액 보유 비교(동일 체결비용)",
+      "basis": "ETF-public-sensitivity",
+      "bps": 10,
+      "returnPct": 75.54715999999999,
+      "mdd": 50.48205144869339,
+      "costs": 1495,
+      "trades": 1,
+      "stockTrades": 0,
+      "excessVsKospi": 24.51827953863068,
+      "excessVsEtf": 0
+    }
+  ],
+  "generatedAt": "2026-12-10T03:16:27.989Z"
+}
