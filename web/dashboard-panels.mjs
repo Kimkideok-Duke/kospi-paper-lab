@@ -1,4 +1,22 @@
 const labels={UP:'상승장',DOWN:'하락장',RANGE:'보합장'};
+// A refresh replaces list markup; keep the user's disclosure and reading position.
+export function preserveDisclosureState(root, update){
+  const identify=()=>{
+    const counts=new Map();
+    return [...root.querySelectorAll('details')].map(node=>{
+      const scope=node.parentElement?.closest('[id]')?.id??'';
+      const label=node.dataset.disclosureKey??node.dataset.slot??node.querySelector('summary')?.textContent.trim()??'';
+      const base=JSON.stringify([scope,node.id||label]),count=counts.get(base)??0;
+      counts.set(base,count+1);return {node,key:base+':'+count};
+    });
+  };
+  const states=new Map(identify().map(({node,key})=>[key,node.open]));
+  const scrolls=[...root.querySelectorAll('[id]')].filter(node=>node.scrollTop||node.scrollLeft).map(node=>({id:node.id,top:node.scrollTop,left:node.scrollLeft}));
+  try{return update();}finally{
+    for(const {node,key} of identify())if(states.has(key))node.open=states.get(key);
+    for(const saved of scrolls){const node=[...root.querySelectorAll('[id]')].find(node=>node.id===saved.id);if(node){node.scrollTop=saved.top;node.scrollLeft=saved.left;}}
+  }
+}
 export function marketStateSummary(state,market){
   const now=Number.isFinite(state.now)?state.now:Date.now(),phase=(market==='US'?state.usSession:state.krSession)?.kind;
   const closed=phase==='CLOSED',a=state.adaptiveStrategy,bull=state.bullishIndex,bear=state.bearishInverse;

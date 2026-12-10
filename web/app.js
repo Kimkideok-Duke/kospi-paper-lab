@@ -1,4 +1,4 @@
-import { marketStateSummary, bindExpandablePanels } from './dashboard-panels.mjs';
+import { marketStateSummary, bindExpandablePanels, preserveDisclosureState } from './dashboard-panels.mjs?v=20261210-disclosures';
 import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
@@ -154,7 +154,7 @@ function tradeList(trades, emptyText, grouped = true) {
       '<div class="small">' + safe(t.strategyVersion ?? '이전 모의 방식') + '</div></td><td class="' +
       tone(t.realized) + '">' + signed(t.realized) + '</td><td class="total"><strong>' + money(t.total) +
       '</strong><span class="small ' + tone(t.totalPnl) + '">누적 ' + signed(t.totalPnl) + "</span></td></tr>" + (t.fills ?
-      '<tr><td colspan="7"><details><summary>부분 체결 ' + t.fills.length + '건 · 최초 ' + stamp(t.firstFillTime) +
+      '<tr><td colspan="7"><details data-disclosure-key="trade-' + safe(t.id) + '"><summary>부분 체결 ' + t.fills.length + '건 · 최초 ' + stamp(t.firstFillTime) +
       ' · 상세 보기</summary>' + tradeList(t.fills, "", false) + '</details></td></tr>' : "");
   }));
 }
@@ -163,7 +163,7 @@ function indicatorPositionText(p){
   const r=p.adaptive;if(r?.version!=='adaptive-v2-indicators')return '';
   const m=r.plan?.indicators,price=v=>Number.isFinite(v)?(isUs()?dollars(v):money(v)):'—',f=v=>Number.isFinite(v)?v.toFixed(2):'—';
   const values=m?'RSI14 '+f(m.rsi14)+' · EMA9/21 '+price(m.ema9)+' / '+price(m.ema21)+' · MACD '+f(m.macd.histogram)+' · ADX14 '+f(m.adx14)+' · ATR14 '+price(m.atr14)+' · 볼린저 %B '+f(m.bollinger.percentB)+' · 스토캐스틱 K/D '+f(m.stochastic.k)+' / '+f(m.stochastic.d)+' · 최근 분봉 VWAP '+price(m.vwap)+' · 거래량배수 '+f(m.rvol)+' · OBV압력 '+f(m.obvPressure):'완료 분봉과 시장 자료 확인 중';
-  return '<details class="indicator-detail"><summary>보조지표 · '+(m?'동적 보완 중':'자료 확인 중')+'</summary><span class="small">'+safe(values)+'<br>동적 보호 '+price(r.stopPrice)+(r.targetPrice?' · 목표 '+(r.targetPrice?price(r.targetPrice):'확인 중'):'')+(r.trailingStop?' · 추적 보호 '+price(r.trailingStop):'')+'</span></details>';
+  return '<details class="indicator-detail" data-disclosure-key="holding-'+safe(p.symbol)+'"><summary>보조지표 · '+(m?'동적 보완 중':'자료 확인 중')+'</summary><span class="small">'+safe(values)+'<br>동적 보호 '+price(r.stopPrice)+(r.targetPrice?' · 목표 '+(r.targetPrice?price(r.targetPrice):'확인 중'):'')+(r.trailingStop?' · 추적 보호 '+price(r.trailingStop):'')+'</span></details>';
 }
 function adaptivePositionText(p){
   if(p.directional){const price=isUs()?dollars:money;return '<span class="small">상승장 1배 지수추종 · ATR 손절 '+price(p.directional.stopPrice)+' · 추세 이탈/정규장 마감 전 청산</span>';}
@@ -208,6 +208,9 @@ function renderClosingStudy(study) {
 }
 
 function render() {
+  return preserveDisclosureState(document, renderContent);
+}
+function renderContent() {
   const s = current();
   const us = isUs();
   $$("[data-market]").forEach(link => {
@@ -792,6 +795,9 @@ function renderDayChartReview(stock,report) {
     +(notes.length?'<ul>'+notes.map(t=>'<li>'+safe(t)+'</li>').join('')+'</ul>':'')+'<details><summary>체결별 5·15·30분 대안과 매매 이후 경로</summary>'+table(['체결','5분 뒤','15분 뒤','30분 뒤','이후 확인 고가·저가','마지막 확인 분봉','판단 검토'],rows)+'</details><p class="news-meta">'+safe(day.note)+'</p></section>';
 }
 function renderReviewReport(report,calendar) {
+  return preserveDisclosureState(document, () => renderReviewReportContent(report,calendar));
+}
+function renderReviewReportContent(report,calendar) {
   if(!report){$("#review-detail").innerHTML='<p>보고서가 아직 작성되지 않았습니다.</p>';return;}
   const reviewTable=(heads,rows)=>table(heads,rows.map(row=>"<tr>"+row.map(value=>"<td>"+safe(value)+"</td>").join("")+"</tr>"));
   const s=report.summary,adaptive=report.adaptive,applied=calendar.applied?.find(r=>r.reviewDate===report.date);
@@ -812,7 +818,7 @@ function renderEvents(watch) {
   const sources = (watch?.sources ?? []).map(source => '<span class="event-source ' + (source.status === "ok" ? "" : "loss") + '">' + safe(source.name) + ' · ' + safe({ok:"정상",blocked:"접근 차단",error:"조회 실패",stale:"확인 지연"}[source.status] ?? "대기") + (source.successAt ? ' · 최근 성공 ' + stamp(source.successAt) : '') + (source.status !== "ok" && source.nextAttempt ? ' · 재확인 ' + stamp(source.nextAttempt) : '') + '</span>').join('');
   const links = (watch?.items ?? []).filter(item => item.link.startsWith("https://")).slice(0,8).map(item => '<li><a href="' + safe(item.link) + '" target="_blank" rel="noopener noreferrer">' + safe(item.title) + '</a><span class="small">' + safe(item.source) + ' · 게시 ' + stamp(item.time) + '</span></li>').join('');
   const reactions = (watch?.reactions ?? []).slice(-5).reverse().map(item => '<div class="alert-row"><time>' + stamp(item.time) + '</time>' + safe(item.action) + ' · ' + safe(item.title) + '</div>').join('');
-  $("#event-watch").innerHTML = '<p class="news-meta">' + (watch?.lastChecked ? '최근 확인 ' + stamp(watch.lastChecked) : '정규장 중 API 연결 후 감시를 시작합니다.') + ' · 정보원 게시 지연과 수집 장애에 따라 반영이 늦을 수 있습니다.</p>' + '<div class="event-sources">' + sources + '</div>' + (reactions ? '<details><summary>최근 대응 기록</summary>' + reactions + '</details>' : '') + (links ? '<details><summary>최근 수집 뉴스·공시</summary><ul class="news-items">' + links + '</ul></details>' : '<p class="news-meta">수집 범위에 표시할 새 항목이 없습니다. 공시가 없는 것과 수집 장애는 위 상태에서 구분합니다.</p>');
+  $("#event-watch").innerHTML = '<p class="news-meta">' + (watch?.lastChecked ? '최근 확인 ' + stamp(watch.lastChecked) : '정규장 중 API 연결 후 감시를 시작합니다.') + ' · 정보원 게시 지연과 수집 장애에 따라 반영이 늦을 수 있습니다.</p>' + '<div class="event-sources">' + sources + '</div>' + (reactions ? '<details data-disclosure-key="event-reactions"><summary>최근 대응 기록</summary>' + reactions + '</details>' : '') + (links ? '<details data-disclosure-key="event-news"><summary>최근 수집 뉴스·공시</summary><ul class="news-items">' + links + '</ul></details>' : '<p class="news-meta">수집 범위에 표시할 새 항목이 없습니다. 공시가 없는 것과 수집 장애는 위 상태에서 구분합니다.</p>');
 }
 
 
