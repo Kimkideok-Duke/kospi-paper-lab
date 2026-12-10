@@ -1,13 +1,14 @@
-export const STAGED_ENTRY_VERSION='staged-entry-30-v1';
+export const STAGED_ENTRY_VERSION='staged-entry-initial-free-add30-v2';
 const active=o=>['PENDING','PARTIAL_FILLED'].includes(o.status),MIN=60000;
 export function enableStagedEntry(s,now){
  if(s.stagedEntryPolicy?.version===STAGED_ENTRY_VERSION)return false;
- s.stagedEntryPolicy={version:STAGED_ENTRY_VERSION,initialPct:30,additionPct:30,minDelayMs:10*MIN,confirmations:2,appliedAt:now};
- for(const o of s.paperOrders)if(o.side==='BUY'&&active(o)){o.status='CANCELED';o.note='초기30%·단계 진입 전환: 미체결 매수 잔량 재검토';}
+ s.stagedEntryPolicy={version:STAGED_ENTRY_VERSION,initialPct:null,additionPct:30,minDelayMs:10*MIN,confirmations:2,appliedAt:now};
+ for(const o of s.paperOrders)if(o.side==='BUY'&&active(o)){if(o.stagedEntry?.phase==='ADD')o.stagedEntry.version=STAGED_ENTRY_VERSION;else{o.status='CANCELED';o.note='초기30% 상한 해제: 미체결 초기 매수 잔량 재검토';}}
  for(const p of s.positions){const last=s.trades.findLast(t=>t.symbol===p.symbol&&t.side==='BUY'),native=p.marketCountry==='US'||s.usReversal?last?.priceUsd:last?.price;
-  p.stagedEntry??={version:STAGED_ENTRY_VERSION,stage:1,lastFillAt:now,lastFillPrice:Number.isFinite(native)&&native>0?native:p.entryUsd??p.entryPrice??p.entry,reviews:[],adopted:true};}
+  p.stagedEntry??={version:STAGED_ENTRY_VERSION,stage:1,lastFillAt:now,lastFillPrice:Number.isFinite(native)&&native>0?native:p.entryUsd??p.entryPrice??p.entry,reviews:[],adopted:true};p.stagedEntry.version=STAGED_ENTRY_VERSION;}
+ if(s.regimeAllocation){s.regimeAllocation.operatingVariant='초기 비중 상한 없음·목표/가용현금 내 진입·추가30%/확인2회·실제 호가·통합 일봉';for(const a of Object.values(s.regimeAllocation.stageApprovals??{}))if(a)a.version=STAGED_ENTRY_VERSION;}
  s.paperModel.version=s.paperModel.code+':'+(s.versions.length+1)+':'+STAGED_ENTRY_VERSION;
- s.versions.push({id:s.paperModel.version,time:now,tradeCount:s.trades.length,rules:'사용자 요청: 종목별 초기/추가 단계당 평가자산30% 이내(비용 포함) · 5분 추적2회/직전 체결 후10분 · 수익/추세 확인 후 증액 · 기존 보유 보존/손절선 하향 금지'});return true;
+ s.versions.push({id:s.paperModel.version,time:now,tradeCount:s.trades.length,rules:'사용자 요청: 초기30% 상한 해제·전략 목표/가용현금 내 진입 · 추가 단계당 평가자산30% 이내(비용 포함) · 5분 추적2회/직전 체결 후10분 · 수익/추세 확인 후 증액 · 기존 보유/체결/매도 및 추가 주문 보존'});return true;
 }
 export function heldStageCandidates(s,quotes,{now,start,end,market}){
  if(!s.stagedEntryPolicy||now<start||now>=end-5*MIN)return [];

@@ -320,7 +320,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     if (!fresh(q) || !c.validPrice(q.price)) continue;
     const reserved = state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0);
     let budget = Math.max(0, state.cash - reserved);
-    const stageCap=state.stagedEntryPolicy?Math.floor(paperTotal(state,market)*.3):null;
+    const stageCap=state.stagedEntryPolicy?(c.isAddition||c.stagedEntry?.phase==='ADD'?Math.floor(paperTotal(state,market)*.3):budget):null;
     if(stageCap!==null)budget=Math.min(budget,stageCap);
     if (risk?.enabled) {
       const book = books.get(c.symbol);
