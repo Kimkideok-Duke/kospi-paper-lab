@@ -6,4 +6,8 @@
 - 본문: marketlab-2026-12-10-boundaries.svg1280×1000 → PNG2560×2000. 연구와 운영, 초기/추가 단계의 경계를 표시한다.
 - 렌더링: render-2026-12-10-diagram.ps1. Windows System.Drawing과 설치된 맑은 고딕으로2배 크기 렌더링. 글꼴 파일은 배포하지 않는다.
 - 외부 이미지 라이선스가 필요한 자산 없이 제작했다. 소스·PNG·제작 파일은 저장소 권리 조건을 따른다.
-- 12월11일 두 PNG를 직접 열어 한글·여백·박스/화살표 구분과 잘림 없음을 시각 확인했다. 공개 로딩·발행 결과는 실제 확인 후 추가한다.
+- 12월11일 두 PNG를 직접 열어 한글·여백·박스/화살표 구분과 잘림 없음을 시각 확인했다.
+- 공개 글: https://velog.io/@kkd9013/marketlab-devlog-2026-12-10 . kkd9013(덕기)의 정식 발행 UI에서 전체 공개·기존 개발기13/13으로 발행했다. 대표 표지는 본문에 반복하지 않았다.
+- 업로드 표지: https://velog.velcdn.com/images/kkd9013/post/27098ecf-e0a4-4938-943d-b22c516b6e6a/image.png . 발행 뒤 새로고침한 브라우저에서2560×1440 로딩, 인증 없는HTTP200·image/png·86,990바이트·로컬PNG와SHA-256 일치를 확인했다.
+- 본문 도식: https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-10-boundaries.png . 새로고침 뒤2560×2000 로딩, 인증 없는HTTP200·160,138바이트·로컬PNG와SHA-256 일치를 확인했다. GitHub 표지PNG도HTTP200·로컬 일치를 확인했다.
+- 인증 없는 공개 글HTTP200의 실제 본문에 제목·429개 통과/전체 실패 구분·408개 통과·정책 식별자·본문 도식·GitHub 원문 링크가 있음을 확인했다. 공개 원문Markdown도HTTP200·로컬 파일과SHA-256 일치했다.
