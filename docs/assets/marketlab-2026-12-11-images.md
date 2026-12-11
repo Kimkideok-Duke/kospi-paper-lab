@@ -5,4 +5,9 @@
 - 본문: marketlab-2026-12-11-decisions.svg1280×1060 → PNG2560×2120. 시장 설명을 매수 승인 화살표로 연결하지 않고 단타 시장·종목·자금 승인을 따로 표시한다.
 - 렌더링: render-2026-12-11-diagram.ps1. Windows System.Drawing과 설치된 맑은 고딕으로2배 크기 제작. 글꼴 파일은 배포하지 않는다.
 - 외부 이미지 라이선스가 필요한 자산 없이 제작했다. SVG·PNG·제작 보조 파일은 저장소 권리 조건을 따른다.
-- 12월12일 두PNG를 직접 열어 한글·여백·상자/화살표 구분과 잘림 없음을 확인했다. 공개 발행/이미지 로딩 결과는 실제 확인 후 기록한다.
+- 12월12일 두PNG를 직접 열어 한글·여백·상자/화살표 구분과 잘림 없음을 확인했다. 정식 UI에서 전체 공개·개발기14/14로 발행한 뒤 새로고침에도 표지2560×1440·본문 도식2560×2120 로딩이 유지됐다.
+
+- 공개 글: https://velog.io/@kkd9013/marketlab-devlog-2026-12-11 . 인증 없는HTTP200의 실제 본문에서 제목·454개 검증·한계·Git 원문/두이미지 주소를 확인했다.
+- 대표 업로드: https://velog.velcdn.com/images/kkd9013/post/ef9d5421-deae-43cc-9b5a-b14481655de4/image.png . 인증 없는HTTP200·image/png·94,284바이트·로컬PNG와SHA-256 일치.
+- 본문 도식: https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-11-decisions.png . 인증 없는HTTP200·180,812바이트·로컬PNG와SHA-256 일치. GitHub 표지PNG도HTTP200·로컬 일치.
+- GitHub 공개 원문Markdown은HTTP200·BOM/줄바꿈 정규화 후 전체 본문과SHA-256이 로컬과 일치했다.
