@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1060" viewBox="0 0 1280 1060">
+<rect width="1280" height="1060" fill="#f0f4fa"/>
+<text x="64" y="77" font-family="Malgun Gothic" font-size="35" font-weight="700" fill="#162f4b">시장의 설명과 매수 승인을 나누다</text>
+<text x="64" y="119" font-family="Malgun Gothic" font-size="21" fill="#526a83">2026.12.11 실제 구현 / 개인 거래·시세 자료 없음</text>
+<rect x="64" y="160" width="552" height="221" rx="18" fill="#ffffff"/>
+<text x="94" y="208" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#176b61">오늘 시장 상태</text>
+<text x="94" y="257" font-family="Malgun Gothic" font-size="25" fill="#19334e">KOSPI / SPY 전일 대비</text>
+<text x="94" y="300" font-family="Malgun Gothic" font-size="22" fill="#405a76">±0.30% 보합 / 관측일·시각 표시</text>
+<text x="94" y="347" font-family="Malgun Gothic" font-size="21" fill="#405a76">누락·만료 → 분석 대기</text>
+<rect x="640" y="160" width="576" height="221" rx="18" fill="#e4edf9"/>
+<text x="670" y="208" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#25466e">단타 시장 확인</text>
+<text x="670" y="257" font-family="Malgun Gothic" font-size="25" fill="#19334e">KODEX200 방향·추세·완료봉</text>
+<text x="670" y="300" font-family="Malgun Gothic" font-size="22" fill="#405a76">±0.2% / ADX20 / EMA·VWAP</text>
+<text x="670" y="347" font-family="Malgun Gothic" font-size="21" fill="#405a76">새 완료봉2회 / 하락 표시만으로 매수 안 함</text>
+<line x1="928" y1="392" x2="928" y2="432" stroke="#52789e" stroke-width="4"/>
+<polygon points="928,432 918,415 938,415" fill="#52789e"/>
+<rect x="64" y="444" width="1152" height="158" rx="18" fill="#ffffff"/>
+<text x="96" y="490" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#176b61">종목 신호와 체결 여건</text>
+<text x="96" y="535" font-family="Malgun Gothic" font-size="24" fill="#19334e">상승: 주식 상위30 / 하락: 공식 배율−1 인버스 → ORB15 또는 VWAP 회복</text>
+<text x="96" y="575" font-family="Malgun Gothic" font-size="21" fill="#526a83">완료봉·거래량·경고·가격제한·양방향 호가·잔량·왕복 비용 확인</text>
+<rect x="64" y="628" width="1152" height="160" rx="18" fill="#e3f1ec"/>
+<text x="96" y="675" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#176b61">자금 승인: 배분 목표 부족분·매수 예약금 우선 확보</text>
+<text x="96" y="722" font-family="Malgun Gothic" font-size="25" fill="#19334e">예약을 뺀 잔여 현금만 사용 / 부분 체결 때마다 다시 계산</text>
+<text x="96" y="763" font-family="Malgun Gothic" font-size="21" fill="#526a83">기존 ETF 매도·목표 축소로 단타 자금을 만들지 않음</text>
+<rect x="64" y="814" width="1152" height="188" rx="18" fill="#dce6f3"/>
+<text x="96" y="861" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#25466e">보유 목적과 청산도 분리</text>
+<text x="96" y="907" font-family="Malgun Gothic" font-size="24" fill="#19334e">배분: 기존 익일 보유 규칙 / 단타: 손절·2R·VWAP·마감 청산</text>
+<text x="96" y="949" font-family="Malgun Gothic" font-size="21" fill="#526a83">단타 잔량은 다음 지원 세션에 매도 재시도 / NXT 신규 진입 없음</text>
+<text x="96" y="984" font-family="Malgun Gothic" font-size="19" fill="#526a83">실제 체결과 비용 후 지수 초과수익은 별도 검증 과제입니다.</text>
+</svg>

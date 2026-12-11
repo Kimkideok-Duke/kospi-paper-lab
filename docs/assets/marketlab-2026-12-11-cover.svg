@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#102033"/>
+<rect x="72" y="66" width="1136" height="588" rx="24" fill="#1b3049"/>
+<text x="112" y="128" font-family="Malgun Gothic" font-size="22" fill="#9cded5">MARKETLAB DEVLOG 14 / 2026.12.11</text>
+<text x="112" y="235" font-family="Malgun Gothic" font-size="52" font-weight="700" fill="#ffffff">하락장 표시와 인버스 매수</text>
+<text x="112" y="309" font-family="Malgun Gothic" font-size="52" font-weight="700" fill="#ffffff">서로 다른 판단을 보여 주다</text>
+<rect x="112" y="365" width="494" height="145" rx="16" fill="#24514e"/>
+<text x="142" y="416" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#bceee5">오늘 시장 상태</text>
+<text x="142" y="466" font-family="Malgun Gothic" font-size="30" fill="#ffffff">대표지수의 전일 대비</text>
+<rect x="630" y="365" width="538" height="145" rx="16" fill="#2d4162"/>
+<text x="660" y="416" font-family="Malgun Gothic" font-size="25" font-weight="700" fill="#bed5ff">단타 진입 조건</text>
+<text x="660" y="466" font-family="Malgun Gothic" font-size="30" fill="#ffffff">완료봉·추세·종목·현금 확인</text>
+<text x="112" y="570" font-family="Malgun Gothic" font-size="23" fill="#d3dfef">자산배분을 유지하고, 예약금을 뺀 여유 현금으로 병행</text>
+<text x="112" y="612" font-family="Malgun Gothic" font-size="18" fill="#9aafc9">실제 구현을 설명하는 자체 도식 / 성과 그래프가 아닙니다.</text>
+</svg>
