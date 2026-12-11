@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261207-indicators">
-  <script type="module" src="/app.js?v=20261211-cash-intraday"></script>
+  <script type="module" src="/app.js?v=20261211-market-basis"></script>
 </head>
 <body>
   <header class="topbar">
@@ -48,7 +48,8 @@
     <p id="intraday-objective" class="small" role="status">당일매매 목표 확인 중</p>
     <div class="monitor-strip"><span id="server-health">서버 상태 확인 중</span><span id="analysis-health">5분 분석 운영 점검 대기</span><span id="monitor-health">보유 종목 감시 확인 중</span><button type="button" class="text-link" id="enable-notifications">브라우저 알림 켜기</button></div>
     <section id="dashboard" class="view" aria-label="대시보드">
-      <div class="market-state-strip" role="status"><span class="market-state-title">시장 상태</span><strong id="market-state-label" class="market-state-badge" data-state="WAITING">분석 대기</strong><span id="market-state-note">시장 자료 확인 중</span></div>
+      <div class="market-state-strip" role="status"><span class="market-state-title">오늘 시장 상태</span><strong id="market-state-label" class="market-state-badge" data-state="WAITING">분석 대기</strong><span id="market-state-note">대표지수 전일 대비 자료 확인 중</span></div>
+      <p id="market-intraday-note" class="small">단타 진입 조건 확인 중</p>
       <div id="manual-result" class="notice manual-result" hidden>
         <p id="manual-message" role="status" aria-live="polite"></p>
         <a id="manual-trades" class="text-link" href="/trades" data-page hidden>거래내역 보기</a>

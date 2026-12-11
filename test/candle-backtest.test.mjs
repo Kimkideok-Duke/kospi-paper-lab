@@ -56,7 +56,7 @@ test('partial sales count a position as one cycle with acquisition and disposal 
 const MIN=60000;
 async function fixture(changeFuture=false){
   const dir=await mkdtemp(join(tmpdir(),'marketlab-candle-test-')),rows=[];
-  const stocks=Array.from({length:8},(_,index)=>({index,symbol:'S'+index,name:'Stock'+index,type:'STOCK'}));
+  const stocks=[...Array.from({length:8},(_,index)=>({index,symbol:'S'+index,name:'Stock'+index,type:'STOCK'})),{index:8,symbol:'069500',name:'KODEX200',type:'ETF'}];
   for(const s of stocks)for(let m=0;m<100;m++){
     const p=(10000+s.index*100)*(1+m*.0005)*(changeFuture&&m>=60?.8:1);
     rows.push(s.index,m,p,p*1.004,p*.995,p,100000);
@@ -72,7 +72,7 @@ test('future price changes cannot alter orders or fills before those bars become
     assert.ok(before(first).some(t=>t.event==='FILL'),'fixture must actually trade');
     assert.deepEqual(before(first),before(second));
     assert.equal(first[0].promote,false);assert.ok(first[0].ordersPlaced>0);
-    const data=await loadDay(a.cache,'2026-05-04');assert.equal(data.size,8);
+    const data=await loadDay(a.cache,'2026-05-04');assert.equal(data.size,9);
   }finally{await rm(a.dir,{recursive:true,force:true});await rm(b.dir,{recursive:true,force:true});}
 });
 test('overnight loss pauses entries and missing quotes never become synthetic candles',()=>{

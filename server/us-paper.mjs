@@ -178,7 +178,7 @@ export async function scanUs(state, slot, client, calendar) {
   state.history.push({ time: finish, total: totals.total, fxRate: fillFx.rate });
   state.latest = { at: finish, observed: liquid.filter(stock => quotes.has(stock.symbol)).length, universe: universe.length,
     etfs: universe.filter(stock => stock.type === "ETF").length, fresh: [...quotes.values()].filter(q => fresh(q, finish, slot.regularStart)).length,
-    candidates: candidates.length, index: spy?.price ?? null, indexChange, currency: fillFx.rate, currencyAt: fillFx.from, missing: [...client.missing],
+    candidates: candidates.length, index: spy?.price ?? null, indexAt:spy?.time??null,indexObservedAt:finish,indexDate:slot.date,indexName:'SPY(S&P500 ETF)',indexChange, currency: fillFx.rate, currencyAt: fillFx.from, missing: [...client.missing],
     selection: "NASDAQ·NYSE·AMEX의 거래대금 상위 100종목 중 주식·ETF",sessionKind:slot.sessionKind??'REGULAR' };
   if (state.paperModel?.enabled) recordAnalytics(state, "US", finish, ["SPY", "QQQ"].flatMap(symbol => quotes.has(symbol)
     ? [{ symbol, name: symbol === "SPY" ? "SPY · S&P 500" : "QQQ · NASDAQ 100", price: quotes.get(symbol).price, time: quotes.get(symbol).time, fx: fillFx.rate }] : []), baselineEquity);

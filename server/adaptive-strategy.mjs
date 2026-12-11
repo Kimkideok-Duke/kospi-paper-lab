@@ -50,18 +50,23 @@ export function observeMarket(state,{market,date,kind='REGULAR',start,now,quotes
   const key=[market,date,kind,start].join(':');
   if(a.session!==key){a.session=key;a.market=market;a.date=date;a.kind=kind;a.start=start;a.samples=[];a.regime='WARMUP';a.pending=null;a.assets={};}
   if(now-(a.samples.at(-1)?.time??0)<240000)return;
-  const wanted=new Set([...(state.positions??[]).map(p=>p.symbol),...quotes.keys()]);
+  const benchmark=market==='US'?'SPY':'069500';
+  const wanted=new Set([benchmark,...(state.positions??[]).map(p=>p.symbol),...quotes.keys()]);
   let count=0;
   const prices={};for(const symbol of wanted){const q=quotes.get(symbol);if(q&&q.time>=start&&q.time<=now+3000&&now-q.time<=90000&&q.price>0){prices[symbol]=q.price;count++;}if(count>=1500)break;}
   if(!count)return;
   if(a.samples.length&&now-a.samples.at(-1).time>420000){a.samples=[];a.regime='WARMUP';a.pending=null;}
   a.samples.push({time:now,prices});a.samples=a.samples.slice(-13);
   const old=a.samples.at(-4),last=a.samples.at(-1);
-  const returns=old?Object.keys(last.prices).filter(s=>old.prices[s]>0).map(s=>change(last.prices[s],old.prices[s])):[];
-  a.direction=returns.length>=5?median(returns):null;
-  a.breadth=returns.length>=5?returns.filter(v=>v>0).length/returns.length:null;
-  const next=a.direction===null?'WARMUP':a.direction<-.5&&a.breadth<.4?'DOWN':a.direction>.3&&a.breadth>.6?'UP':'RANGE';
-  if(next===a.regime)a.pending=null;
+  if(a.directionBasis!=='BENCHMARK_15MIN'){a.regime='WARMUP';a.pending=null;}
+  a.directionBasis='BENCHMARK_15MIN';a.benchmark=benchmark;
+  a.direction=old?.prices[benchmark]>0&&last.prices[benchmark]>0?change(last.prices[benchmark],old.prices[benchmark]):null;
+  const stocks=new Set((state.universe?.stocks??[]).filter(s=>s.type==='주식'||s.type==='STOCK'||s.type==='FOREIGN_STOCK').map(s=>s.symbol));
+  const stockReturns=old?Object.keys(last.prices).filter(s=>stocks.has(s)&&old.prices[s]>0).map(s=>change(last.prices[s],old.prices[s])):[];
+  a.breadth=stockReturns.length>=5?stockReturns.filter(v=>v>0).length/stockReturns.length:null;a.breadthBasis='CLASSIFIED_STOCKS_ONLY';
+  const next=a.direction===null?'WARMUP':a.direction<-.5?'DOWN':a.direction>.3?'UP':'RANGE';
+  if(next==='WARMUP'){a.regime='WARMUP';a.pending=null;}
+  else if(next===a.regime)a.pending=null;
   else if(a.pending?.name===next){a.regime=next;a.pending=null;a.transitions.push({time:now,regime:next,direction:a.direction,breadth:a.breadth});a.transitions=a.transitions.slice(-100);}
   else a.pending={name:next,since:now};
   a.at=now;
@@ -149,4 +154,4 @@ export function manageAdaptivePosition(state,p,q,{market,now}){
   if(['RANGE','THIN'].includes(plan.mode)&&now-rule.appliedAt>=45*60000&&Math.abs(change(q.price,entry))<.5)return '종목별 횡보 지속 45분으로 시간 청산';
   return {hold:true,target:rule.targetPrice};
 }
-export function adaptiveView(state,now){const a=state.adaptiveStrategy;return a?.enabled?{version:a.version,appliedAt:a.appliedAt,at:a.at??null,regime:now-(a.at??0)>720000?'STALE':a.regime,kind:a.kind??null,direction:a.direction??null,breadth:a.breadth??null,sampleCount:a.samples.length,overlay:!!a.overlay,indicatorDecisions:(a.decisions??[]).slice(-20),transitions:a.transitions.slice(-12),positions:state.positions.map(p=>({symbol:p.symbol,plan:adaptivePlan(state,p.symbol,now),rule:p.adaptive??null}))}:null;}
+export function adaptiveView(state,now){const a=state.adaptiveStrategy;return a?.enabled?{version:a.version,appliedAt:a.appliedAt,at:a.at??null,regime:now-(a.at??0)>720000?'STALE':a.regime,kind:a.kind??null,direction:a.direction??null,directionBasis:a.directionBasis??null,benchmark:a.benchmark??null,breadth:a.breadth??null,breadthBasis:a.breadthBasis??null,sampleCount:a.samples.length,overlay:!!a.overlay,indicatorDecisions:(a.decisions??[]).slice(-20),transitions:a.transitions.slice(-12),positions:state.positions.map(p=>({symbol:p.symbol,plan:adaptivePlan(state,p.symbol,now),rule:p.adaptive??null}))}:null;}

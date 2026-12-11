@@ -1,4 +1,4 @@
-import { marketStateSummary, bindExpandablePanels, preserveDisclosureState } from './dashboard-panels.mjs?v=20261210-disclosures';
+import { marketStateSummary, intradayStateSummary, bindExpandablePanels, preserveDisclosureState } from './dashboard-panels.mjs?v=20261211-market-basis';
 import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
@@ -389,6 +389,7 @@ function renderAnalytics(s) {
   setText("#fx-attribution", "주가 기여 " + signed(fx.pricePnl ?? 0) + " + 환율 기여 " + signed(fx.fxPnl ?? 0) + " + 비용·반올림 " + signed(fx.costPnl ?? 0)
     + " = 분석 대상 손익 " + signed(fx.total ?? 0) + " · 이전 방식 실현손익 " + signed(fx.legacyRealized ?? 0));
   const mood=marketStateSummary(s,selectedMarket);
+  setText('#market-intraday-note',intradayStateSummary(s));
   setText('#market-state-label',mood.label);$('#market-state-label').dataset.state=mood.code;
   setText('#market-state-note',mood.note+(mood.at?' · '+stamp(mood.at):''));
   setText('#performance-summary','일별 '+(a.daily??[]).length+'일 · 전략 변경 '+(a.versions??[]).length+'건');

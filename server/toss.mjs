@@ -334,7 +334,7 @@ export async function scan(state, slot, client, now) {
     at: finish, observed: universe.filter(stock => quotes.has(stock.symbol)).length,
     universe: universe.length, etfs: universe.filter(stock => stock.type === "ETF").length,
     fresh: freshQuotes.length, candidates: candidates.length,
-    index: safeNumber(index?.lastPrice), indexChange, indexAt: Date.parse(index?.timestamp) || null,
+    index: safeNumber(index?.lastPrice), indexChange, indexAt: Date.parse(index?.timestamp) || null, indexObservedAt:finish,indexDate:slot.date,indexName:'KOSPI',
     currency: safeNumber(currency?.midRate), currencyAt: Date.parse(currency?.validFrom) || null,
     foreignNet: Number.isFinite(net) ? net : null, flowDate: flow?.date ?? null, missing: [...client.missing],
   };
