@@ -1,5 +1,6 @@
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
+import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
 import {refreshLeverageInfo,enableIntradayPolicy} from './leverage-intraday.mjs';
@@ -576,7 +577,7 @@ function view(row, env) {
     start: START, end: END, now, next: batchEnabled ? next : null, batchEnabled, initial: INITIAL, limit: LIMIT,
     canCheckIp: typeof env.connectionIp === "function",
     connected: Boolean(row?.secrets), totals: account(state), regimeAllocation:allocationView(state), domesticReversal:reversalView(state,now), bearishInverse:inverseView(state,'KR'), bullishIndex:bullishView(state,'KR'),
-    positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state),
+    positions: state.positions, trades: state.trades, closingStudy:closingStudyView(state), tacticalIntraday:tacticalView(state),
     krSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:krTradeWindow(state.calendar?.result?.today,now)?.kind??'CLOSED',preMarket:state.calendar?.result?.today?.integrated?.preMarket??null,afterMarket:state.calendar?.result?.today?.integrated?.afterMarket??null,
       label:'NXT 지원 종목 애프터 · KRX+NXT 통합 시세 기반 모의매매'},
     history: state.history, scans: state.scans.slice(-100),

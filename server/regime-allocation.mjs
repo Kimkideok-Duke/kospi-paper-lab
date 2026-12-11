@@ -2,6 +2,7 @@
 import {marketDate} from './strategy-policy.mjs';
 import {stageBuyAllowed,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {adaptiveBuyPlan} from './adaptive-strategy.mjs';
+import {isTactical} from './tactical-intraday.mjs';
 export const ALLOCATION_VERSION='kr-regime-response08-staged-v1';
 export const ALLOCATION_ASSETS=Object.freeze([
  ['069500','KODEX 200'],['229200','KODEX 코스닥150'],['360750','TIGER 미국S&P500'],
@@ -48,7 +49,7 @@ export function allocationWindow(s,now){const day=s.calendar?.result?.today,r=da
 const total=s=>s.cash+s.positions.reduce((v,p)=>v+p.price*p.quantity,0);
 export function planAllocationOrders(s,{now,quotes,books,monitor=false}){const a=s.regimeAllocation,date=marketDate(now,'KR'),valid=a.signal?.ready&&a.signalDate===date,canBuy=valid&&date>a.activationDate&&allocationWindow(s,now),fresh=q=>q&&q.time<=now+3000&&now-q.time<=90000&&marketDate(q.time,'KR')===date;
  a.usage??={};if(a.usage.date!==date)a.usage={date,buys:{}};
- for(const o of s.paperOrders.filter(active))if(o.side==='BUY'&&(!o.regimeAllocation||!canBuy||!(a.weights[o.symbol]>0))){o.status='CANCELED';o.note='자산배분 목표/완료 일봉/적용 시점 재확인';}
+ for(const o of s.paperOrders.filter(active))if(o.side==='BUY'&&!isTactical(o)&&(!o.regimeAllocation||!canBuy||!(a.weights[o.symbol]>0))){o.status='CANCELED';o.note='자산배분 목표/완료 일봉/적용 시점 재확인';}
  const equity=total(s),targetQuant={};for(const code of codes){const q=quotes.get(code);if(fresh(q))targetQuant[code]=valid?Math.floor(equity*(a.weights[code]??0)/q.price):null;}
  function order(stock,side,quantity,reason,stage=null){const q=quotes.get(stock.symbol);if(!fresh(q)||!(quantity>0)||s.paperOrders.some(o=>active(o)&&o.symbol===stock.symbol&&o.side===side))return;const config={...s.paperModel.config},end=Date.parse(s.calendar.result.today.integrated.regularMarket.singlePriceAuctionStartTime??s.calendar.result.today.integrated.regularMarket.endTime);s.nextPaperOrder=(s.nextPaperOrder??0)+1;s.paperOrders.push({id:'sim:KR:' + s.nextPaperOrder,symbol:stock.symbol,name:stock.name,type:stock.type,side,quantity,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:q.price*(1+(side==='BUY'?1:-1)*config.limitBps/10000),executionStyle:'MARKETABLE_LIMIT',createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end),reason,source:monitor?'monitor':'batch',strategyVersion:s.paperModel.version,config,note:'대응형 자산배분 최신 호가 확인',regimeAllocation:{version:ALLOCATION_VERSION,signalDate:date,targetWeight:a.weights[stock.symbol]??0},...(stage?{stagedEntry:stage,isAddition:stage.phase==='ADD'}:{})});
   if(side==='BUY'){
@@ -58,17 +59,18 @@ export function planAllocationOrders(s,{now,quotes,books,monitor=false}){const a
    if(observations.length>3000)observations.splice(0,observations.length-3000);
   }
  }
- for(const p of s.positions){const q=quotes.get(p.symbol);if(!fresh(q))continue;const adopted=p.regimeAllocation?.version===ALLOCATION_VERSION;
+ for(const p of s.positions){if(isTactical(p))continue;const q=quotes.get(p.symbol);if(!fresh(q))continue;const adopted=p.regimeAllocation?.version===ALLOCATION_VERSION;
   if(!adopted){const stop=Math.max(p.adaptive?.stopPrice??0,p.adaptive?.trailingStop??0,p.reversal?.stopPrice??p.reversal?.temporaryStop??0,p.directional?.stopPrice??0,p.inverse?.stopPrice??0),regular=s.calendar.result.today.integrated.regularMarket,closing=now>=Date.parse(regular.singlePriceAuctionStartTime??regular.endTime)-300000,protect=q.price<=stop||p.intraday?.exitReason||p.reversal?.exitReason||p.inverse?.exitReason||p.directional?.exitReason||closing;
    if(valid||protect)order(p,'SELL',p.quantity,protect?'기존 보호선/당일청산 유지 보호 매도':'기존 전략 보유분 전환 보호 매도');continue;}
   if(valid){const desired=targetQuant[p.symbol];if(desired!=null&&(desired===0||p.quantity*q.price/equity-(a.weights[p.symbol]??0)>=.03))order(p,'SELL',Math.max(0,p.quantity-desired),'대응형 자산배분 일별 추세 위험/목표 비중 축소');}
  }
  // A rotation buys only after actual old holdings/sell proceeds have cleared.
- if(!canBuy||s.positions.some(p=>p.regimeAllocation?.version!==ALLOCATION_VERSION)||s.paperOrders.some(o=>active(o)&&o.side==='SELL')||!s.positions.every(p=>fresh(quotes.get(p.symbol))))return;
+ if(!canBuy||s.positions.some(p=>!isTactical(p)&&p.regimeAllocation?.version!==ALLOCATION_VERSION)||s.paperOrders.some(o=>active(o)&&o.side==='SELL')||!s.positions.every(p=>fresh(quotes.get(p.symbol))))return;
  for(const stock of ALLOCATION_ASSETS){const w=a.weights[stock.symbol]??0,q=quotes.get(stock.symbol),p=s.positions.find(p=>p.symbol===stock.symbol),eligibility=a.eligibility?.[stock.symbol];if(!(w>0)||!fresh(q)||a.metadata[stock.symbol]?.date!==date||!eligibility?.allowed||eligibility.date!==date||marketDate(eligibility.time,'KR')!==date||!(eligibility.lower>0&&eligibility.upper>eligibility.lower&&q.price>eligibility.lower&&q.price<eligibility.upper)||(s.manualSaleBlocks?.[stock.symbol]?.until??0)>now||(s.eventWatch?.blocks?.[stock.symbol]?.until??0)>now)continue;
   const book=books.get(stock.symbol),stamp=Date.parse(book?.timestamp),ask=Math.min(...(book?.asks??[]).filter(x=>+x.volume>0).map(x=>+x.price)),bid=Math.max(...(book?.bids??[]).filter(x=>+x.volume>0).map(x=>+x.price));if(book?.currency!=='KRW'||!Number.isFinite(stamp)||now-stamp>30000||stamp>now+3000||!(bid>0&&ask>=bid&&(ask/bid-1)<=.002))continue;
   const stage=p?a.stageApprovals?.[stock.symbol]:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now};if(p&&(!stage||!stageBuyAllowed(s,{...stock,stagedEntry:stage,isAddition:true},p,q,{now,market:'KR',plan:adaptiveBuyPlan(s,stock,now)})))continue;
-  const cap=Math.floor(equity*(p ? .3 : 1)),limit=q.price*(1+s.paperModel.config.limitBps/10000),budget=Math.min(cap,s.cash,Math.max(0,equity*w-(p?.quantity??0)*q.price));if(p&&budget/equity<.03)continue;
+  const reserved=s.paperOrders.filter(o=>active(o)&&o.side==='BUY').reduce((n,o)=>n+Math.ceil(o.limitPrice*(o.quantity-o.filledQuantity)*(1+s.paperModel.config.commissionBps/10000)),0);
+  const cap=Math.floor(equity*(p ? .3 : 1)),limit=q.price*(1+s.paperModel.config.limitBps/10000),budget=Math.min(cap,Math.max(0,s.cash-reserved),Math.max(0,equity*w-(p?.quantity??0)*q.price));if(p&&budget/equity<.03)continue;
   const capacity=Math.max(0,Math.floor((a.signal.metrics[stock.symbol]?.volume20??0)*.01)-(a.usage.buys[stock.symbol]??0)),qty=Math.min(capacity,Math.floor(budget/(limit*(1+s.paperModel.config.commissionBps/10000))));order(stock,'BUY',qty,'대응형 자산배분 · 120일 모멘텀/60일 추세 · 변동성25% 목표 비중 '+(w*100).toFixed(2)+'% · '+(p?'확인 후 단계 추가':'초기 목표 비중/가용현금 내 진입'),{...stage,capKrw:Math.min(cap,budget),spentKrw:0});
  }
 }

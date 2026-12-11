@@ -5,6 +5,7 @@ import {recordAnalytics} from './paper-analytics.mjs';
 import {recordReviewEvidence} from './daily-review.mjs';
 import {observeMarket,observeCandles,adaptiveBuyPlan} from './adaptive-strategy.mjs';
 import {reviewStageCandidates} from './staged-entry.mjs';
+import {prepareTacticalScan,tacticalEnabled} from './tactical-intraday.mjs';
 export async function scanAllocation(state,slot,client,now){
  const date=slot.date,r=state.calendar?.result?.today?.integrated?.regularMarket,start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
  if(state.calendar?.result?.today?.date!==date||!Number.isFinite(start)||!Number.isFinite(end)||now<start||now>=end)return {status:'outside',message:'대응형 자산배분은 정규장에서만 실행합니다.',trades:[]};
@@ -19,11 +20,13 @@ export async function scanAllocation(state,slot,client,now){
   const candidate={...target,isAddition:true,indicatorEntry:adaptiveBuyPlan(state,target,Date.now())},approved=reviewStageCandidates(state,[candidate],{now:Date.now(),market:'KR',quotes,fx:1});
   a.stageApprovals[target.symbol]=approved[0]?.stagedEntry??null;
  }
- for(const symbol of [...new Set([...state.positions.map(p=>p.symbol),...(target?[target.symbol]:[]),...state.paperOrders.filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])])books.set(symbol,await client.get('orderbook',{symbol},true));
+ await prepareTacticalScan(state,slot,client,{now:Date.now(),start,end,quotes});
+ const tacticalSymbols=tacticalEnabled(state)?Object.values(state.tacticalIntraday.signals).filter(g=>Date.now()-g.time<=360000).map(g=>g.symbol):[];
+ for(const symbol of [...new Set([...state.positions.map(p=>p.symbol),...(target?[target.symbol]:[]),...tacticalSymbols,...state.paperOrders.filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])])books.set(symbol,await client.get('orderbook',{symbol},true));
  const finish=Date.now();markPaper(state,'KR',quotes,null,finish);const before=account(state).total;
  const trades=execute(state,{now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,candidates:[],manual:slot.manual,event:slot.event});
- state.latest={at:finish,observed:quotes.size,universe:6,etfs:6,candidates:target?1:0,index:Number(index?.lastPrice)||null,indexAt:Date.parse(index?.timestamp)||null,indexChange:Number(index?.lastPrice)>0&&Number(previousIndex?.closePrice)>0?(Number(index.lastPrice)/Number(previousIndex.closePrice)-1)*100:null,missing:[...(client.missing??[])]};
+ state.latest={at:finish,observed:quotes.size,universe:6+(tacticalEnabled(state)?(state.tacticalIntraday.market?.direction==='DOWN'?1:(state.universe?.stocks??[]).filter(s=>s.type==='주식').length):0),etfs:6+(tacticalEnabled(state)&&state.tacticalIntraday.market?.direction==='DOWN'?1:0),candidates:(target?1:0)+tacticalSymbols.length,index:Number(index?.lastPrice)||null,indexAt:Date.parse(index?.timestamp)||null,indexChange:Number(index?.lastPrice)>0&&Number(previousIndex?.closePrice)>0?(Number(index.lastPrice)/Number(previousIndex.closePrice)-1)*100:null,missing:[...(client.missing??[])]};
  state.history.push({time:finish,total:account(state).total});
  recordAnalytics(state,'KR',finish,[...(quotes.has('069500')?[{symbol:'069500',name:'KODEX 200',price:quotes.get('069500').price,time:quotes.get('069500').time,fx:1}]:[]),...(Number(index?.lastPrice)>0?[{symbol:'KOSPI',name:'코스피',price:Number(index.lastPrice),time:Date.parse(index.timestamp),fx:1}]:[])],before);recordReviewEvidence(state,'KR',quotes,{rate:1},finish);
- return {status:'ok',message:'대응형 자산배분 · '+a.status+' · 목표 '+(target?.name??'현금')+' · '+trades.length+'건 모의 체결',trades};
+ return {status:'ok',message:'대응형 자산배분 · '+a.status+' · 목표 '+(target?.name??'현금')+(tacticalEnabled(state)?' · 현금 단타 '+state.tacticalIntraday.status:'')+' · '+trades.length+'건 모의 체결',trades};
 }

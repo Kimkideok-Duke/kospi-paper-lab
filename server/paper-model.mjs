@@ -1,5 +1,6 @@
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION} from './regime-allocation.mjs';
+import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
@@ -177,7 +178,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     order.status = "EXPIRED"; order.note = order.filledQuantity ? "잔량 유효시간 종료" : "미체결 유효시간 종료";
   }
   if (review || now < regularStart || now >= regularEnd) return [];
-  if(allocation){const r=state.calendar?.result?.today?.integrated?.regularMarket;if(now<Date.parse(r?.startTime)||now>=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime)||sessionKind&&sessionKind!=='REGULAR')return [];}
+  const allocationSession=allocation&&(()=>{const r=state.calendar?.result?.today?.integrated?.regularMarket;return now>=Date.parse(r?.startTime)&&now<Date.parse(r?.singlePriceAuctionStartTime??r?.endTime)&&(!sessionKind||sessionKind==='REGULAR');})();
+  if(allocation&&!allocationSession&&!state.positions.some(isTactical)&&!state.paperOrders.some(o=>activeOrder(o)&&isTactical(o)&&o.side==='SELL'))return [];
   const risk = state.capitalRisk;
   const equity = paperTotal(state, market);
   const tradable=symbol=>!allowedSymbols||allowedSymbols.has(symbol);
@@ -230,7 +232,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       row.afterTime = quote.time;
     }
   }
-  if(allocation)planAllocationOrders(state,{now,quotes,books,monitor});
+  if(allocationSession)planAllocationOrders(state,{now,quotes,books,monitor});
+  if(allocation)planTacticalOrders(state,{now,quotes,books,monitor:monitor||manual||event,sessionKind});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     if(!leverageBuyAllowed(state,o,market,now)){o.status='CANCELED';o.note='레버리지 당일매매 시간 또는 ETF 배율 확인 필요';continue;}
@@ -358,6 +361,9 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const orders = state.paperOrders.filter(activeOrder).sort((a, b) => (a.side === "SELL" ? 0 : 1) - (b.side === "SELL" ? 0 : 1));
   for (const order of orders) {
     if(!activeOrder(order))continue;
+    if(order.side==='SELL'&&!order.tacticalIntraday){const held=state.positions.find(p=>p.symbol===order.symbol);if(isTactical(held))order.tacticalIntraday=structuredClone(held.tacticalIntraday);}
+    if(allocation&&!allocationSession&&!isTactical(order))continue;
+    if(isTactical(order)&&order.side==='BUY'&&!tacticalOrderAllowed(state,order,quotes.get(order.symbol),now)){order.status='CANCELED';order.note='단타 체결 전 신호 재확인 실패';continue;}
     if(!tradable(order.symbol)){order.note='NXT 지원·거래 가능 상태 미확인으로 체결 보류';continue;}
     const q = quotes.get(order.symbol), book = books.get(order.symbol), time = Date.parse(book?.timestamp);
     if (!fresh(q) || book?.currency !== (market === "US" ? "USD" : "KRW") || !Number.isFinite(time) || time < regularStart || time > now + 3000 || now - time > 30_000) {
@@ -378,7 +384,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       order.lastProtectionBook = time;
       order.reprices = (order.reprices ?? 0) + 1;
     }
-    if(order.side==='BUY'&&!allocation){const liquidity=liquidityDecision(state,order,now,{book,quantity:order.quantity-order.filledQuantity,price:order.limitPrice,heldQuantity:state.positions.find(p=>p.symbol===order.symbol)?.quantity??0,requireBook:true});if(!liquidity.allowed){order.status='CANCELED';order.note='체결 전 유동성 검사: '+liquidity.reason;continue;}if(liquidity.version)order.liquidity=liquidity;}
+    if(order.side==='BUY'&&(!allocation||isTactical(order))){const liquidity=liquidityDecision(state,order,now,{book,quantity:order.quantity-order.filledQuantity,price:order.limitPrice,heldQuantity:state.positions.find(p=>p.symbol===order.symbol)?.quantity??0,requireBook:true});if(!liquidity.allowed){order.status='CANCELED';order.note='체결 전 유동성 검사: '+liquidity.reason;continue;}if(liquidity.version)order.liquidity=liquidity;}
     if(allocation&&order.side==='BUY'&&(bestAsk/bestBid-1)>.002){order.note='자산배분 체결 전 호가 간격0.2% 확인 대기';continue;}
     for (const level of levels) {
       if (order.filledQuantity >= order.quantity) break;
@@ -387,13 +393,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       const used = state.liquidityUsage[key]?.quantity ?? 0;
       let quantity = Math.min(order.quantity - order.filledQuantity, Math.max(0, Math.floor(level.volume * (protective ? 100 : order.config.participationPct) / 100) - used));
       let position = state.positions.find(p => p.symbol === order.symbol);
-      if(allocation)quantity=Math.min(quantity,allocationFillCapacity(state,order,position,q,level.price,now));
+      if(allocation&&!isTactical(order))quantity=Math.min(quantity,allocationFillCapacity(state,order,position,q,level.price,now));
       if(order.side==='BUY'&&order.stagedEntry?.phase==='ADD'&&!stageBuyAllowed(state,order,position,q,{now,market,fx:fx.rate,plan:adaptiveBuyPlan(state,order,now)})){order.status='CANCELED';order.note='추가매수 체결 전 수익/보유 조건 이탈';break;}
       if (order.side === "SELL") quantity = Math.min(quantity, position?.quantity ?? 0);
       if (order.side === "BUY" && sold.has(order.symbol)) continue;
       let costs = amounts(level.price, quantity, order.side, order.type, market, fx.rate, order.config);
       const otherReserved = order.side === "BUY" ? state.paperOrders.filter(o => o !== order && activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0) : 0;
       let available = Math.max(0, state.cash - otherReserved);
+      if(isTactical(order)&&order.side==='BUY')available=Math.min(available,tacticalCash({...state,paperOrders:state.paperOrders.filter(o=>o!==order)},quotes,now));
       if(order.stagedEntry)available=Math.min(available,Math.max(0,order.stagedEntry.capKrw-(order.stagedEntry.spentKrw??0)));
       if (order.side === 'BUY' && !position && state.positions.length >= MAX_POSITIONS) continue;
       while (quantity > 0 && order.side === "BUY" && costs.settlement > available) costs = amounts(level.price, --quantity, order.side, order.type, market, fx.rate, order.config);
@@ -417,10 +424,11 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.entryPrice = position.nativeCost / position.quantity;
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
         if(state.intradayPolicy?.enabled)position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};
-        if(allocation){position.regimeAllocation={version:ALLOCATION_VERSION,adoptedAt:position.regimeAllocation?.adoptedAt??now,model:'response-08'};delete position.intraday;state.regimeAllocation.usage.buys[order.symbol]=(state.regimeAllocation.usage.buys[order.symbol]??0)+quantity;}
+        if(isTactical(order)){position.tacticalIntraday??=structuredClone(order.tacticalIntraday);position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};}
+        else if(allocation){position.regimeAllocation={version:ALLOCATION_VERSION,adoptedAt:position.regimeAllocation?.adoptedAt??now,model:'response-08'};delete position.intraday;state.regimeAllocation.usage.buys[order.symbol]=(state.regimeAllocation.usage.buys[order.symbol]??0)+quantity;}
         if(leverageDecision(state,order,market,now).leveraged)position.intradayLeverage??=structuredClone(order.intradayLeverage??{version:LEVERAGE_POLICY,adoptedAt:now,decision:leverageDecision(state,order,market,now)});
         if(order.directional)attachBullishPosition(position,order.directional,market);
-        else if(order.inverse)attachInversePosition(position,order.inverse,market);
+        else if(order.inverse&&!isTactical(order))attachInversePosition(position,order.inverse,market);
         else if(reversal)attachReversalPosition(state,position,now,order.reversal?.atr);
         state.cash -= costs.settlement;
       } else {
@@ -456,6 +464,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         strategyVersion: order.strategyVersion, source: ['event','manual'].includes(order.source)?order.source:source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
         quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage,...(estimatedWithholding?{estimatedWithholding}: {}) },
         ...((order.regimeAllocation??position.regimeAllocation)?{regimeAllocation:structuredClone(order.regimeAllocation??position.regimeAllocation)}:{}),
+        ...((order.tacticalIntraday??position.tacticalIntraday)?{tacticalIntraday:structuredClone(order.tacticalIntraday??position.tacticalIntraday)}:{}),
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,
         ...(sessionKind?{sessionKind,priceSource:sessionKind.startsWith('NXT_')?'KRX_NXT_CONSOLIDATED':'TOSS_US_MARKET_DATA'}:{}),
         stagedEntry:order.stagedEntry?structuredClone(order.stagedEntry):null, liquidity:order.liquidity??null, rotation:order.rotation??null, intraday:structuredClone(position.intraday??order.intraday??null), intradayLeverage:structuredClone(position.intradayLeverage??order.intradayLeverage??null), assetEligibility:order.assetEligibility??null, inverse:order.inverse??null, directional:structuredClone(position.directional??order.directional??null), adaptive:order.adaptive??null, reversal:reversal?structuredClone(position.reversal??order.reversal??null):null, reason: order.reason, realized, total, totalPnl: total - 10_000_000, priceEffectKrw, fxEffectKrw,
