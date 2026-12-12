@@ -13,8 +13,12 @@
 <p id="preview"></p><small>동기화한 잔고와 표시 가격 기준의 일회성 계산입니다. 수수료·세금은 제외하며 기록에 반영되지 않습니다.</small></section>
 <section class="card"><div class="card-heading"><div><b>90일 자동 모의매매</b><h2>SOL AI반도체TOP2플러스</h2></div><button id="toggle" class="button secondary">일시 정지</button></div>
 <p id="status"></p><div class="pattern-metrics" id="metrics"></div>
+<h3>트레이딩 바이</h3><p id="weights"></p><p id="basis"></p>
+<p>시작 수량의 16.1%를 정규장 최우선 매수호가에 먼저 모의매도합니다. 손실 중에도 매도하므로 평단이 내려가도 손실이 남을 수 있습니다. 손익분기에는 실현손익과 매매 수수료, 예상 매도 수수료가 포함됩니다.</p>
+<div class="scroll"><table><thead><tr><th>조절 매도 평균가 대비</th><th>매수 상한</th><th>배정</th><th>보유</th><th>다음 매도</th></tr></thead><tbody id="tiers"></tbody></table></div>
 <p id="plan"></p><p id="compare"></p>
-<details><summary>매수·매도 규칙 보기</summary><p>처음 복사한 원화 매수가능금액에서 매월 기본 30만 원, 직전 모의 매수가 대비 5% 조정 시 20만 원까지 사용합니다. 미사용 조정금은 이월합니다. 가상 입금은 없습니다.</p>
+<details><summary>매수·매도 규칙 보기</summary><p>조절 매도대금을 따로 두고 전체 평단 아래에서 3단계로 재매수합니다. 각 단계 매수가 대비 +8%에 절반(소수점 버림), +15%에 나머지를 매도한 뒤 해당 단계를 다시 사용합니다. 전체 +5% 매도 단계가 우선하며 이미 줄인 순수량을 반영합니다.</p>
+<p>시작 현금은 평단 아래에서 매월 기본 30만 원, 직전 기본·조정 매수가 대비 5% 조정 시 20만 원까지 사용합니다. 미사용 조정금은 이월합니다. 가상 입금은 없습니다.</p>
 <p>평단 대비 +5% 도달 후 매수를 중단합니다. 현재가와 최우선 매수호가가 모두 +5% 이상일 때 누적 10%를 매도합니다. 전 거래일 코스피 종가가 6,500 / 7,000 / 7,250 / 7,500 / 8,000 이상이면 각각 누적 25 / 45 / 60 / 70 / 85%까지 매도합니다.</p>
 <p>정규장 연속매매 중 1분마다 관측한 최우선 호가와 잔량 기준입니다. 매수·매도 각각 수수료 0.015%를 가정합니다. 재동기화해도 시작 잔고와 모의 기록은 유지됩니다.</p></details>
 <h3>모의 체결 내역</h3><div class="scroll"><table><thead><tr><th>체결 시각</th><th>사유</th><th>수량</th><th>체결가</th><th>수수료</th></tr></thead><tbody id="log"></tbody></table></div></section></div>

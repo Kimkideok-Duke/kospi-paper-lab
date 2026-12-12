@@ -16,7 +16,7 @@ test('only fixed GETs and no order path',async()=>{
   await assert.rejects(brokerRead(transport,'fake','orders'));
 });
 const now=Date.parse('2026-12-14T10:00:00+09:00');
-const holding={symbol:'0167A0',currency:'KRW',qty:100,price:10000,avg:10000};
+const holding={symbol:'0167A0',currency:'KRW',qty:100,price:10000,avg:10100};
 const market=(t,px)=>({time:t,open:now-3600000,end:now+3600000,price:px,kospi:7500,
   book:{currency:'KRW',timestamp:new Date(t).toISOString(),asks:[{price:px,volume:500}],bids:[{price:px-5,volume:500}]}});
 test('no stale or duplicated trades, dip budget, cumulative exit and no re-entry',()=>{
@@ -25,15 +25,41 @@ test('no stale or duplicated trades, dip budget, cumulative exit and no re-entry
   step(s,{...market(now,10000),open:NaN},now);
   assert.equal(s.log.length,0);
   step(s,market(now,10000),now);
-  assert.equal(s.qty,129);
+  assert.equal(s.qty,84);
   step(s,market(now,9400),now);
-  assert.equal(s.qty,129);
+  assert.equal(s.qty,84);
   step(s,market(now+60000,9400),now+60000);
-  assert.equal(s.qty,150);
+  assert.equal(s.qty,89);
   for(const i of [2,3,4])step(s,market(now+i*60000,i===4?9000:11000),now+i*60000);
-  assert.equal(s.sold,105);
-  assert.equal(s.qty,45);
+  assert.equal(s.sold,75);
+  assert.equal(s.qty,30);
   assert.equal(s.log.length,3);
+});
+test('trading buy recycles only trimmed shares, including partial fills and both exits',()=>{
+  const s=start({positions:[{...holding,avg:18000}],cash:{KRW:0},time:now});
+  let t=now;
+  function tick(px,volume=100){
+    const q=market(t,px);
+    q.book.bids[0].volume=volume;
+    step(s,q,t);
+    t+=60000;
+    assert.ok(s.cash>=0 && s.cash===s.reserve);
+  }
+  tick(10005,3);
+  tick(10005);
+  assert.equal(s.reference,10000);
+  tick(9900);
+  assert.equal(s.qty,84);
+  tick(9500);
+  assert.equal(s.qty,89);
+  assert.ok(s.avg<18000);
+  tick(10265);
+  assert.equal(s.qty,87);
+  tick(10930);
+  assert.equal(s.qty,84);
+  assert.ok(s.cash>159976);
+  tick(9500);
+  assert.equal(s.qty,89);
 });
 test('encrypted owner mirror preserves baseline on resync and incomplete reads',async t=>{
   const root=mkdtempSync(join(tmpdir(),'mirror-test-'));

@@ -30,9 +30,29 @@ export async function snapshot(read, key) {
 
 export function start(real) {
   const p=real.positions.find(p=>p.symbol===sol && p.currency==='KRW');
-  return {time:real.time,cash:real.cash.KRW,qty:p?.qty??0,avg:p?.avg??0,bought:p?.qty??0,sold:0,
+  return {time:real.time,cash:real.cash.KRW,qty:p?.qty??0,avg:p?.avg??0,initialAvg:p?.avg??0,bought:p?.qty??0,sold:0,
     initialCash:real.cash.KRW,initialQty:p?.qty??0,anchor:p?.price,log:[],paused:false};
 }
+export function allocation(sim,price){
+  const value=sim.qty*price;
+  const target=Math.round(sim.initialQty*.161);
+  const reserve=sim.reserve??0;
+  const netCost=(sim.initialAvg??sim.avg)*sim.initialQty+sim.initialCash-sim.cash;
+  const tiers=[.95,.90,.85].map((f,i)=>{
+    const lot=sim.lots?.[i]??{qty:0,sold:0,cost:0};
+    const limit=Math.round(target*(i+1)/3)-Math.round(target*i/3);
+    const first=Math.floor(lot.qty/2);
+    const gain=lot.sold<first?8:15;
+    return {i,limit,...lot,buy:sim.reference?Math.floor(sim.reference*f/5)*5:null,
+      sell:lot.qty?Math.ceil(lot.cost/lot.qty*(100+gain)/500)*5:null,gain,
+      due:(gain===8?first:lot.qty)-lot.sold};
+  });
+  return {target,core:sim.initialQty-target,reserve,tiers,netCost,
+    breakEven:sim.qty>0?Math.ceil(netCost/sim.qty/.99985/5)*5:null,
+    weight:valid(value+sim.cash)?100*value/(value+sim.cash):null,
+    outstanding:sim.trimmed??0,reference:sim.reference??null};
+}
+
 export function step(sim,market,now) {
   const {price,time,open,end,book,kospi}=market;
   if(sim.paused)return '일시 정지';
@@ -48,30 +68,63 @@ export function step(sim,market,now) {
     sim.base=300000;
     sim.dip=(sim.dip??0)+200000;
   }
-  const selling=sim.exit;
   const stamp=Date.parse(book?.timestamp);
   if(!fresh(stamp)||stamp<= (sim.lastBook??0)||book.currency!=='KRW')return '최신 호가 대기';
   const bid=Number(book.bids?.[0]?.price),ask=Number(book.asks?.[0]?.price);
   if(!valid(bid)||!valid(ask)||ask<=bid)return '호가 확인 대기';
+  const plan=allocation(sim,price);
+  const trim=!sim.exit && !sim.reference && plan.outstanding<plan.target;
+  const restore=!sim.exit && plan.tiers.find(t=>t.due>0 && bid>=t.sell);
+  const selling=sim.exit||trim||restore;
   const px=selling?bid:ask;
   const volume=Math.floor(Number((selling?book.bids:book.asks)[0].volume));
   if(!valid(volume))return '호가 잔량 대기';
   let qty,reason;
-  if(selling){
+  if(trim||restore){
+    qty=Math.min(volume,Math.floor(sim.qty-plan.core),trim?plan.target-plan.outstanding:restore.due);
+    if(qty<1)return '비중 조절 가능 수량 부족';
+    reason=trim?'초기 비중 축소 매도':(restore.i+1)+'차 매수분 +'+restore.gain+'% 매도';
+    sim.reserve=plan.reserve+qty*bid-Math.ceil(qty*bid*.00015);
+    sim.trimmed=plan.outstanding+qty;
+    if(trim){
+      sim.trimGross=(sim.trimGross??0)+qty*bid;
+      if(sim.trimmed===plan.target)sim.reference=sim.trimGross/plan.target;
+    }else{
+      const lot=sim.lots[restore.i];
+      lot.sold+=qty;
+      if(lot.sold===lot.qty)sim.lots[restore.i]=null;
+    }
+  }else if(selling){
     if(Math.min(price,bid)<sim.avg*1.05)return '매수 중단 · 평단 대비 +5% 회복 대기';
     const rate=kospi>=8000?85:kospi>=7500?70:kospi>=7250?60:kospi>=7000?45:kospi>=6500?25:10;
-    qty=Math.min(volume,Math.floor(sim.qty),Math.round(sim.bought*rate/100)-sim.sold);
+    // Recycled shares are counted once. Outstanding reductions count toward the exit.
+    qty=Math.min(volume,Math.floor(sim.qty),Math.round((sim.bought-(sim.recycled??0))*rate/100)-sim.sold+(sim.recycled??0));
     if(qty<=0)return '누적 '+rate+'% 목표 충족 · 다음 구간 대기';
     reason='누적 '+rate+'% 매도';
   }else{
-    const bucket=sim.base>=ask+Math.ceil(ask*.00015)?'base':'dip';
-    if(bucket==='dip' && !(ask<=sim.anchor*.95))return '기준가 대비 5% 조정 대기';
-    qty=Math.min(volume,Math.floor(Math.min(sim.cash,sim[bucket])/(ask*1.00015)));
-    if(qty<1)return '모의 현금 또는 월 예산 부족';
-    reason=bucket==='base'?'월 기본 매수':'조정 매수';
-    sim[bucket]-=qty*ask+Math.ceil(qty*ask*.00015);
-    if(bucket==='base' && sim.base<ask+Math.ceil(ask*.00015))sim.base=0;
-    sim.anchor=ask;
+    const tier=plan.tiers.find(t=>t.buy && ask<=t.buy && ask<sim.avg && !t.sold && t.qty<t.limit);
+    if(tier){
+      qty=Math.min(volume,tier.limit-tier.qty,Math.floor(plan.reserve/(ask*1.00015)));
+      if(qty<1)return '조절 예산 부족';
+      sim.reserve-=qty*ask+Math.ceil(qty*ask*.00015);
+      sim.lots??=[];
+      sim.lots[tier.i]={qty:tier.qty+qty,sold:0,cost:tier.cost+ask*qty};
+      sim.recycled=(sim.recycled??0)+qty;
+      sim.trimmed-=qty;
+      reason=(tier.i+1)+'차 트레이딩 바이';
+    }else{
+      const bucket=sim.base>=ask+Math.ceil(ask*.00015)?'base':'dip';
+      const available=sim.cash-plan.reserve;
+      if(ask>=sim.avg)return '평단 아래 매수 대기';
+      if(available<ask+Math.ceil(ask*.00015))return '비중 조절 가격 대기';
+      if(bucket==='dip' && !(ask<=sim.anchor*.95))return '기준가 대비 5% 조정 대기';
+      qty=Math.min(volume,Math.floor(Math.min(available,sim[bucket])/(ask*1.00015)));
+      if(qty<1)return '모의 현금 또는 월 예산 부족';
+      reason=bucket==='base'?'월 기본 매수':'조정 매수';
+      sim[bucket]-=qty*ask+Math.ceil(qty*ask*.00015);
+      if(bucket==='base' && sim.base<ask+Math.ceil(ask*.00015))sim.base=0;
+      sim.anchor=ask;
+    }
     sim.avg=(sim.avg*sim.qty+ask*qty)/(sim.qty+qty);
     sim.bought+=qty;
   }
@@ -80,7 +133,7 @@ export function step(sim,market,now) {
   sim.qty+=selling?-qty:qty;
   if(selling)sim.sold+=qty;
   sim.lastBook=stamp;
-  sim.log.push({time:now,reason,qty,px,fee});
+  sim.log.push({time:now,reason,qty,px,fee,side:selling?'SELL':'BUY',realized:selling?(px-sim.avg)*qty-fee:null});
   return reason+' 모의 체결';
 }
 
@@ -103,13 +156,15 @@ export function createMirror(root,master,read){
   let busy=false,error='';
   function view(){
     const {real,sim,market,status}=load();
-    return {real:real&&{positions:real.positions,cash:real.cash,time:real.time},sim,market,status,error,busy};
+    return {real:real&&{positions:real.positions,cash:real.cash,time:real.time},sim,market,status,error,busy,
+      allocation:sim&&allocation(sim,market?.price)};
   }
   async function update(action='tick'){
     if(busy)return false;
     busy=true;
     try{
       const state=load();
+      if(state.sim && state.sim.initialAvg==null && !state.sim.log.length)state.sim.initialAvg=state.sim.avg;
       if(['pause','resume'].includes(action)){
         if(!state.sim)return false;
         state.sim.paused=action==='pause';

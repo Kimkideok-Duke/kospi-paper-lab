@@ -6,7 +6,7 @@ function row(id,values){
   const tr=el(id).insertRow();
   for(const v of values)tr.insertCell().textContent=v;
 }
-function render({real,market:m={},sim:s,status}){
+function render({real,market:m={},sim:s,status,allocation:a}){
   if(!real)return;
   el('content').hidden=false;
   el('stamp').textContent='잔고 '+date(real.time)+' · 시세 확인 '+date(m.checked)+' KST · 잔고 15분, 시세 1분 간격';
@@ -44,6 +44,10 @@ function render({real,market:m={},sim:s,status}){
     }
     el('metrics').append(div);
   }
+  el('weights').textContent='솔탑투 비중 '+(a.weight==null?'—':a.weight.toFixed(1)+'%')+' (솔탑투 + 원화 현금) · 시작 '+num(s.initialQty)+'주 중 기본 보유 '+num(a.core)+'주 / 조절 '+num(a.target)+'주 · 조절 현금 '+money(a.reserve);
+  el('basis').textContent='시작 평단 '+money(s.initialAvg??s.avg)+' → 현재 평단 '+money(s.avg)+' · 비용 포함 손익분기 '+money(a.breakEven)+' · 총손익 '+money(s.qty*m.price-a.netCost);
+  el('tiers').replaceChildren();
+  for(const t of a.tiers)row('tiers',[(t.i+1)+'차 (−'+(t.i+1)*5+'%)',money(t.buy),num(t.limit)+'주',num(t.qty-t.sold)+'주',s.exit?'전체 분할매도 단계':t.due?money(t.sell)+' · '+t.due+'주 (+'+t.gain+'%)':'매수 대기']);
   el('plan').textContent='현재가 '+money(m.price)+' · +5% 기준 '+money(s.avg*1.05)+' · 누적 매도 '+num(s.sold)+'주 / '+num(s.bought)+'주';
   el('compare').textContent='시작 물량을 그대로 보유했을 때와의 차이 '+money(s.cash-s.initialCash+(s.qty-s.initialQty)*m.price);
   el('log').replaceChildren();
