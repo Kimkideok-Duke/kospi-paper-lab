@@ -1,3 +1,5 @@
+import {allocationEnabled} from './regime-allocation.mjs';
+import {scanAllocation} from './regime-scan.mjs';
 import {updateLiquidityRankings,liquidUniverse} from './liquidity-policy.mjs';
 import {heldStageCandidates,reviewStageCandidates} from './staged-entry.mjs';
 import {collectRotation} from './rotation.mjs';
@@ -66,6 +68,7 @@ async function assessReversal(client,state,stock,slot){
     validPrice:price=>price>0&&Math.abs(rate(price,stock.q.price))<=.8};
 }
 export async function scanUs(state, slot, client, calendar) {
+  if(allocationEnabled(state,'US'))return scanAllocation(state,slot,client,Date.now());
   const extended=['US_AFTER','US_PRE'].includes(slot.sessionKind);
   if(extended&&!slot.review&&usTradeWindow(calendar?.today,Date.now())?.kind!==slot.sessionKind)return {status:'outside',message:'확인된 미국 프리·애프터마켓 시간이 아닙니다.',trades:[]};
   if (Date.now() < slot.regularStart || (!slot.review && Date.now() >= slot.regularEnd)) {

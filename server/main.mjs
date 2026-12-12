@@ -336,10 +336,10 @@ function usView(row, credentials, env) {
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
     canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,usReversal:reversalView(state,now), bearishInverse:inverseView(state,'US'), bullishIndex:bullishView(state,'US'),
-    tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
+    tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), regimeAllocation:allocationView(state),tacticalIntraday:tacticalView(state),analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError, fx: state.fx,
-    fxMode: "거래 시점 매매기준율로 원화 정산", selection: "NASDAQ·NYSE·AMEX 거래대금 상위 100종목 중 주식·ETF" };
+    fxMode: "거래 시점 매매기준율로 원화 정산", selection: allocationEnabled(state,'US')?'미국 6ETF 자산배분 + 여유 현금 주식 상위30/SH 단타':"NASDAQ·NYSE·AMEX 거래대금 상위 100종목 중 주식·ETF" };
 }
 
 async function refreshReviewCharts(env,market,date){
@@ -444,7 +444,7 @@ async function runMonitor(env, now = Date.now()) {
           rememberSession(draft, market);
           activateDailyPolicy(draft, market, now);
           const calendar = draft.calendar.result, regular = market === "US" ? calendar.today.regularMarket : calendar.today.integrated?.regularMarket;
-          if(market==='KR'&&allocationEnabled(draft))await refreshAllocationDaily(draft,reads,date,now);
+          if(allocationEnabled(draft,market))await refreshAllocationDaily(draft,reads,date,now);
           if(!allocationEnabled(draft,market)&&now-((market==='KR'?draft.domesticReversal:draft.usReversal)?.lastRefresh??0)>=60000)
             await refreshReversalDaily(draft,reads,date,now,{limit:12});
           const activeWindow=market==='KR'?krTradeWindow(calendar.today,now):usTradeWindow(calendar.today,now);

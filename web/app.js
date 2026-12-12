@@ -1,4 +1,4 @@
-import { marketStateSummary, intradayStateSummary, bindExpandablePanels, preserveDisclosureState } from './dashboard-panels.mjs?v=20261211-market-basis';
+import { marketStateSummary, intradayStateSummary, bindExpandablePanels, preserveDisclosureState } from './dashboard-panels.mjs?v=20261212-us-parity';
 import { renderHoldingsDonut } from './holdings-donut.mjs';
 import {tradingTimeline} from './trading-time.mjs?v=20261130-market-hours';
 import { groupTradeFills } from '/trade-groups.mjs';
@@ -429,6 +429,7 @@ function renderAnalytics(s) {
   $('#conditions-rules').textContent+=' 기본 반등 신규 매수는 주식과 식별된 주식형 ETF만 허용하며 채권·금리·현금성/채권혼합 ETF는 제외합니다. 자산 유형 미분류 ETF는 확인 전 진입을 보류하고 기존 보유분 매도는 유지합니다.';
   $('#conditions-rules').textContent+=' 하락장에는 '+(isUs()?'SH':'KODEX 인버스')+' 1배 인버스 ETF를 별도로 검토합니다. 시장 전일 대비 −0.75%·30분 −0.3%·30분 거래량가중평균 아래를 5분 간격 2회 확인하고 ETF 자체 상승·호가·유동성도 확인합니다. ATR5×1(1~20%) 손절, 시장 회복 2회 확인 또는 정규장 마감 5분 전 청산입니다. 모의 검증용 조건이며 수익성 입증 전입니다.';
   if(s.regimeAllocation){const a=s.regimeAllocation;setText('#conditions-universe','국내 상장 일반ETF 6개 중 적격 리더1개와 현금');setText('#conditions-schedule','완료 일봉 · 월간/고변동 주간 재검토 · 5분 단계 확인 / 5초 체결 감시');setText('#conditions-rules','대응형 자산배분 · 변동성 비중 조절(response-08 운영 변형). 국내200·코스닥150·미국S&P500·금·국고채10년·CD ETF 중120일 상승률이 양수이고60일선 위인 리더를 선정합니다. 20일 연환산 변동성35% 초과 시 새 주에 리더를 재검토하고, 매일 선택 자산의60일선/20일 수익률로 위험을 점검합니다. 목표 비중은 min(100%,25%/변동성)이며 초기 진입의30% 상한은 없습니다. 추가만 회당30%,10분·새 완료봉2회·수익 확인을 유지합니다. 새 전략 ETF는 익일 보유하며 당일 강제청산·기존 반등/인버스 진입을 적용하지 않습니다. 실제 호가·0.2% 간격·하루 과거 평균 거래량1%·현금/잔량을 확인합니다. 첫 신규 매수는 전환 다음 거래일부터입니다. 기타ETF 양의 가격차익에15.4% 추정 원천징수를 반영하며 정확한 과표 세액은 아닙니다. 백테스트와 진입 속도·통합 일봉·체결 방식이 달라 연구 수익을 운영 수익으로 보장하지 않습니다. 현재 '+a.status+' · 목표 비중 '+Object.entries(a.weights??{}).map(([symbol,w])=>symbol+' '+(w*100).toFixed(2)+'%').join(', '));}
+  if(s.regimeAllocation&&isUs()){const r=s.regimeAllocation;setText('#conditions-universe','미국 6개 일반ETF 자산배분 + 여유 현금 주식/SH 단타');setText('#conditions-rules','미국 대응형 자산배분 · '+r.assets.map(x=>x.symbol).join('·')+' 중120일 양의 모멘텀/60일선 위 리더를 월간 선정하며 고변동 시 주간 재검토, 일일 위험 점검과 SPY 변동성25% 목표 비중을 적용합니다. 배분 ETF는 익일 보유합니다. 초기30% 상한 없음·추가 회당30%/10분·완료봉2회/수익 확인을 유지합니다. 배분 부족분과 주문 예약금을 먼저 확보한 현금으로 상승장 주식 상위30, 하락장1배 인버스SH의 ORB15/VWAP 회복 신호를 검토합니다. 단타는 마감5분 전 청산하며 프리·애프터 신규 진입은 없습니다. 미국 거래일·조기폐장과 달러 시세/거래시점 환율·수수료/환전비용을 사용하고 매도세는0%입니다. 현재 '+r.status+' · 목표 '+Object.entries(r.weights??{}).map(([symbol,w])=>symbol+' '+(w*100).toFixed(2)+'%').join(', '));}
   if (modelFormVersion !== version && !$("#model-form").contains(document.activeElement)) {
     for (const [key, value] of Object.entries(profile)) $("#model-form").elements.namedItem(key).value = ["commissionBps", "taxBps", "fxSpreadBps", "limitBps"].includes(key) ? value / 100 : value;
     modelFormVersion = version;

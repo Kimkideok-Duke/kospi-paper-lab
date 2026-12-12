@@ -1,5 +1,5 @@
 import {liquidityDecision} from './liquidity-policy.mjs';
-import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION} from './regime-allocation.mjs';
+import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
 import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
@@ -178,7 +178,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     order.status = "EXPIRED"; order.note = order.filledQuantity ? "잔량 유효시간 종료" : "미체결 유효시간 종료";
   }
   if (review || now < regularStart || now >= regularEnd) return [];
-  const allocationSession=allocation&&(()=>{const r=state.calendar?.result?.today?.integrated?.regularMarket;return now>=Date.parse(r?.startTime)&&now<Date.parse(r?.singlePriceAuctionStartTime??r?.endTime)&&(!sessionKind||sessionKind==='REGULAR');})();
+  const allocationSession=allocation&&(()=>{const r=allocationRegular(state);return now>=Date.parse(r?.startTime)&&now<Date.parse(r?.singlePriceAuctionStartTime??r?.endTime)&&(!sessionKind||sessionKind==='REGULAR');})();
   if(allocation&&!allocationSession&&!state.positions.some(isTactical)&&!state.paperOrders.some(o=>activeOrder(o)&&isTactical(o)&&o.side==='SELL'))return [];
   const risk = state.capitalRisk;
   const equity = paperTotal(state, market);
@@ -232,7 +232,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       row.afterTime = quote.time;
     }
   }
-  if(allocationSession)planAllocationOrders(state,{now,quotes,books,monitor});
+  if(allocationSession)planAllocationOrders(state,{now,quotes,books,monitor,fx});
   if(allocation)planTacticalOrders(state,{now,quotes,books,monitor:monitor||manual||event,sessionKind});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
@@ -393,7 +393,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       const used = state.liquidityUsage[key]?.quantity ?? 0;
       let quantity = Math.min(order.quantity - order.filledQuantity, Math.max(0, Math.floor(level.volume * (protective ? 100 : order.config.participationPct) / 100) - used));
       let position = state.positions.find(p => p.symbol === order.symbol);
-      if(allocation&&!isTactical(order))quantity=Math.min(quantity,allocationFillCapacity(state,order,position,q,level.price,now));
+      if(allocation&&!isTactical(order))quantity=Math.min(quantity,allocationFillCapacity(state,order,position,q,level.price,now,fx));
       if(order.side==='BUY'&&order.stagedEntry?.phase==='ADD'&&!stageBuyAllowed(state,order,position,q,{now,market,fx:fx.rate,plan:adaptiveBuyPlan(state,order,now)})){order.status='CANCELED';order.note='추가매수 체결 전 수익/보유 조건 이탈';break;}
       if (order.side === "SELL") quantity = Math.min(quantity, position?.quantity ?? 0);
       if (order.side === "BUY" && sold.has(order.symbol)) continue;
@@ -425,7 +425,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
         if(state.intradayPolicy?.enabled)position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};
         if(isTactical(order)){position.tacticalIntraday??=structuredClone(order.tacticalIntraday);position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};}
-        else if(allocation){position.regimeAllocation={version:ALLOCATION_VERSION,adoptedAt:position.regimeAllocation?.adoptedAt??now,model:'response-08'};delete position.intraday;state.regimeAllocation.usage.buys[order.symbol]=(state.regimeAllocation.usage.buys[order.symbol]??0)+quantity;}
+        else if(allocation){position.regimeAllocation={version:order.regimeAllocation.version,market,adoptedAt:position.regimeAllocation?.adoptedAt??now,model:'response-08'};delete position.intraday;state.regimeAllocation.usage.buys[order.symbol]=(state.regimeAllocation.usage.buys[order.symbol]??0)+quantity;}
         if(leverageDecision(state,order,market,now).leveraged)position.intradayLeverage??=structuredClone(order.intradayLeverage??{version:LEVERAGE_POLICY,adoptedAt:now,decision:leverageDecision(state,order,market,now)});
         if(order.directional)attachBullishPosition(position,order.directional,market);
         else if(order.inverse&&!isTactical(order))attachInversePosition(position,order.inverse,market);

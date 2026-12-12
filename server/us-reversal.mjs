@@ -1,5 +1,6 @@
 export const US_REVERSAL_VERSION='us-reversal-atr5-ma5-v1';
 export function enableUsReversal(state,market,now){
+  if(state.regimeAllocation?.enabled&&state.regimeAllocation.market==='US')return false;
   if(market!=='US'||state.usReversal?.version===US_REVERSAL_VERSION)return false;
   state.usReversal={enabled:true,market:'US',version:US_REVERSAL_VERSION,appliedAt:now,source:'TOSS_US_REGULAR_DAILY',assets:{},attempts:{},candidateSymbols:[]};
   if(state.adaptiveStrategy)state.adaptiveStrategy.enabled=false;

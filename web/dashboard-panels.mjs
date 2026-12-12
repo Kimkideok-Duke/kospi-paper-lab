@@ -30,7 +30,7 @@ export function marketStateSummary(state,market){
 export function intradayStateSummary(state){
  const now=Number.isFinite(state.now)?state.now:Date.now(),a=state.tacticalIntraday,m=a?.market;
  if(a?.enabled){if(!m||!Number.isFinite(m.time)||m.time>now+3000||now-m.time>360000)return'단타 진입: 최근 시장 추세 분석 대기';
-  const side=m.dayReturnPct<=-.2?'인버스':m.dayReturnPct>=.2?'주식':'방향',day=Number.isFinite(m.dayReturnPct)?'KODEX200 전일 대비 '+(m.dayReturnPct>0?'+':'')+m.dayReturnPct.toFixed(2)+'% · ':'';
+  const side=m.dayReturnPct<=-.2?'인버스':m.dayReturnPct>=.2?'주식':'방향',day=Number.isFinite(m.dayReturnPct)?(m.benchmark==='SPY'?'SPY':'KODEX200')+' 전일 대비 '+(m.dayReturnPct>0?'+':'')+m.dayReturnPct.toFixed(2)+'% · ':'';
   return'단타 진입: '+day+(m.confirmed?(m.direction==='DOWN'?'인버스':'주식')+' 시장 조건 확인 · 종목 신호 별도 확인':side+' 대기 · '+(m.reason??a.status));
  }
  const aLegacy=state.adaptiveStrategy;if(aLegacy?.directionBasis==='BENCHMARK_15MIN'&&Number.isFinite(aLegacy.at)&&now-aLegacy.at<=720000&&aLegacy.at<=now+3000&&Number.isFinite(aLegacy.direction))return'장중 단기 추세: '+aLegacy.benchmark+' 최근 약15분 '+(aLegacy.direction>0?'+':'')+aLegacy.direction.toFixed(2)+'% · 오늘 시장 상태와 별도';
