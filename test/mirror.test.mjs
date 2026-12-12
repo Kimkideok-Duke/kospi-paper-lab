@@ -36,6 +36,7 @@ test('sector requires matching completed daily bars and both funds',()=>{
   assert.equal(weak.direction,'약세');
   assert.equal(weak.rows[0].ma20,97.5);
   assert.equal(weak.close,110);
+  assert.equal(weak.low10,100);
   assert.equal(sectorSignal([page(90),page(110),page(90)],prev).direction,'혼조');
   assert.equal(sectorSignal([page(110),page(110),page(90)],prev).direction,'강세');
   assert.equal(sectorSignal([page(90),page(90),page(90)],'2026-12-13'),null);
@@ -48,37 +49,79 @@ test('mixed, missing, stale or closed never start a sale',()=>{
 });
 test('partial sale, duplicate book, daily limit, rebuy and both odd-lot exits',()=>{
   const s=portfolio(),m=frame(0,10005,10000);
-  m.book.bids[0].volume=20;
+  m.book.bids[0].volume=10;
   step(s,m,now);
   step(s,m,now);
-  assert.equal(s.qty,83);
+  assert.equal(s.qty,93);
   m.book.timestamp=new Date(now+1000).toISOString();
   step(s,m,now+1000);
-  assert.equal(s.qty,72);
-  assert.equal(s.sale,10000);
+  assert.equal(s.qty,87);
+  assert.equal(s.legs[0].sale,10000);
   step(s,frame(0,9000,9000),now+2000);
-  assert.equal(s.qty,72);
-  for(const [i,px,close,qty] of [[1,9000,9405,72],[2,9000,9400,103],[3,9405,9360,87],[4,9805,9720,72]]){
+  assert.equal(s.qty,87);
+  for(const [i,px,close,qty] of [[1,9000,9405,87],[2,9000,9400,103],[3,9405,9360,95],[4,9805,9720,87]]){
     const q=frame(i,px,close);
     step(s,q,q.time);
     assert.equal(s.qty,qty);
     assert.ok(s.cash>=0);
   }
-  assert.equal(s.sale,9800);
-  assert.equal(s.phase,'cash');
+  assert.equal(s.legs[0].sale,9800);
+  assert.equal(s.legs[0].phase,'cash');
   assert.ok(s.avg<holding.avg);
 });
 test('strong signal cancels partial sale and restores only affordable shares',()=>{
   const s=portfolio(),m=frame(0,10005,10000);
-  m.book.bids[0].volume=20;
+  m.book.bids[0].volume=10;
   step(s,m,now);
   const q=frame(1,11000,11100,'강세');
   step(s,q,q.time);
-  assert.equal(s.qty,101);
+  assert.equal(s.qty,102);
   assert.ok(s.cash>=0);
   const r=frame(2,950,1000,'강세');
   step(s,r,r.time);
   assert.equal(s.qty,103);
+});
+test('simultaneous triggers, separate costs and odd rebound lot',()=>{
+  const s=portfolio();
+  function run(i,ask,close,direction='혼조'){
+    const q=frame(i,ask,close,direction);
+    q.sector.low10=10000;
+    step(s,q,q.time);
+    assert.equal(s.qty,72+s.legs[0].qty+s.legs[1].qty);
+    assert.ok(s.qty>=72&&s.cash>=0);
+  }
+  run(0,10005,11000,'약세');
+  assert.equal(s.qty,87);
+  run(1,12005,10995);
+  assert.equal(s.qty,87);
+  run(2,12005,11000);
+  assert.equal(s.qty,72);
+  assert.deepEqual(s.legs.map(l=>l.sale),[10000,12000]);
+  run(3,11000,11280);
+  assert.equal(s.qty,87);
+  run(4,11445,11440);
+  assert.equal(s.qty,79);
+  run(7,11885,11880);
+  assert.equal(s.qty,72);
+  run(8,9500,11000,'강세');
+  assert.equal(s.qty,103);
+  assert.ok(s.legs.every(l=>l.phase==='ready'));
+});
+test('cash-limited partial rebuy does not block the other leg or change its own remainder',()=>{
+  const s=portfolio();
+  function tick(i,px,close){
+    const q=frame(i,px,close);
+    q.sector.low10=10000;
+    step(s,q,q.time);
+  }
+  tick(0,10005,10000);
+  tick(1,11000,9400);
+  assert.equal(s.legs[0].pending.remaining,2);
+  tick(2,12005,11000);
+  assert.equal(s.legs[1].qty,0);
+  tick(3,10000,10000);
+  assert.equal(s.legs[0].qty,16);
+  assert.equal(s.qty,88);
 });
 test('encrypted owner mirror preserves baseline on resync and incomplete reads',async t=>{
   const root=mkdtempSync(join(tmpdir(),'mirror-test-'));

@@ -48,17 +48,26 @@ function render({real,market:m={},sim:s,status,allocation:a}){
   el('basis').textContent='시작 평단 '+money(s.initialAvg??s.avg)+' → 현재 평단 '+money(s.avg)+' · 비용 포함 손익분기 '+money(a.breakEven)+' · 총손익 '+money(s.qty*m.price-a.netCost);
   el('tiers').replaceChildren();
   const signal=m.sector;
-  el('signal').textContent=signal?signal.prev+' · '+signal.direction+' · SOL은 재매수와 분할매도 기준':'일봉 확인 대기';
+  el('signal').textContent=signal?signal.prev+' · '+signal.direction+' · SOL은 반등 및 재매매 기준':'일봉 확인 대기';
   for(const r of signal?.rows??[])row('tiers',[r.name,money(r.close),money(r.ma5),money(r.ma20),r.direction]);
-  const next={
-    ready:'두 ETF 약세 시 '+num(Math.max(0,s.qty-a.core))+'주 매도',
-    cash:'종가 '+money(s.sale*.94)+' 이하 재매수',
-    first:'종가 '+money(s.entry*1.04)+' 이상 '+num(Math.ceil(a.target/2))+'주 매도',
-    second:'종가 '+money(s.entry*1.08)+' 이상 '+num(Math.floor(a.target/2))+'주 매도'
-  };
-  const plan=signal?.direction==='강세'?(s.qty<s.initialQty?'강세 복귀 매수 최대 '+num(s.initialQty-s.qty)+'주':'시작 수량 유지'):
-    s.pending&&s.pending.next!=='ready'?s.pending.reason+' 잔여 '+num(Math.abs(s.pending.goal-s.qty))+'주':next[s.phase??'ready'];
-  el('plan').textContent='현재가 '+money(m.price)+' · 다음 조건 '+plan;
+  el('plan').replaceChildren();
+  function line(value){
+    const p=document.createElement('span');
+    p.textContent=value;
+    el('plan').append(p,document.createElement('br'));
+  }
+  line('현재가 '+money(m.price)+' · 10거래일 최저 종가 '+money(signal?.low10));
+  for(const [i,leg] of (s.legs??[]).entries()){
+    const next={
+      ready:i?'종가 '+money(signal?.low10*1.1)+' 이상 반등 시 매도':'두 ETF 동반 약세 시 매도',
+      cash:'종가 '+money(leg.sale*.94)+' 이하 재매수',
+      first:'종가 '+money(leg.entry*1.04)+' 이상 절반 매도',
+      second:'종가 '+money(leg.entry*1.08)+' 이상 잔여 매도'
+    };
+    const plan=signal?.direction==='강세'?(leg.qty<leg.size?'강세 복귀 매수 대기':'수량 유지'):
+      leg.pending?leg.pending.reason+' 잔여 '+num(Math.abs(leg.pending.remaining))+'주':next[leg.phase];
+    line(leg.name+' 대응 '+num(leg.qty)+' / '+num(leg.size)+'주 · '+plan);
+  }
   el('compare').textContent='시작 물량을 그대로 보유했을 때와의 차이 '+money(s.cash-s.initialCash+(s.qty-s.initialQty)*m.price);
   el('log').replaceChildren();
   for(const t of [...s.log].reverse())row('log',[date(t.time),t.reason,num(t.qty),money(t.px),money(t.fee)]);
