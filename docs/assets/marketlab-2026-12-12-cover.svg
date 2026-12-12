@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#102a43"/>
+<text x="80" y="100" font-size="24" fill="#7dd3c7" font-weight="700">MARKETLAB / DEVELOPMENT 15 / 2026.12.12</text>
+<text x="80" y="212" font-size="54" fill="#ffffff" font-weight="700">같은 전략을 미국으로,</text>
+<text x="80" y="288" font-size="54" fill="#ffffff" font-weight="700">실제 잔고는 별도 실험으로</text>
+<rect x="80" y="364" width="520" height="166" rx="20" fill="#234561"/>
+<text x="110" y="412" font-size="27" fill="#7dd3c7" font-weight="700">공통 규칙 · 시장별 실행</text>
+<text x="110" y="460" font-size="24" fill="#ffffff">거래일 / 달러 호가 / 환율과 예산</text>
+<text x="110" y="503" font-size="21" fill="#d5e5f2">배분과 여유 현금 단타의 역할 유지</text>
+<rect x="630" y="364" width="570" height="166" rx="20" fill="#234561"/>
+<text x="660" y="412" font-size="27" fill="#7dd3c7" font-weight="700">조회 데이터 · 분리된 모의 기록</text>
+<text x="660" y="460" font-size="24" fill="#ffffff">실제 잔고 읽기 → 가상 체결 추적</text>
+<text x="660" y="503" font-size="21" fill="#d5e5f2">약세 대응과 반등 대응의 수량 분리</text>
+<text x="80" y="624" font-size="22" fill="#d5e5f2">구현 기록 · 관련 회귀 24개 통과 · 장중 체결과 수익성은 미검증</text>
+<text x="80" y="666" font-size="17" fill="#9ab3c8">자체 코드 도식 / 개인 계좌·거래·시세 자료 미포함</text>
+</svg>

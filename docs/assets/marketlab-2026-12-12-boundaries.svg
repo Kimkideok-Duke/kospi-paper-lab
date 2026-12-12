@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1120" viewBox="0 0 1280 1120">
+<rect width="1280" height="1120" fill="#f1f5f9"/>
+<text x="64" y="72" font-size="34" fill="#102a43" font-weight="700">공유할 규칙과 분리할 기록</text>
+<text x="64" y="112" font-size="21" fill="#486581">2026.12.12 구현 흐름 / 두 실험은 독립적으로 동작</text>
+<rect x="64" y="150" width="1152" height="360" rx="18" fill="#ffffff"/>
+<text x="96" y="194" font-size="27" fill="#102a43" font-weight="700">미국 모의계좌 · 국내와 공통 계산</text>
+<rect x="96" y="220" width="1088" height="70" rx="12" fill="#deebf7"/>
+<text x="124" y="264" font-size="24" fill="#102a43">완료 일봉 → 모멘텀·추세·변동성 → 배분 목표</text>
+<line x1="640" y1="292" x2="640" y2="318" stroke="#486581" stroke-width="3"/>
+<polygon points="632,314 648,314 640,324" fill="#486581"/>
+<rect x="96" y="326" width="1088" height="66" rx="12" fill="#d9f1e9"/>
+<text x="124" y="368" font-size="24" fill="#165a47">목표 부족분·예약금 확보 → 잔여 현금으로 단타 신호 검토</text>
+<text x="110" y="435" font-size="22" fill="#334e68">미국 거래일·조기폐장 / USD 호가 / 수수료·환전비용 / 고정 원화 예산</text>
+<text x="110" y="478" font-size="22" fill="#334e68">배분 ETF는 익일 보유 허용 / 단타만 마감 전 청산</text>
+<rect x="64" y="550" width="1152" height="442" rx="18" fill="#ffffff"/>
+<text x="96" y="596" font-size="27" fill="#102a43" font-weight="700">잔고 복사 기반 모의실험 · 소유자 전용</text>
+<rect x="96" y="624" width="490" height="96" rx="12" fill="#deebf7"/>
+<text x="120" y="663" font-size="24" fill="#102a43" font-weight="700">증권사 잔고·시세 GET 조회</text>
+<text x="120" y="699" font-size="20" fill="#334e68">허용된 조회만 / 공통 전송 경로</text>
+<line x1="592" y1="670" x2="669" y2="670" stroke="#486581" stroke-width="3"/>
+<polygon points="665,662 665,678 678,670" fill="#486581"/>
+<rect x="686" y="624" width="498" height="96" rx="12" fill="#d9f1e9"/>
+<text x="710" y="663" font-size="24" fill="#165a47" font-weight="700">분리된 암호화 모의 기록</text>
+<text x="710" y="699" font-size="20" fill="#334e68">재동기화에도 가상 체결 보존</text>
+<rect x="96" y="750" width="1088" height="148" rx="12" fill="#eef2f7"/>
+<text x="124" y="790" font-size="24" fill="#102a43" font-weight="700">기본 보유 + 약세 대응분 + 반등 대응분</text>
+<text x="124" y="830" font-size="22" fill="#334e68">전 거래일 신호 → 정규장 최신 호가·잔량으로 가상 체결</text>
+<text x="124" y="870" font-size="22" fill="#334e68">묶음별 기준가·부분체결 잔량 / 현금·수수료·중복 호가 확인</text>
+<text x="110" y="946" font-size="23" fill="#9c4221" font-weight="700">이 경로에 증권사 주문·취소·이체 기능은 연결하지 않음</text>
+<text x="64" y="1042" font-size="22" fill="#486581">코드·가상 입력 검증 ≠ 장중 체결 확인 ≠ 비용 후 지수 초과수익 검증</text>
+<text x="64" y="1082" font-size="18" fill="#627d98">자체 제작 도식 / 개인 계좌·거래·시세 값 및 가상 성과 그래프 미사용</text>
+</svg>
