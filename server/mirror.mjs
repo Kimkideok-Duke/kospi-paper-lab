@@ -34,107 +34,92 @@ export function start(real) {
     initialCash:real.cash.KRW,initialQty:p?.qty??0,anchor:p?.price,log:[],paused:false};
 }
 export function allocation(sim,price){
-  const value=sim.qty*price;
-  const target=Math.round(sim.initialQty*.161);
-  const reserve=sim.reserve??0;
+  const value=sim.qty*price,target=Math.round(sim.initialQty*.3);
   const netCost=(sim.initialAvg??sim.avg)*sim.initialQty+sim.initialCash-sim.cash;
-  const tiers=[.95,.90,.85].map((f,i)=>{
-    const lot=sim.lots?.[i]??{qty:0,sold:0,cost:0};
-    const limit=Math.round(target*(i+1)/3)-Math.round(target*i/3);
-    const first=Math.floor(lot.qty/2);
-    const gain=lot.sold<first?8:15;
-    return {i,limit,...lot,buy:sim.reference?Math.floor(sim.reference*f/5)*5:null,
-      sell:lot.qty?Math.ceil(lot.cost/lot.qty*(100+gain)/500)*5:null,gain,
-      due:(gain===8?first:lot.qty)-lot.sold};
-  });
-  return {target,core:sim.initialQty-target,reserve,tiers,netCost,
+  return {target,core:sim.initialQty-target,netCost,
     breakEven:sim.qty>0?Math.ceil(netCost/sim.qty/.99985/5)*5:null,
-    weight:valid(value+sim.cash)?100*value/(value+sim.cash):null,
-    outstanding:sim.trimmed??0,reference:sim.reference??null};
+    weight:valid(value+sim.cash)?100*value/(value+sim.cash):null};
 }
 
-export function step(sim,market,now) {
-  const {price,time,open,end,book,kospi}=market;
-  if(sim.paused)return '일시 정지';
-  if(!sim.initialQty || !valid(sim.avg))return '시작 잔고에 솔탑투 보유분 또는 평단이 없습니다.';
-  const date=day(now),month=date.slice(0,7);
-  if(date>=day(sim.time+90*86400000))return '90일 종료 · 전략 재검토';
-  if(!(now>=open && now<end && day(open)===date))return '정규장 대기';
-  const fresh=t=>t>=open && t<=now && now-t<=90000;
-  if(!fresh(time)||!valid(price))return '최신 시세 대기';
-  if(price>=sim.avg*1.05)sim.exit=true;
-  if(month!==sim.month){
-    sim.month=month;
-    sim.base=300000;
-    sim.dip=(sim.dip??0)+200000;
+export function sectorSignal(pages,prev){
+  const names=['KODEX 반도체','TIGER 반도체TOP10','SOL AI반도체TOP2플러스'];
+  if(!prev||pages.length!==3)return null;
+  let dates;
+  const rows=[];
+  for(const page of pages){
+    const bars=(page?.candles??[]).filter(c=>Number.isFinite(Date.parse(c.timestamp))&&day(Date.parse(c.timestamp))<=prev)
+      .sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)).slice(0,20);
+    const keys=bars.map(c=>day(Date.parse(c.timestamp)));
+    if(keys[0]!==prev||new Set(keys).size!==20||bars.some(c=>c.currency!=='KRW'||!valid(+c.closePrice)))return null;
+    if(dates&&dates!==keys.join())return null;
+    dates=keys.join();
+    const mean=n=>bars.slice(0,n).reduce((sum,c)=>sum+Number(c.closePrice),0)/n;
+    const close=+bars[0].closePrice,ma5=mean(5),ma20=mean(20);
+    const direction=Math.min(close,ma5)>ma20?'강세':Math.max(close,ma5)<ma20?'약세':'혼조';
+    rows.push({name:names[rows.length],close,ma5,ma20,direction});
   }
+  return {prev,rows,direction:rows[0].direction===rows[1].direction?rows[0].direction:'혼조',close:rows[2].close};
+}
+
+export function decision(s,signal){
+  if(!signal)return null;
+  const {target,core}=allocation(s,signal.close);
+  if(signal.direction==='강세')return {goal:s.initialQty,reason:'강세 복귀 매수',next:'ready'};
+  if(s.pending && s.pending.next!=='ready')return s.pending;
+  switch(s.phase??'ready'){
+    case 'ready': return signal.direction==='약세'?{goal:core,reason:'약세 비중 축소 매도',next:'cash'}:null;
+    case 'cash': return signal.close<=s.sale*.94?{goal:s.initialQty,reason:'6% 하락 재매수',next:'first'}:null;
+    case 'first': return signal.close>=s.entry*1.04?{goal:core+Math.floor(target/2),reason:'+4% 1차 매도',next:'second'}:null;
+    case 'second': return signal.close>=s.entry*1.08?{goal:core,reason:'+8% 2차 매도',next:'cash'}:null;
+    default:return null;
+  }
+}
+
+export function step(s,m,now){
+  const {open,end,book,time,price,sector,prev}=m,date=day(now);
+  if(s.paused)return '일시 정지';
+  if(!s.initialQty||!valid(s.avg))return '시작 잔고 확인 필요';
+  if(date>=day(s.time+90*86400000))return '90일 종료 · 전략 재검토';
+  if(!sector||sector.prev!==prev||!(prev<date))return '전 거래일 일봉 확인 대기';
+  if(!(now>=open&&now<end&&day(open)===date))return sector.direction+' · 정규장 대기';
+  if(s.done===date)return '오늘 단계 완료 · 다음 거래일 대기';
+  if(sector.direction==='강세'){
+    s.phase='ready';
+    if(s.pending?.next!=='ready')s.pending=null;
+  }else if(s.pending?.next==='ready')s.pending=null;
+  const plan=decision(s,sector);
+  if(!plan)return sector.direction+' · 조건 대기';
+  if(plan.next==='cash'&&s.qty<plan.goal)return '기본 보유 수량 확인 필요';
+  if(plan.goal===s.qty){
+    s.phase=plan.next;s.pending=null;
+    return '시작 수량 보유 중';
+  }
+  const fresh=t=>t>=open&&t<=now&&now-t<=90000;
   const stamp=Date.parse(book?.timestamp);
-  if(!fresh(stamp)||stamp<= (sim.lastBook??0)||book.currency!=='KRW')return '최신 호가 대기';
-  const bid=Number(book.bids?.[0]?.price),ask=Number(book.asks?.[0]?.price);
+  if(!fresh(time)||!valid(price)||!fresh(stamp)||stamp<=(s.lastBook??0)||book.currency!=='KRW')return '최신 시세·호가 대기';
+  const bid=+book.bids?.[0]?.price,ask=+book.asks?.[0]?.price;
   if(!valid(bid)||!valid(ask)||ask<=bid)return '호가 확인 대기';
-  const plan=allocation(sim,price);
-  const trim=!sim.exit && !sim.reference && plan.outstanding<plan.target;
-  const restore=!sim.exit && plan.tiers.find(t=>t.due>0 && bid>=t.sell);
-  const selling=sim.exit||trim||restore;
-  const px=selling?bid:ask;
-  const volume=Math.floor(Number((selling?book.bids:book.asks)[0].volume));
+  const buy=plan.goal>s.qty,px=buy?ask:bid;
+  const volume=Math.floor(+(buy?book.asks:book.bids)[0].volume);
   if(!valid(volume))return '호가 잔량 대기';
-  let qty,reason;
-  if(trim||restore){
-    qty=Math.min(volume,Math.floor(sim.qty-plan.core),trim?plan.target-plan.outstanding:restore.due);
-    if(qty<1)return '비중 조절 가능 수량 부족';
-    reason=trim?'초기 비중 축소 매도':(restore.i+1)+'차 매수분 +'+restore.gain+'% 매도';
-    sim.reserve=plan.reserve+qty*bid-Math.ceil(qty*bid*.00015);
-    sim.trimmed=plan.outstanding+qty;
-    if(trim){
-      sim.trimGross=(sim.trimGross??0)+qty*bid;
-      if(sim.trimmed===plan.target)sim.reference=sim.trimGross/plan.target;
-    }else{
-      const lot=sim.lots[restore.i];
-      lot.sold+=qty;
-      if(lot.sold===lot.qty)sim.lots[restore.i]=null;
-    }
-  }else if(selling){
-    if(Math.min(price,bid)<sim.avg*1.05)return '매수 중단 · 평단 대비 +5% 회복 대기';
-    const rate=kospi>=8000?85:kospi>=7500?70:kospi>=7250?60:kospi>=7000?45:kospi>=6500?25:10;
-    // Recycled shares are counted once. Outstanding reductions count toward the exit.
-    qty=Math.min(volume,Math.floor(sim.qty),Math.round((sim.bought-(sim.recycled??0))*rate/100)-sim.sold+(sim.recycled??0));
-    if(qty<=0)return '누적 '+rate+'% 목표 충족 · 다음 구간 대기';
-    reason='누적 '+rate+'% 매도';
-  }else{
-    const tier=plan.tiers.find(t=>t.buy && ask<=t.buy && ask<sim.avg && !t.sold && t.qty<t.limit);
-    if(tier){
-      qty=Math.min(volume,tier.limit-tier.qty,Math.floor(plan.reserve/(ask*1.00015)));
-      if(qty<1)return '조절 예산 부족';
-      sim.reserve-=qty*ask+Math.ceil(qty*ask*.00015);
-      sim.lots??=[];
-      sim.lots[tier.i]={qty:tier.qty+qty,sold:0,cost:tier.cost+ask*qty};
-      sim.recycled=(sim.recycled??0)+qty;
-      sim.trimmed-=qty;
-      reason=(tier.i+1)+'차 트레이딩 바이';
-    }else{
-      const bucket=sim.base>=ask+Math.ceil(ask*.00015)?'base':'dip';
-      const available=sim.cash-plan.reserve;
-      if(ask>=sim.avg)return '평단 아래 매수 대기';
-      if(available<ask+Math.ceil(ask*.00015))return '비중 조절 가격 대기';
-      if(bucket==='dip' && !(ask<=sim.anchor*.95))return '기준가 대비 5% 조정 대기';
-      qty=Math.min(volume,Math.floor(Math.min(available,sim[bucket])/(ask*1.00015)));
-      if(qty<1)return '모의 현금 또는 월 예산 부족';
-      reason=bucket==='base'?'월 기본 매수':'조정 매수';
-      sim[bucket]-=qty*ask+Math.ceil(qty*ask*.00015);
-      if(bucket==='base' && sim.base<ask+Math.ceil(ask*.00015))sim.base=0;
-      sim.anchor=ask;
-    }
-    sim.avg=(sim.avg*sim.qty+ask*qty)/(sim.qty+qty);
-    sim.bought+=qty;
-  }
-  const fee=Math.ceil(px*qty*.00015);
-  sim.cash+=(selling?1:-1)*qty*px-fee;
-  sim.qty+=selling?-qty:qty;
-  if(selling)sim.sold+=qty;
-  sim.lastBook=stamp;
-  sim.log.push({time:now,reason,qty,px,fee,side:selling?'SELL':'BUY',realized:selling?(px-sim.avg)*qty-fee:null});
-  return reason+' 모의 체결';
+  const qty=Math.min(volume,Math.abs(plan.goal-s.qty),buy?Math.floor(s.cash/(px*1.00015)):s.qty);
+  if(!qty)return '모의 현금 부족 · 시작 수량 복귀 대기';
+  const fee=Math.ceil(qty*px*.00015);
+  const realized=buy?null:(px-s.avg)*qty-fee;
+  if(buy){
+    s.avg=(s.avg*s.qty+px*qty)/(s.qty+qty);
+    s.bought+=qty;
+  }else s.sold+=qty;
+  s.cash+=(buy?-1:1)*qty*px-fee;
+  s.qty+=buy?qty:-qty;
+  s.lastBook=stamp;
+  const gross=(plan.gross??0)+px*qty,filled=(plan.filled??0)+qty;
+  s.log.push({time:now,reason:plan.reason,qty,px,fee,side:buy?'BUY':'SELL',realized,signalDate:prev});
+  if(s.qty===plan.goal){
+    if(buy)s.entry=gross/filled;else s.sale=gross/filled;
+    s.phase=plan.next;s.pending=null;s.done=date;
+  }else s.pending={...plan,gross,filled};
+  return plan.reason+' 모의 체결';
 }
 
 export function createMirror(root,master,read){
@@ -191,7 +176,14 @@ export function createMirror(root,master,read){
       const prev=cal.previousBusinessDay?.date;
       const index=(await read('kospi')).candles.find(c=>Number.isFinite(Date.parse(c.timestamp))&&day(Date.parse(c.timestamp))===prev);
       const q=quotes.find(q=>q.symbol===sol&&q.currency==='KRW');
-      state.market={quotes,price:q?.price,time:q?.time,kospi:valid(+index?.closePrice)?+index.closePrice:null,prev,checked:Date.now()};
+      let sector=null;
+      if(prev && prev<day(Date.now()) && (!cal.today?.date||cal.today.date===day(Date.now()))){
+        sector=state.market?.sector?.prev===prev?state.market.sector:
+          sectorSignal(await Promise.all(['091160','396500',sol].map(symbol=>read('daily',{symbol}))),prev);
+      }
+      state.sim.version='sector-30-v1';
+      state.sim.phase??='ready';
+      state.market={quotes,sector,price:q?.price,time:q?.time,kospi:valid(+index?.closePrice)?+index.closePrice:null,prev,checked:Date.now()};
       const book=Date.now()>=open&&Date.now()<end&&!state.sim.paused?await read('book',{symbol:sol}):null;
       state.status=step(state.sim,{...state.market,open,end,book},Date.now());
       save(state);error='';return true;

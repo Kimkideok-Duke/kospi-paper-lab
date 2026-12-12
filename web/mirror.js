@@ -44,11 +44,21 @@ function render({real,market:m={},sim:s,status,allocation:a}){
     }
     el('metrics').append(div);
   }
-  el('weights').textContent='솔탑투 비중 '+(a.weight==null?'—':a.weight.toFixed(1)+'%')+' (솔탑투 + 원화 현금) · 시작 '+num(s.initialQty)+'주 중 기본 보유 '+num(a.core)+'주 / 조절 '+num(a.target)+'주 · 조절 현금 '+money(a.reserve);
+  el('weights').textContent='솔탑투 비중 '+(a.weight==null?'—':a.weight.toFixed(1)+'%')+' (솔탑투 + 원화 현금) · 시작 '+num(s.initialQty)+'주 중 기본 보유 '+num(a.core)+'주 / 조절 '+num(a.target)+'주';
   el('basis').textContent='시작 평단 '+money(s.initialAvg??s.avg)+' → 현재 평단 '+money(s.avg)+' · 비용 포함 손익분기 '+money(a.breakEven)+' · 총손익 '+money(s.qty*m.price-a.netCost);
   el('tiers').replaceChildren();
-  for(const t of a.tiers)row('tiers',[(t.i+1)+'차 (−'+(t.i+1)*5+'%)',money(t.buy),num(t.limit)+'주',num(t.qty-t.sold)+'주',s.exit?'전체 분할매도 단계':t.due?money(t.sell)+' · '+t.due+'주 (+'+t.gain+'%)':'매수 대기']);
-  el('plan').textContent='현재가 '+money(m.price)+' · +5% 기준 '+money(s.avg*1.05)+' · 누적 매도 '+num(s.sold)+'주 / '+num(s.bought)+'주';
+  const signal=m.sector;
+  el('signal').textContent=signal?signal.prev+' · '+signal.direction+' · SOL은 재매수와 분할매도 기준':'일봉 확인 대기';
+  for(const r of signal?.rows??[])row('tiers',[r.name,money(r.close),money(r.ma5),money(r.ma20),r.direction]);
+  const next={
+    ready:'두 ETF 약세 시 '+num(Math.max(0,s.qty-a.core))+'주 매도',
+    cash:'종가 '+money(s.sale*.94)+' 이하 재매수',
+    first:'종가 '+money(s.entry*1.04)+' 이상 '+num(Math.ceil(a.target/2))+'주 매도',
+    second:'종가 '+money(s.entry*1.08)+' 이상 '+num(Math.floor(a.target/2))+'주 매도'
+  };
+  const plan=signal?.direction==='강세'?(s.qty<s.initialQty?'강세 복귀 매수 최대 '+num(s.initialQty-s.qty)+'주':'시작 수량 유지'):
+    s.pending&&s.pending.next!=='ready'?s.pending.reason+' 잔여 '+num(Math.abs(s.pending.goal-s.qty))+'주':next[s.phase??'ready'];
+  el('plan').textContent='현재가 '+money(m.price)+' · 다음 조건 '+plan;
   el('compare').textContent='시작 물량을 그대로 보유했을 때와의 차이 '+money(s.cash-s.initialCash+(s.qty-s.initialQty)*m.price);
   el('log').replaceChildren();
   for(const t of [...s.log].reverse())row('log',[date(t.time),t.reason,num(t.qty),money(t.px),money(t.fee)]);
