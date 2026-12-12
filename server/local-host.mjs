@@ -6,7 +6,8 @@ import { createTenants } from './local-tenants.mjs';
 import { createPublicWatch } from './public-watch.mjs';
 import { createLocalResearch } from './local-research.mjs';
 const publicAssets = { '/login': ['login.html', 'text/html'], '/auth.js': ['auth.js', 'text/javascript'], '/auth.css': ['auth.css', 'text/css'] };
-export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredentials, researchRead }) {
+import { createMirror } from './mirror.mjs';
+export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredentials, researchRead, readMirror }) {
   if (!ownerCredentials) {
     const configPath = process.env.MARKETLAB_OWNER_CONFIG ?? join(process.env.LOCALAPPDATA ?? root, 'MarketLabHost', 'config.json');
     if (existsSync(configPath)) ownerCredentials = JSON.parse(readFileSync(configPath, 'utf8'));
@@ -20,6 +21,7 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
   const userEnv = id => ({ ...baseEnv, ...tenants.get(id) });
   const research=createLocalResearch({root,readPage:researchRead});
   const ownerDb = tenants.get('owner');
+  const mirror=createMirror(root,masterKey,(kind,params)=>readMirror(ownerDb,kind,params));
   const watch = createPublicWatch({ db: ownerDb.DB });
   // Reserve the migrated owner's existing key without sending it to the client or issuing a new token.
   const saved = ownerDb.DB.prepare('SELECT secrets FROM campaign WHERE id=1');
@@ -43,6 +45,23 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
     const auth = await accounts.handle(request); if (auth) return auth;
     const user = accounts.user(request);
     if (!user) return path.startsWith('/api/') ? Response.json({ error: '로그인이 필요합니다.' }, { status: 401, headers }) : new Response(null, { status: 303, headers: { ...headers, location: path==='/research'?'/login?next=/research':'/login' } });
+    if(['/mirror','/mirror.js','/mirror.css','/api/mirror'].includes(path)){
+      const reply=(body,status=200)=>Response.json(body,{status,headers});
+      if(user.id!=='owner')return reply({error:'소유자 전용입니다.'},403);
+      if(request.method==='GET' && path!=='/api/mirror'){
+        if(path==='/mirror')return file('mirror.html','text/html');
+        return file(path.slice(1),path.endsWith('.js')?'text/javascript':'text/css');
+      }
+      try{
+        if(path==='/api/mirror' && request.method==='GET')return reply(mirror.view());
+        if(path!=='/api/mirror'||request.method!=='POST')return reply({},405);
+        if(request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')==='cross-site'||!request.headers.get('content-type')?.startsWith('application/json'))return reply({},403);
+        const {action}=await request.json();
+        if(!['sync','pause','resume'].includes(action))return reply({},400);
+        const ok=await mirror.update(action);
+        return reply(mirror.view(),ok?200:409);
+      }catch{return reply({error:'저장된 시뮬레이션을 확인할 수 없습니다.'},503);}
+    }
     if(path==='/research'&&request.method==='GET')return file('research.html','text/html');
     if(path==='/research.js'&&request.method==='GET')return file('research.js','text/javascript');
     if(path==='/api/research'){
@@ -89,5 +108,5 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
       : results.some(r => r?.status === 'duplicate') ? 'duplicate' : results.every(r => r?.status === 'waiting') ? 'waiting' : 'outside';
     return { status, message: status === 'error' ? '일부 사용자의 자동 분석을 완료하지 못했습니다.' : '사용자별 모의 분석을 처리했습니다.', trades: [] };
   }
-  return { fetch, initialize, runAll, close() { const pending=research.close();const finish=()=>{accounts.close();tenants.close();};if(pending)return pending.finally(finish);finish(); } };
+  return { fetch, initialize, runAll, mirror, close() { const pending=research.close();const finish=()=>{accounts.close();tenants.close();};if(pending)return pending.finally(finish);finish(); } };
 }

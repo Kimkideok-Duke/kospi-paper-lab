@@ -76,6 +76,9 @@ const demo = {
 let data = defaultState;
 let selectedMarket = location.pathname.startsWith("/us") ? "US" : "KR";
 const isUs = () => selectedMarket === "US";
+fetch('/api/auth/me').then(r=>r.ok?r.json():null).then(user=>{
+  if(user?.role==='owner') document.querySelector('#mirror-link')?.removeAttribute('hidden');
+}).catch(()=>{});
 const isDashboard = () => ["/", "/us"].includes(page);
 const dashboardPath = () => isUs() ? "/us" : "/";
 const tradesPath = () => isUs() ? "/us/trades" : "/trades";

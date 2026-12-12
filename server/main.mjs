@@ -1,4 +1,5 @@
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
+import { brokerRead } from './broker-reader.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
@@ -99,6 +100,24 @@ export async function readResearchData(env, kind, params = {}) {
   if(kind==='stocks')return client.get('stocks/all',{market:'KOSPI',status:'ACTIVE'});
   if(kind==='candles'&&/^[A-Z0-9]{6}$/.test(params.symbol)&&Number.isFinite(Date.parse(params.before)))return client.get('candles',{symbol:params.symbol,interval:'1m',count:200,before:params.before,adjusted:false});
   throw new RequestError(400,'지원하지 않는 연구 조회입니다.');
+}
+
+export async function readMirror(env, kind, params) {
+  const row = await env.DB.prepare('SELECT secrets,access_token FROM campaign WHERE id=1').first();
+  if (!row?.secrets) throw new RequestError(503,'토스 연결이 필요합니다.');
+  let token = row.access_token && await openSecret(env,row.access_token,'toss:token');
+  if (!token || token.expires <= Date.now()+10000) {
+    token = await locked(env, async current => {
+      const saved = current.access_token && await openSecret(env,current.access_token,'toss:token');
+      if (saved && saved.expires > Date.now()+10000) return saved;
+      const renewed = await issue(await openSecret(env,current.secrets,'toss:keys'));
+      const result = await env.DB.prepare('UPDATE campaign SET access_token=? WHERE id=1 AND lock_owner=? AND lock_until>?')
+        .bind(await seal(env,renewed,'toss:token'),current.lock_owner,Date.now()).run();
+      if (!result.meta.changes) throw Error('토큰 갱신 대기');
+      return renewed;
+    });
+  }
+  return brokerRead(marketTransport,token.value,kind,params);
 }
 
 async function locked(env, work) {

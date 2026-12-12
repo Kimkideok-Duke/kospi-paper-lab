@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261207-indicators">
-  <script type="module" src="/app.js?v=20261212-us-parity"></script>
+  <script type="module" src="/app.js?v=20261212-mirror"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +29,7 @@
     <nav class="market-tabs" aria-label="모의투자 시장">
       <a href="/" data-page data-market="KR">국내장 <span>코스피 · ETF</span></a>
       <a href="/us" data-page data-market="US">미국장 <span>NASDAQ · NYSE · AMEX</span></a>
+      <a href="/mirror" id="mirror-link" hidden>실계좌 시뮬레이션</a>
     </nav>
     <div id="us-session" class="market-session" hidden></div>
     <div id="kr-session" class="market-session" hidden></div>

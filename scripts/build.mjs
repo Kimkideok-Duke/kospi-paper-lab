@@ -35,6 +35,7 @@ async function emit(path, content) {
 const copy = async (source, destination) => emit(destination, await readFile(source));
 await Promise.all([
   emit("dist/server/assets.mjs", "export const assets = " + JSON.stringify(assets) + ";\n"),
+  copy("server/broker-reader.mjs", "dist/server/broker-reader.mjs"),
   copy("server/main.mjs", "dist/server/index.js"),
   copy("server/engine.mjs", "dist/server/engine.mjs"),
   copy("server/analysis-health.mjs", "dist/server/analysis-health.mjs"),

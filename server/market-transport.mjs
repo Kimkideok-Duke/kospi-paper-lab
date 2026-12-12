@@ -80,7 +80,8 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
     const authorization = new Headers(options.headers).get("authorization") ?? "";
     // Credentials are never written to logs, status or disk; token identity only separates RAM caches.
     const key = authorization + "\n" + url.pathname + url.search;
-    const ttl = method === "GET" ? lifetime(path) : 0;
+    const privateRead = ['accounts','holdings','buying-power'].includes(url.pathname.split('/').at(-1));
+    const ttl = method === "GET" && !privateRead ? lifetime(path) : 0;
     const cached = cache.get(key), wall = wallNow();
     if (ttl && cached && now() - cached.time < ttl && wall - cached.wall >= 0 && wall - cached.wall < ttl) {
       stats.cacheHits++; return structuredClone(cached.data);

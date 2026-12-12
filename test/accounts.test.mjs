@@ -41,6 +41,11 @@ test('owner data survives migration; invited users have separate KR/US balances,
   state.reviewDayCharts={'2026-11-25':{status:'complete',revision:1,confirmed:1,targets:[{symbol:'005930'}],records:{'005930':{status:'confirmed',checkedAt:Date.parse('2026-11-25T16:00:00+09:00'),candles:[{time:Date.parse('2026-11-25T15:30:00+09:00'),open:12300,high:12400,low:12200,close:12390,volume:100}]}}}};
   db.prepare('INSERT INTO campaign(id,state) VALUES(1,?)').run(JSON.stringify(state)); db.close();
   const owner = await login(), member = await register(owner);
+  assert.equal((await call('/api/mirror')).status,401);
+  assert.equal((await call('/api/mirror',undefined,member.cookie,{'oai-authenticated-user-id':'owner'})).status,403);
+  assert.equal((await call('/mirror',undefined,owner)).status,200);
+  assert.equal((await call('/api/mirror',{action:'sync'},owner,{origin:'https://evil.example'})).status,403);
+  assert.equal((await call('/api/mirror',{action:'order'},owner)).status,400);
   const publicJoin=await call('/watch/join',{}),viewer=publicJoin.headers.get('set-cookie').split(';')[0];
   assert.equal(publicJoin.status,200);assert.equal((await call('/watch/data',undefined,viewer)).status,200);
   assert.equal((await call('/api/state',undefined,viewer,{'oai-authenticated-user-id':'owner'})).status,401);
