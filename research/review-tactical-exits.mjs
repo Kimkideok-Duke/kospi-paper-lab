@@ -1,0 +1,57 @@
+// Offline next-open exit comparison. No portfolio or historical order book simulation. No account/API access.
+import{readFile}from'node:fs/promises';import{join,resolve}from'node:path';import{loadDay}from'./candle-cache.mjs';import{technicalIndicators}from'../server/technical-indicators.mjs';import{tacticalMarketAssessment,tacticalSetup}from'../server/tactical-intraday.mjs';
+const root=join(process.env.LOCALAPPDATA,'MarketLab');
+const cachePath=resolve('../marketlab-candle-backtest/outputs/research/candle-cache/0fcfcae6cb81c0c9cdc085b7bfe040af493068e92ab72b207b844b8ebfafca2f/cache.json'),cacheBytes=await readFile(cachePath),cache=JSON.parse(cacheBytes),rawBytes=await readFile(join(root,'equity-extension-2026-12-10/daily-native.json')),raw=JSON.parse(rawBytes);
+const prior=(symbol,date,n=1)=>(raw.assets[symbol]??[]).filter(b=>b.date<date).slice(-n),indexOf=new Map(cache.stocks.map((s,i)=>[s.symbol,i]));
+const days=cache.days.filter(d=>d!=='2026-11-19'),results={};
+import {barStrength as policy,exitLevels} from '../server/tactical-exit.mjs';
+const matched=process.argv.includes('--matched');
+const modes=matched?['old','adaptive']:['old','early','protect','both','adaptive','adaptiveWait'];
+for(const day of days){
+const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),previous=prior('069500',day)[0]?.close;
+ const liquid=raw.stocks.filter(s=>s.type==='STOCK').map(s=>{const history=prior(s.symbol,day,20),amounts=history.map(b=>b.amount??b.close*b.volume).sort((a,b)=>a-b);return{symbol:s.symbol,close:history.at(-1)?.close,amount:history.length===20?amounts[10]:0};}).filter(x=>x.close>=1000&&x.amount>=1e9).sort((a,b)=>b.amount-a.amount).slice(0,30).map(s=>s.symbol);
+ const series={};for(const symbol of ['069500','114800',...liquid]){const values=grouped.get(indexOf.get(symbol));if(!values)continue;const rows=[];for(let at=0;at<values.length;at+=7)rows.push({minute:values[at+1]+1,time:start+(values[at+1]+1)*60000,open:values[at+2],high:values[at+3],low:values[at+4],close:values[at+5],volume:values[at+6]});series[symbol]=rows;}
+ const seen={};function frame(symbol,minute){const key=symbol+':'+minute;if(seen[key])return seen[key];const all=(series[symbol]??[]).filter(b=>b.minute<=minute),rows=all.slice(-61),candles=rows.map(b=>({timestamp:new Date(b.time).toISOString(),currency:'KRW',openPrice:b.open,highPrice:b.high,lowPrice:b.low,closePrice:b.close,volume:b.volume})),m=technicalIndicators({candles},{start,now:start+minute*60000,currency:'KRW'}),first=all.filter(b=>b.minute<=15),opening=first.length===15?{start,open:first[0].open,close:first.at(-1).close,high:Math.max(...first.map(b=>b.high)),low:Math.min(...first.map(b=>b.low))}:null;return seen[key]={rows,m,opening};}
+
+ let prev;
+ const next={};
+ for(let minute=35;minute<350;minute+=5){
+ const dir=tacticalMarketAssessment(frame('069500',minute).m,previous).direction,ok=dir&&dir===prev;prev=dir;if(!ok)continue;
+ for(const symbol of dir==='DOWN'?['114800']:liquid){
+ const {rows,m,opening}=frame(symbol,minute);
+ if(!(m.turnover5>=5e8&&m.turnover15>=2e9&&m.activeBars5>=4&&m.activeBars15>=12&&m.largestBarShare15<=.6))continue;
+ const g=tacticalSetup(m,rows,{start,now:start+minute*60000,opening}).signal;if(!g)continue;
+ const bars=series[symbol].filter(b=>b.minute>minute&&b.minute<=376);
+ if(bars[0]?.minute!==minute+1||bars.at(-1)?.minute!==376||bars.length!==376-minute)continue;
+ const fee=dir==='DOWN'?.0003:.0023;
+ const buy=bars[0].open*1.0005,r=buy-g.stop;
+ if(!(r>0&&r/buy<=.025&&2*r/buy>(fee+.001)*1.25&&Math.abs(buy/g.reference-1)<=.003))continue;
+ for(const mode of modes){
+ const key=mode+symbol;if(!matched&&next[key]>minute)continue;
+ const dynamic=mode.startsWith('adaptive');
+ if(mode==='adaptiveWait'&&key in next&&policy(m)!=='strong')continue;
+ let strength=policy(m);
+ const early=mode==='early'||mode==='both',protect=mode==='protect'||mode==='both';
+ let peak=buy,stop=g.stop,below=0;
+ for(let i=0;i<bars.length-1;i++){
+ const b=bars[i],q=b.close;peak=Math.max(peak,q);
+ if(b.minute%5===0)strength=policy(frame(symbol,b.minute).m);
+ if(peak>=buy+r){stop=Math.max(stop,peak*(1-r/buy));if(protect)stop=Math.max(stop,buy+.65*(peak-buy));}
+ if(b.minute%5===0){let a=frame(symbol,b.minute).m;if(a.status==='ready')below=a.close<a.vwap?below+1:0;}
+ const levels=exitLevels(buy,r,peak,fee+.003,strength);
+ if(dynamic)stop=Math.max(stop,levels.floor);
+ const target=dynamic?levels.target:buy+(early?Math.max(1.5*r,buy*(fee+.001)*1.25):2*r);
+ if(q<=stop||q>=target||below>=2||b.minute>=375){
+ const net=(bars[i+1].open*.9995/buy-1-fee)*10000;
+ const k=(day<'2026-10-01'?'first':'last')+dir+mode;
+ const z=results[k]??={n:0,sum:0,wins:0,minutes:0,repeat:0,loss:0};
+ z.n++;z.sum+=net;z.wins+=+(net>0);z.minutes+=b.minute-minute;z.repeat+=+(key in next);z.loss+=Math.min(0,net);
+ next[key]=b.minute+10;break;
+ }
+ }
+ }
+ }
+ }
+}
+console.log('period/direction/model, count, sum bp, mean bp, win %, minutes, repeat, negative bp');
+for(const [k,z] of Object.entries(results))console.log(k,z.n,Math.round(z.sum),+(z.sum/z.n).toFixed(2),Math.round(z.wins/z.n*100),Math.round(z.minutes/z.n),z.repeat,Math.round(z.loss));

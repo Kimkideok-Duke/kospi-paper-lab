@@ -73,6 +73,7 @@ await Promise.all([
   copy("server/domestic-reversal.mjs", "dist/server/domestic-reversal.mjs"),
   copy("server/regime-allocation.mjs", "dist/server/regime-allocation.mjs"),
   copy("server/regime-scan.mjs", "dist/server/regime-scan.mjs"),
+  copy("server/tactical-exit.mjs", "dist/server/tactical-exit.mjs"),
   copy("server/tactical-intraday.mjs", "dist/server/tactical-intraday.mjs"),
   copy("server/us-reversal.mjs", "dist/server/us-reversal.mjs"),
   copy("server/strategy-policy.mjs", "dist/server/strategy-policy.mjs"),

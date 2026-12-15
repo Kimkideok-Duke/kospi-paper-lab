@@ -23,3 +23,30 @@ test('ORB uses only completed bars; future spikes cannot change its entry or sto
 function pullbackSeries(shift=0){const f=signalFixture();for(const[i,b]of f.series.candles.entries()){const p=10000+2.5*i+20*Math.sin(i*.9);Object.assign(b,{timestamp:new Date(start+(i+1)*60000+shift).toISOString(),openPrice:p-1,highPrice:p+2,lowPrice:p-2,closePrice:p});}const prev=f.series.candles.at(-2),last=f.series.candles.at(-1);last.closePrice=prev.closePrice+5;last.highPrice=prev.closePrice+7;last.lowPrice=Math.min(last.openPrice,last.closePrice)-2;prev.lowPrice=technicalIndicators(f.series,{start,now:now+shift,currency:'KRW'}).vwap;return f.series;}
 test('VWAP pullback is a live signal without fabricated opening range',()=>{assert.equal(tacticalSignal(pullbackSeries(),{start,now})?.kind,'VWAP_PULLBACK');});
 for(const direction of ['UP','DOWN'])test(direction+' scan connects supported quote/metadata APIs, two market observations, and completed signal data',async t=>{t.mock.timers.enable({apis:['Date'],now});const f=fixture(direction),s=f.s;s.tacticalIntraday.market=null;s.tacticalIntraday.signals={};s.adaptiveStrategy.version='adaptive-v2-indicators';s.adaptiveStrategy.volumeHistory=[];s.regimeAllocation.assets={'069500':[{close:direction==='UP'?10000:10500}]};let shift=0;const calls=[];const client={async get(path,args){calls.push([path,args]);if(path==='candles'){const series=pullbackSeries(shift);if(direction==='DOWN'&&args.symbol==='069500')for(const b of series.candles){const h=b.highPrice,l=b.lowPrice;b.openPrice=20500-b.openPrice;b.closePrice=20500-b.closePrice;b.highPrice=20500-l;b.lowPrice=20500-h;}return series;}if(path==='stocks/all')return[{symbol:'005930',name:'test',securityType:'STOCK'}];if(path==='rankings')return{rankedAt:new Date(Date.now()).toISOString(),rankings:[{symbol:f.symbol,rank:1}]};if(path==='stocks')return[{symbol:'114800',name:'KODEX 인버스',status:'ACTIVE',currency:'KRW',securityType:'ETF',leverageFactor:'-1'}];if(path==='prices')return[{symbol:f.symbol,currency:'KRW',lastPrice:String(Math.round(pullbackSeries(shift).candles.at(-1).closePrice)),timestamp:new Date(Date.now()).toISOString()}];if(path.endsWith('/warnings'))return[];if(path==='price-limits')return{lowerLimitPrice:'1000',upperLimitPrice:'20000',timestamp:new Date(Date.now()).toISOString()};throw Error('Unexpected '+path);}};const slot={date},quotes=f.context().quotes;await prepareTacticalScan(s,slot,client,{now:Date.now(),start,end,quotes});assert.equal(s.tacticalIntraday.market.confirmed,false);shift=5*60000;t.mock.timers.setTime(now+shift);await prepareTacticalScan(s,slot,client,{now:Date.now(),start,end,quotes});assert.equal(s.tacticalIntraday.market.confirmed,true);assert.equal(s.tacticalIntraday.market.direction,direction);assert.equal(s.tacticalIntraday.signals[f.symbol]?.kind,'VWAP_PULLBACK');assert.ok(quotes.get(f.symbol).price>10000);assert.ok(calls.filter(([p])=>p==='candles').length<=12);if(direction==='DOWN')assert.equal(s.tacticalIntraday.signals[f.symbol].factor,-1);});
+
+import {barStrength,exitLevels,reviewExit} from '../server/tactical-exit.mjs';
+const bar={status:'ready',barTime:now,asOf:now,rvol:1.3,barHigh:10025,barOpen:10000,previousHigh:10010,previousClose:10005,close:10020,atr14:30,emaSlopePct:.1};
+test('volume and completed candle strength select targets with a cost floor',()=>{
+ assert.equal(barStrength(bar),'strong');
+ assert.equal(barStrength({...bar,rvol:.9}),'normal');
+ assert.equal(barStrength({...bar,rvol:.7,close:10005}),'weak');
+ assert.equal(barStrength({...bar,rvol:1,barHigh:10050}),'weak');
+ assert.equal(exitLevels(100,1,101,.012,'weak').target,101.5);
+ const t={barTime:now,reference:100,initialStop:99,stop:99,high:101,target:102,estimatedCostPct:.003};
+ for(const time of [now-1,now+360001])assert.equal(reviewExit(t,bar,{price:101.9},time,true),null);
+ assert.equal(t.exitReview.strength,'unknown');
+ reviewExit(t,{...bar,close:9999},{price:101},now,true);
+ assert.equal(t.stop,100.65);
+ reviewExit(t,bar,{price:101},now,true);
+ assert.equal(t.stop,100.65);
+});
+for(const direction of ['UP','DOWN'])test(direction+' weak candle early sale only for domestic stock, inverse records comparison',()=>{
+ const {s,symbol,context}=fixture(direction);
+ executePaper(s,context());
+ const p=s.positions.find(p=>p.symbol===symbol);
+ s.adaptiveStrategy.assets[symbol].indicators={...bar,close:9999};
+ const fills=executePaper(s,context(now+5000,10150,1e6,true));
+ const sale=fills.find(x=>x.symbol===symbol&&x.side==='SELL');
+ if(direction==='UP')assert.match(sale.reason,/조기 익절/);
+ else {assert.equal(sale,undefined);assert.equal(p.tacticalIntraday.shadowExit.price,10150);}
+});
