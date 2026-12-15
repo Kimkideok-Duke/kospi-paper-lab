@@ -1,0 +1,83 @@
+{
+  "createdAt": "2026-12-15T02:15:42.816Z",
+  "days": [
+    "2026-10-29",
+    "2026-10-30",
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-11",
+    "2026-11-12",
+    "2026-11-13",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26"
+  ],
+  "models": [
+    "legacy-v1",
+    "directional-continuation-v2"
+  ],
+  "sourceHashes": {
+    "server/tactical-intraday.mjs": "a81c3d4e0810636942abc7f9d93bcceff2b60b8f000f1e501dff4acd04cfae1e",
+    "server/technical-indicators.mjs": "632d0a543f632362527a592042342392a0559f02265f78cb18713c06b7bac010",
+    "research/review-directional-entry.mjs": "04db2086b8f684ab62f694a96b36786033ceedaec9ed39fcd166922c5f249ca2"
+  },
+  "inputHashes": {
+    "cache": "97c1a58a080844c1768c545c32063ca973013efd1cc7bbccfaee307bd18e93a8",
+    "daily": "58c5cc0dea858b4de0c543a7145dc7f63da20cc8a5bb8f127a61d7f7946287cf"
+  },
+  "promote": false,
+  "purpose": "causal signal coverage only",
+  "assumptions": [
+    "Fixed last20 stored regular sessions through2026-11-26, excluding delayed2026-11-19 session (needs separate session alignment). Already observed retrospective sample, not unseen validation.",
+    "KR data only. No US minute-history comparison. Present-universe survivorship and unverified adjustments remain.",
+    "Equity candidates are prior20day median trading-amount top30, minimum1billion KRW and priorclose1000; historical realtime ranking is unavailable. This differs from operating live top30.",
+    "Compare every5minute completed-bar observation from minute35 through minute350, using prior-day benchmark close and two same-direction market observations. Native minute start timestamps converted to their end times.",
+    "Both modes share existing absolute5/15minute turnover and continuity tests. No book, spread, real FX, orders, positions, cooldown, capital constraints or costs replay. Counts are repeated signal observations, not buys or profits. No performance improvement claim."
+  ],
+  "runId": "c6efe4a51b4061c6",
+  "results": [
+    {
+      "id": "legacy-v1",
+      "marketConfirmed": {
+        "UP": 74,
+        "DOWN": 112
+      },
+      "signals": {
+        "UP": 14,
+        "DOWN": 1
+      },
+      "liquidSignals": {
+        "UP": 12,
+        "DOWN": 1
+      },
+      "uniqueSymbolDays": 12
+    },
+    {
+      "id": "directional-continuation-v2",
+      "marketConfirmed": {
+        "UP": 122,
+        "DOWN": 193
+      },
+      "signals": {
+        "UP": 980,
+        "DOWN": 79
+      },
+      "liquidSignals": {
+        "UP": 781,
+        "DOWN": 79
+      },
+      "uniqueSymbolDays": 229
+    }
+  ],
+  "generatedAt": "2026-12-15T02:15:44.134Z"
+}
