@@ -10,6 +10,7 @@
 - 표지 원본: https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-16-cover.png
 - 본문 원본: https://raw.githubusercontent.com/Kimkideok-Duke/kospi-paper-lab/main/docs/assets/marketlab-2026-12-16-diagnostics.png
 - 게시 상태: Git 보존 후Velog 연결 복구 대기. 지정 계정·기존 시리즈 순서·같은 날짜 중복을 확인한 뒤12월15일16편과12월16일17편을 차례로 보완한다. 정식UI의 글/이미지 로딩은 아직 미확인이다.
+- 공개 확인:0df26ed 일반push 후원문·표지/본문PNG는 인증 없는HTTP200이며 본문 정규화/이미지SHA-256 대조로 로컬과 일치했다. 예정Velog주소는HTTP404로 미발행이다.
 - 예정 주소: https://velog.io/@kkd9013/marketlab-devlog-2026-12-16 (미발행).
 - 예정 소개(150자 이내): ‘자료 부족’으로 뭉쳐졌던 분봉 상태와 봉 개수·시각을 기존 판단에 함께 남겼다. 같은 입력의 전후 비교, 검사 기대값을 고친 과정, 관련41개 재확인과 실제 관측의 남은 한계를 기록한다.
 - 예정 태그: 개발일지, JavaScript, 테스트, 자동매매.
