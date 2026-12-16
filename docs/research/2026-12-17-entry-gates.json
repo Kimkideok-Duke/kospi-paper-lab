@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-16",
+  "checkedAt": "2026-12-16T23:43:12.567Z",
+  "scope": "Stored completed paper trips; post-hoc diagnostics after outcomes were already observed. Not an account replay or independent validation.",
+  "promote": false,
+  "accountReplay": false,
+  "independentValidation": false,
+  "drawdown": null,
+  "slippageCounterfactual": null,
+  "markets": {
+    "KR": {
+      "provisional": false,
+      "baseline": {
+        "retainedTrips": 6,
+        "retainedObservedRealizedKrw": -40748,
+        "retainedObservedCostsKrw": 38163,
+        "distinctTradingDays": 1,
+        "minimumSampleAndDaysPassed": false,
+        "independentValidation": false,
+        "chosen": false
+      },
+      "hypotheses": {
+        "targetCost2": {
+          "retainedTrips": 6,
+          "retainedObservedRealizedKrw": -40748,
+          "retainedObservedCostsKrw": 38163,
+          "distinctTradingDays": 1,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        },
+        "targetCost3": {
+          "retainedTrips": 1,
+          "retainedObservedRealizedKrw": 3463,
+          "retainedObservedCostsKrw": 452,
+          "distinctTradingDays": 1,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        },
+        "traditionalOnly": {
+          "retainedTrips": 0,
+          "retainedObservedRealizedKrw": null,
+          "retainedObservedCostsKrw": null,
+          "distinctTradingDays": 0,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        }
+      }
+    },
+    "US": {
+      "provisional": true,
+      "baseline": {
+        "retainedTrips": 9,
+        "retainedObservedRealizedKrw": -36462,
+        "retainedObservedCostsKrw": 63696,
+        "distinctTradingDays": 1,
+        "minimumSampleAndDaysPassed": false,
+        "independentValidation": false,
+        "chosen": false
+      },
+      "hypotheses": {
+        "targetCost2": {
+          "retainedTrips": 4,
+          "retainedObservedRealizedKrw": 19127,
+          "retainedObservedCostsKrw": 25958,
+          "distinctTradingDays": 1,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        },
+        "targetCost3": {
+          "retainedTrips": 0,
+          "retainedObservedRealizedKrw": null,
+          "retainedObservedCostsKrw": null,
+          "distinctTradingDays": 0,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        },
+        "traditionalOnly": {
+          "retainedTrips": 1,
+          "retainedObservedRealizedKrw": 8224,
+          "retainedObservedCostsKrw": 6532,
+          "distinctTradingDays": 1,
+          "minimumSampleAndDaysPassed": false,
+          "independentValidation": false,
+          "chosen": false
+        }
+      }
+    }
+  },
+  "forwardObservation": {
+    "name": "targetCost2",
+    "minPlannedTargetToEstimatedCost": 2,
+    "startsAtMarketDate": "2026-12-17",
+    "nextCompletedTradingDays": 5,
+    "freezeThreshold": true,
+    "newOrders": false,
+    "newQuotes": false,
+    "accountReplay": false,
+    "doesNotReplaceIndependentExecutionValidation": true
+  }
+}
