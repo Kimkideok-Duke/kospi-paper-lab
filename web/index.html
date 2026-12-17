@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261207-indicators">
-  <script type="module" src="/app.js?v=20261217-momentum"></script>
+  <script type="module" src="/app.js?v=20261217-kosdaq"></script>
 </head>
 <body>
   <header class="topbar">
@@ -27,14 +27,14 @@
   </header>
   <main class="frame">
     <nav class="market-tabs" aria-label="모의투자 시장">
-      <a href="/" data-page data-market="KR">국내장 <span>코스피 · ETF</span></a>
+      <a href="/" data-page data-market="KR">국내장 <span>코스피 · 코스닥 · ETF</span></a>
       <a href="/us" data-page data-market="US">미국장 <span>NASDAQ · NYSE · AMEX</span></a>
       <a href="/mirror" id="mirror-link" hidden>실계좌 시뮬레이션</a>
     </nav>
     <div id="us-session" class="market-session" hidden></div>
     <div id="kr-session" class="market-session" hidden></div>
     <section class="intro">
-      <div><div class="scope"><span data-icon="globe"></span><span id="market-scope">코스피 · ETF</span></div>
+      <div><div class="scope"><span data-icon="globe"></span><span id="market-scope">코스피 · 코스닥 · ETF</span></div>
         <h1 id="title">모의투자 대시보드</h1><p id="subtitle">토스증권 시세로 진행하는 한 달간의 자동 모의투자입니다.</p>
       </div>
       <div class="intro-actions" id="dashboard-actions">
@@ -235,7 +235,7 @@
           <div class="card-heading"><div><h2>모의투자 조건</h2><p id="conditions-period">2026.11.25 — 2026.12.24 · 한국 시간</p></div><span class="metric-icon purple" data-icon="settings"></span></div>
           <dl class="activity-rows">
             <div><dt>시작 원금</dt><dd>10,000,000원</dd></div>
-            <div><dt>대상</dt><dd id="conditions-universe">토스증권 코스피·ETF</dd></div>
+            <div><dt>대상</dt><dd id="conditions-universe">토스증권 코스피·코스닥·ETF</dd></div>
             <div><dt>동시 보유 한도</dt><dd id="conditions-limit">20종목</dd></div>
             <div><dt>분석 시간</dt><dd id="conditions-schedule">09:03 첫 분석 · 이후 5분 간격</dd></div>
             <div><dt>증권거래세 · 수수료</dt><dd id="conditions-costs">모의 비용 설정 적용</dd></div>
@@ -258,7 +258,7 @@
       </article>
     </section>
 
-    <footer class="footer"><div class="foot-brand"><span data-icon="brand"></span>마켓랩</div><span id="market-footer">토스증권 Open API · 코스피 · ETF · 모의투자</span><span>원화(KRW) · 한국 시간(KST)</span></footer>
+    <footer class="footer"><div class="foot-brand"><span data-icon="brand"></span>마켓랩</div><span id="market-footer">토스증권 Open API · 코스피 · 코스닥 · ETF · 모의투자</span><span>원화(KRW) · 한국 시간(KST)</span></footer>
   </main>
   <dialog id="trade-chart-dialog" class="trade-chart-dialog" aria-labelledby="trade-chart-title">
     <header class="trade-chart-heading"><div><h2 id="trade-chart-title">거래 차트</h2><p id="trade-chart-subtitle"></p></div><button type="button" id="trade-chart-close" class="button secondary" aria-label="차트 팝업 닫기">닫기</button></header>

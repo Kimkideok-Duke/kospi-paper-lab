@@ -159,3 +159,57 @@ test('a wider spread cancels an unfilled stock order even within the absolute sp
  assert.match(o.note,/체결 직전.*왕복비용/);
  assert.ok(!s.positions.some(p=>p.symbol===symbol));
 });
+
+test('combined KR common-stock top 30 refreshes legacy cache and checks KOSDAQ candidates',async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const {s,context}=fixture(),calls=[],symbol='053800';
+ s.universe={date,stocks:[{symbol:'005930',type:'주식'}]};
+ s.tacticalIntraday.signals={};s.tacticalIntraday.market=null;
+ s.adaptiveStrategy.version='adaptive-v2-indicators';s.adaptiveStrategy.volumeHistory=[];
+ s.regimeAllocation.assets={'069500':[{close:10000}]};
+ const stock=symbol=>({symbol,name:symbol,securityType:'STOCK',isCommonShare:true});
+ const main=Array.from({length:30},(_,i)=>stock(String(100000+i)));
+ const excluded=[{...stock('111111'),securityType:'ETF'},{...stock('222222'),isCommonShare:false}];
+ let shift=0,fail=true;
+ const client={async get(path,args){
+  calls.push([path,args]);
+  if(path==='stocks/all')return args.market==='KOSPI'?[...main,...excluded]:fail?[]:[stock(symbol)];
+  if(path==='rankings')return{rankedAt:new Date(Date.now()).toISOString(),rankings:[...excluded,stock(symbol),stock(symbol),...main]};
+  if(path==='prices')return args.symbols.split(',').map(symbol=>({symbol,currency:'KRW',lastPrice:'10157',timestamp:new Date(Date.now()).toISOString()}));
+  if(path==='candles')return pullbackSeries(shift);
+  if(path.endsWith('/warnings'))return [];
+  if(path==='price-limits')return{lowerLimitPrice:'1000',upperLimitPrice:'20000',timestamp:new Date(Date.now()).toISOString()};
+  throw Error(path);
+ }};
+ const scan=()=>prepareTacticalScan(s,{date},client,{start,end,now:Date.now(),quotes:context().quotes});
+ await scan();
+ assert.equal(s.universe.scope,undefined);
+ assert.equal(s.tacticalIntraday.market.confirmed,false);
+ fail=false;await scan();
+ assert.equal(s.universe.stocks.find(x=>x.symbol===symbol).exchange,'KOSDAQ');
+ assert.equal(s.liquiditySnapshot.symbols.length,30);
+ assert.equal(s.liquiditySnapshot.entries[symbol].rank,1);
+ assert.equal(s.liquiditySnapshot.entries[main[28].symbol].rank,30);
+ assert.equal(s.liquiditySnapshot.entries[main[29].symbol],undefined);
+ assert.ok(calls.some(([path,args])=>path==='candles'&&args.symbol===symbol));
+ assert.ok(s.tacticalIntraday.decisions.some(d=>d.symbol===symbol&&d.phase==='signal'));
+ shift=300000;t.mock.timers.setTime(now+shift);await scan();
+ assert.equal(s.tacticalIntraday.market.confirmed,true);
+ assert.deepEqual(calls.filter(([path])=>path==='stocks/all').map(([,args])=>args.market),['KOSPI','KOSDAQ','KOSPI','KOSDAQ']);
+});
+test('KOSDAQ pending entry cancels when removed from combined rank before fill',()=>{
+ const {s,symbol,context}=fixture();
+ const code='053800',ctx=context(),a=s.tacticalIntraday;
+ a.signals[code]={...a.signals[symbol],symbol:code,exchange:'KOSDAQ'};
+ delete a.signals[symbol];
+ s.adaptiveStrategy.assets[code]=s.adaptiveStrategy.assets[symbol];
+ s.liquiditySnapshot.entries[code]={rank:30};
+ ctx.books.set(code,ctx.books.get(symbol));ctx.quotes.set(code,ctx.quotes.get(symbol));
+ planTacticalOrders(s,ctx);
+ const order=s.paperOrders.find(x=>x.symbol===code);
+ assert.equal(order.status,'PENDING');
+ delete s.liquiditySnapshot.entries[code];
+ executePaper(s,{...ctx,monitor:true});
+ assert.equal(order.status,'CANCELED');
+ assert.match(order.note,/상위30 밖/);
+});
