@@ -213,3 +213,60 @@ test('KOSDAQ pending entry cancels when removed from combined rank before fill',
  assert.equal(order.status,'CANCELED');
  assert.match(order.note,/상위30 밖/);
 });
+
+import {confirmedBreakout,BREAKOUT} from '../server/scalp-entry.mjs';
+function highSeries(index=false){
+ return {candles:Array.from({length:60},(_,i)=>{
+  const price=index?10000-i*2:i<57?9900:10000;
+  return {timestamp:new Date(start+(i+1)*60000).toISOString(),currency:'KRW',openPrice:i===57&&!index?9900:price,highPrice:price+5,lowPrice:price-5-(i===57&&!index?100:0),closePrice:price,volume:i>=57&&!index?600000:100000};
+ })};
+}
+test('independent breakout checks both volume and excess return, close above prior highs and two subsequent holds',()=>{
+ const rows=highSeries().candles.map(c=>({time:Date.parse(c.timestamp),open:c.openPrice,close:c.closePrice,high:c.highPrice,low:c.lowPrice,volume:c.volume}));
+ const index=rows.map(b=>({...b,close:10000}));
+ const m=technicalIndicators(highSeries(),{now,start,currency:'KRW'});
+ assert.equal(confirmedBreakout(m,rows,index,now).kind,BREAKOUT);
+ for(const change of [(r,i)=>i.at(-1).close=10100,(r,i)=>i.pop(),r=>r.at(-3).volume=100000,r=>r.at(-4).high=10000,r=>r.at(-2).close=9999,r=>r.at(-3).high=10100]){
+  const r=structuredClone(rows),i=structuredClone(index);change(r,i);
+  assert.equal(confirmedBreakout(m,r,i,now),null);
+ }
+ assert.equal(confirmedBreakout(m,rows,index,now+120001),null);
+});
+for(const falling of [true,false])test('independent KR breakout goes through regular cash and execution gates without confirmed market '+falling,async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const {s,symbol,context}=fixture(),ctx=context();
+ s.tacticalIntraday.market=null;s.tacticalIntraday.signals={};
+ s.adaptiveStrategy.version='adaptive-v2-indicators';s.adaptiveStrategy.volumeHistory=[];
+ s.regimeAllocation.assets={'069500':[{close:falling?10500:9882}]};
+ const client={async get(path,args){
+  if(path==='candles')return highSeries(args.symbol==='069500');
+  if(path==='stocks/all')return [{symbol,name:'주식',securityType:'STOCK'}];
+  if(path==='stocks')return [];
+  if(path==='rankings')return {rankedAt:new Date(now).toISOString(),rankings:[{symbol}]};
+  if(path==='prices')return [{symbol,currency:'KRW',lastPrice:'10000',timestamp:new Date(now).toISOString()}];
+  if(path.endsWith('/warnings'))return [];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:13000,timestamp:new Date(now).toISOString()};
+  throw Error(path);
+ }};
+ await prepareTacticalScan(s,{date},client,{now,start,end,quotes:ctx.quotes});
+ assert.equal(s.tacticalIntraday.market.direction,falling?'DOWN':null);
+ assert.equal(s.tacticalIntraday.market.confirmed,false);
+ assert.equal(s.tacticalIntraday.signals[symbol].kind,BREAKOUT);
+ for(const modify of [draft=>draft.regimeAllocation.weights={'069500':1},draft=>draft.liquiditySnapshot.entries[symbol].rank=31,draft=>draft.tacticalIntraday.signals[symbol].breakout.triggerClose=10001]){
+  const draft=structuredClone(s);modify(draft);
+  assert.ok(!executePaper(draft,ctx).some(x=>x.symbol===symbol));
+ }
+ if(falling){
+  const draft=structuredClone(s),down=fixture('DOWN');
+  draft.tacticalIntraday.market.confirmed=true;
+  draft.tacticalIntraday.signals[down.symbol]=down.s.tacticalIntraday.signals[down.symbol];
+  draft.adaptiveStrategy.assets[down.symbol]=down.s.adaptiveStrategy.assets[down.symbol];
+  const both={...ctx,quotes:new Map(ctx.quotes),books:new Map(ctx.books)};
+  both.books.set(down.symbol,down.context().books.get(down.symbol));
+  both.quotes.set(down.symbol,down.context().quotes.get(down.symbol));
+  assert.deepEqual(executePaper(draft,both).filter(x=>x.tacticalIntraday).map(x=>x.symbol),[down.symbol]);
+ }
+ const buy=executePaper(s,ctx).find(x=>x.symbol===symbol);
+ assert.equal(buy.tacticalIntraday.kind,BREAKOUT);
+ assert.ok(buy.tacticalIntraday.breakout.excess>=.5);
+});

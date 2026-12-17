@@ -1,5 +1,5 @@
 // Explicit opt-in KR paper sleeve. Signals use completed bars; the existing executor owns all fills.
-import {scalpEntry,scalpCheck} from './scalp-entry.mjs';
+import {scalpEntry,scalpCheck,confirmedBreakout,BREAKOUT} from './scalp-entry.mjs';
 import {reviewExit,profitGuard} from './tactical-exit.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
 import {observeCandles} from './adaptive-strategy.mjs';
@@ -125,7 +125,7 @@ function koreanRankings(s,rank,date){
 }
 export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
  if(!tacticalEnabled(s))return;syncTacticalEntryPolicy(s,now);const market=marketOf(s),currency=currencyOf(s),benchmark=benchmarkOf(s),inverse=inverseOf(s);const a=s.tacticalIntraday,date=slot.date;a.checkedAt=now;
- if(a.date!==date){a.date=date;a.signals={};a.opening={};a.usedSignals={};a.market=null;a.decisions=[];a.cursor=0;}
+ if(a.date!==date){a.date=date;a.signals={};a.opening={};a.usedSignals={};a.market=null;a.decisions=[];a.cursor=0;a.breakoutCursor=0;}
  if(slot.manual||slot.event)return;
  if(now<start+35*MIN||now>=end-30*MIN){a.status='단타 신규 진입 시간 외 · 개장35분~마감30분 전';return;}
  async function read(symbol){const state=s.adaptiveStrategy,bucket=Math.floor(Date.now()/(5*MIN));if(!state)return null;if(state.readBudget?.bucket!==bucket)state.readBudget={bucket,used:0,startedAt:Date.now()};if(state.readBudget.used>=12||Date.now()-state.readBudget.startedAt>=15000)return null;state.readBudget.used++;const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false},true);observeCandles(s,symbol,series,{now:Date.now(),start,currency});return series;}
@@ -137,28 +137,52 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
   a.status=a.market.reason;
   // Refresh held stock bars too; exits are managed by the monitor even if new entry is blocked.
   const held=s.positions.filter(isTactical);for(const p of held.slice(0,4))await read(p.symbol);
-  if(!good)return;
-  if(direction==='UP'&&market==='KR')await loadKoreanUniverse(s,date,client);
+  const independent=market==='KR'&&m.status==='ready';
+  if(!good&&!independent)return;
+  const indexRows=independent?rowsOf(marketSeries,start,time,currency):[];
+  let listed=false;
+  if(market==='KR'&&(direction==='UP'||independent)){
+   try{await loadKoreanUniverse(s,date,client);listed=true;}
+   catch(e){if(direction!=='DOWN'||e.status===401||e.status===429)throw e;}
+  }
   if(direction==='UP'&&market==='US'&&s.universe?.date!==date){const listed=[];for(const exchange of ['NASDAQ','NYSE','AMEX']){const rows=await client.get('stocks/all',{market:exchange,status:'ACTIVE'},true);if(!Array.isArray(rows))throw Error('종목 목록 부족');listed.push(...rows);}s.universe={date,stocks:[...new Map(listed.filter(x=>x.securityType==='STOCK'&&x.isCommonShare!==false&&x.name).map(x=>[x.symbol,{symbol:x.symbol,name:x.name,type:'주식'}])).values()]};}
-  const rank=await client.get('rankings',{type:'MARKET_TRADING_AMOUNT',marketCountry:market,duration:'realtime',count:100},true);updateLiquidityRankings(s,market==='KR'&&direction==='UP'?koreanRankings(s,rank,date):rank,{market,now:Date.now(),start});
+  const rank=await client.get('rankings',{type:'MARKET_TRADING_AMOUNT',marketCountry:market,duration:'realtime',count:100},true);updateLiquidityRankings(s,listed?koreanRankings(s,rank,date):rank,{market,now:Date.now(),start});
   let candidates=(s.universe?.stocks??[]).filter(x=>x.type==='주식'&&Number.isInteger(s.liquiditySnapshot?.entries?.[x.symbol]?.rank)&&s.liquiditySnapshot.entries[x.symbol].rank<=30&&!s.positions.some(p=>p.symbol===x.symbol)).sort((a,b)=>s.liquiditySnapshot.entries[a.symbol].rank-s.liquiditySnapshot.entries[b.symbol].rank);
-  if(direction==='DOWN'){const info=await client.get('stocks',{symbols:inverse},true),r=info?.find(x=>x.symbol===inverse);candidates=r?.status==='ACTIVE'&&r.currency===currency&&String(r.securityType).includes('ETF')&&Number(r.leverageFactor)===-1?[{symbol:inverse,name:r.name,type:'ETF',inverse:{version:a.version},factor:-1,metadataAt:Date.now()}]:[];if(!candidates.length){delete a.signals[inverse];decision(s,inverse,'metadata','당일 활성·통화·공식1배 인버스 확인 실패',Date.now());}}
-  const chosen=Array.from({length:Math.min(4,candidates.length)},(_,i)=>candidates[((a.cursor??0)+i)%candidates.length]);a.cursor=((a.cursor??0)+chosen.length)%Math.max(1,candidates.length);
+  const stocks=independent&&listed?candidates:[];
+  if(direction==='DOWN'){
+   let info;
+   try{info=await client.get('stocks',{symbols:inverse},true);}
+   catch(e){if(!independent||e.status===401||e.status===429)throw e;}
+   const r=info?.find(x=>x.symbol===inverse);candidates=r?.status==='ACTIVE'&&r.currency===currency&&String(r.securityType).includes('ETF')&&Number(r.leverageFactor)===-1?[{symbol:inverse,name:r.name,type:'ETF',inverse:{version:a.version},factor:-1,metadataAt:Date.now()}]:[];if(!candidates.length){delete a.signals[inverse];decision(s,inverse,'metadata','당일 활성·통화·공식1배 인버스 확인 실패',Date.now());}}
+  const pool=direction==='UP'?candidates:stocks;
+  const cursor=direction==='UP'?'cursor':'breakoutCursor';
+  const chosen=Array.from({length:Math.min(4,pool.length)},(_,i)=>pool[((a[cursor]??0)+i)%pool.length]);
+  a[cursor]=((a[cursor]??0)+chosen.length)%Math.max(1,pool.length);
+  if(direction==='DOWN')chosen.unshift(...candidates);
   if(chosen.length){const prices=await client.get('prices',{symbols:chosen.map(x=>x.symbol).join(',')},true);for(const q of prices??[]){const stamp=Date.parse(q.timestamp),price=Number(q.lastPrice);if(q.currency===currency&&Number.isFinite(price)&&(market==='US'||Number.isSafeInteger(price))&&price>0&&Number.isFinite(stamp))quotes.set(q.symbol,{price,time:stamp});}}
   for(const stock of chosen){const series=await read(stock.symbol);if(!series){delete a.signals[stock.symbol];decision(s,stock.symbol,'data','분봉 조회 예산/자료 부족',Date.now());continue;}const now=Date.now(),rows=rowsOf(series,start,now,currency),opening=rows.filter(r=>r.time<=start+15*MIN);if(opening.length===15&&opening.every((r,i)=>r.time===start+(i+1)*MIN))a.opening[stock.symbol]={start,high:Math.max(...opening.map(r=>r.high)),low:Math.min(...opening.map(r=>r.low)),open:opening[0].open,close:opening.at(-1).close};
-   const indicators=technicalIndicators(series,{start,now,currency}),setup=tacticalSetup(indicators,rows,{start,now,opening:a.opening[stock.symbol]}),signal=setup.signal;
-   const scalp=signal?scalpEntry(indicators,rows):null,wait=signal?scalpCheck(direction,scalp):null;
-   const reason=!signal?setup.reasons.join(' · '):market==='KR'&&wait?wait:'진입 신호 '+signal.kind+(market==='US'?' · 초단타 비교 '+(wait??'통과'):' · 초단타 조건 통과');
-   decision(s,stock.symbol,'signal',reason,now,{scalp,scalpWait:wait,adx14:setup.adx14??null,rvol:setup.rvol??null,return5:setup.return5??null,indicatorStatus:indicators.status,indicatorReason:indicators.reason??null,completedBars:indicators.bars??null,receivedBars:rows.length,latestCompletedBar:rows.at(-1)?.time??null});if(!signal||(market==='KR'&&wait)){delete a.signals[stock.symbol];continue;}
+   const indicators=technicalIndicators(series,{start,now,currency}),setup=tacticalSetup(indicators,rows,{start,now,opening:a.opening[stock.symbol]});
+   const canBreak=independent&&stock.type==='주식';
+   const breakout=canBreak?confirmedBreakout(indicators,rows,indexRows,now,2):null;
+   const onlyBreak=canBreak&&direction!=='UP';
+   const signal=breakout??(onlyBreak?null:setup.signal);
+   const scalp=signal?scalpEntry(indicators,rows):null,wait=signal&&!breakout?scalpCheck(direction,scalp):null;
+   const reason=breakout?'독립 신고가 돌파 · 거래량·상대강도·2봉 유지 확인':onlyBreak?'독립 돌파 조건 대기':!signal?setup.reasons.join(' · '):market==='KR'&&wait?wait:'진입 신호 '+signal.kind+(market==='US'?' · 초단타 비교 '+(wait??'통과'):' · 초단타 조건 통과');
+   decision(s,stock.symbol,'signal',reason,now,{breakout:breakout?.breakout,scalp,scalpWait:wait,adx14:setup.adx14??null,rvol:setup.rvol??null,return5:setup.return5??null,indicatorStatus:indicators.status,indicatorReason:indicators.reason??null,completedBars:indicators.bars??null,receivedBars:rows.length,latestCompletedBar:rows.at(-1)?.time??null});if(!signal||(market==='KR'&&wait)){delete a.signals[stock.symbol];continue;}
    const warnings=await client.get('stocks/'+stock.symbol+'/warnings',{},true),limits=market==='US'?{lowerLimitPrice:1e-9,upperLimitPrice:Number.MAX_VALUE,timestamp:new Date(Date.now()).toISOString()}:await client.get('price-limits',{symbol:stock.symbol},true);if(!Array.isArray(warnings)||warnings.length||!(Number(limits?.lowerLimitPrice)>0)||!(Number(limits?.upperLimitPrice)>Number(limits.lowerLimitPrice))){delete a.signals[stock.symbol];decision(s,stock.symbol,'eligibility','경고/가격제한 확인 실패',now);continue;}
-   a.signals[stock.symbol]={...stock,...signal,scalp,direction,lower:Number(limits.lowerLimitPrice),upper:Number(limits.upperLimitPrice),eligibilityAt:Date.parse(limits.timestamp),start};
+   a.signals[stock.symbol]={...stock,...signal,scalp,direction:breakout?'UP':direction,lower:Number(limits.lowerLimitPrice),upper:Number(limits.upperLimitPrice),eligibilityAt:Date.parse(limits.timestamp),start};
   }
   const latestDecision=a.decisions?.at(-1);a.status=confirmed?(direction==='DOWN'?'하락장 · 1배 인버스 추세/돌파/눌림 감시':(market==='KR'?'상승장 · 코스피·코스닥 통합 거래대금 상위 30 보통주 감시':'상승장 · 주식 상위30 추세/돌파/눌림 감시'))+(latestDecision&&latestDecision.time>=time?' · '+latestDecision.symbol+' '+latestDecision.reason:''):a.market.reason;
- }catch(e){if(e.status===401)throw e;a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status='단타 자료 조회 지연 · 신규 매수 보류';}
+  if(independent&&listed)a.status+=' · 시장 방향 무관 돌파 감시';
+ }catch(e){if(e.status===401)throw e;for(const [symbol,g] of Object.entries(a.signals))if(g.kind===BREAKOUT)delete a.signals[symbol];a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status='단타 자료 조회 지연 · 신규 매수 보류';}
 }
 export function tacticalOrderAllowed(s,o,q,now){
  if(!tacticalEnabled(s)||!isTactical(o))return false;const market=marketOf(s),a=s.tacticalIntraday,g=a.signals[o.symbol],d=marketDate(now,market),r=regularOf(s),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
- return !!(a.date===d&&g&&(market!=='KR'||(!scalpCheck(g.direction,g.scalp)&&now>=g.barTime&&now-g.barTime<=2*MIN&&(!o.tacticalIntraday.barTime||o.tacticalIntraday.barTime===g.barTime)))&&g.direction===a.market?.direction&&(g.direction==='UP'&&g.type==='주식'||g.direction==='DOWN'&&g.symbol===inverseOf(s)&&g.factor===-1&&g.metadataAt<=now+3000&&now-g.metadataAt<=6*MIN)&&g.start===Date.parse(r?.startTime)&&now>=g.time&&now-g.time<=6*MIN&&a.market?.confirmed&&now>=a.market.time&&now-a.market.time<=6*MIN&&now<end-5*MIN&&q&&q.price>g.stop&&q.price<g.upper&&q.price>g.lower&&Math.abs(q.price/g.reference-1)<=.003&&now-g.eligibilityAt<=6*MIN&&g.eligibilityAt<=now+3000&&!(s.manualSaleBlocks?.[o.symbol]?.until>now)&&!(s.eventWatch?.blocks?.[o.symbol]?.until>now));
+ const independent=market==='KR'&&g?.kind===BREAKOUT&&g.type==='주식'&&g.direction==='UP'&&g.breakout?.delay===2&&
+  g.barTime===a.market?.barTime&&g.barTime===g.breakout.triggerTime+2*MIN&&q?.price>g.breakout.priorHigh&&q.price>=g.breakout.triggerClose&&
+  now>=g.start+35*MIN&&now<end-30*MIN;
+ if(g?.kind===BREAKOUT&&!independent)return false;
+ return !!(a.date===d&&g&&(market!=='KR'||((independent||!scalpCheck(g.direction,g.scalp))&&now>=g.barTime&&now-g.barTime<=2*MIN&&(!o.tacticalIntraday.barTime||o.tacticalIntraday.barTime===g.barTime)))&&(independent||g.direction===a.market?.direction)&&(g.direction==='UP'&&g.type==='주식'||g.direction==='DOWN'&&g.symbol===inverseOf(s)&&g.factor===-1&&g.metadataAt<=now+3000&&now-g.metadataAt<=6*MIN)&&g.start===Date.parse(r?.startTime)&&now>=g.time&&now-g.time<=6*MIN&&(independent||a.market?.confirmed)&&now>=a.market.time&&now-a.market.time<=6*MIN&&now<end-5*MIN&&q&&q.price>g.stop&&q.price<g.upper&&q.price>g.lower&&Math.abs(q.price/g.reference-1)<=.003&&now-g.eligibilityAt<=6*MIN&&g.eligibilityAt<=now+3000&&!(s.manualSaleBlocks?.[o.symbol]?.until>now)&&!(s.eventWatch?.blocks?.[o.symbol]?.until>now));
 }
 // Evaluate the remaining lot against its fee-inclusive KRW basis at the best bid.
 // Execution still consumes real displayed depth and may fill in several passes.
@@ -199,8 +223,9 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   if(reason)sell(p,reason,goal);
  }
  a.availableCash=tacticalCash(s,quotes,now);
- if(monitor||!regular||now<start+35*MIN||now>=end-30*MIN||!a.market?.confirmed||s.positions.length>=20||s.positions.some(p=>!fresh(quotes.get(p.symbol)))||s.paperOrders.some(o=>active(o)&&o.side==='SELL'))return;
- for(const g of Object.values(a.signals).sort((x,y)=>(market==='KR'?(y.scalp?.score??0)-(x.scalp?.score??0):0)||(s.liquiditySnapshot?.entries?.[x.symbol]?.rank??101)-(s.liquiditySnapshot?.entries?.[y.symbol]?.rank??101))){
+ if(monitor||!regular||now<start+35*MIN||now>=end-30*MIN||!a.market||s.positions.length>=20||s.positions.some(p=>!fresh(quotes.get(p.symbol)))||s.paperOrders.some(o=>active(o)&&o.side==='SELL'))return;
+ for(const g of Object.values(a.signals).sort((x,y)=>Number(x.kind===BREAKOUT)-Number(y.kind===BREAKOUT)||(market==='KR'?(y.scalp?.score??0)-(x.scalp?.score??0):0)||(s.liquiditySnapshot?.entries?.[x.symbol]?.rank??101)-(s.liquiditySnapshot?.entries?.[y.symbol]?.rank??101))){
+  if(!a.market.confirmed&&g.kind!==BREAKOUT)continue;
   if(s.positions.some(p=>p.symbol===g.symbol)||s.paperOrders.some(o=>active(o)&&o.symbol===g.symbol)||a.usedSignals[g.symbol]===g.barTime)continue;
   const lastSell=s.trades.findLast(t=>t.symbol===g.symbol&&t.side==='SELL');if(lastSell&&now-lastSell.time<10*MIN)continue;
   if(market==='KR'&&(!g.scalp||now-g.barTime>2*MIN)){decision(s,g.symbol,'order','초단타 완료봉 2분 초과 또는 새 분석 필요',now);delete a.signals[g.symbol];continue;}
@@ -211,7 +236,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   const desired=Math.min(Math.floor(budget/(limit*rate*(1+(config.commissionBps+(market==='US'?config.fxSpreadBps:0))/10000))),askCapacity,bidCapacity,Math.floor((m?.turnover5??0)*.01/limit),Math.floor((m?.turnover15??0)*.003/limit));if(!(desired>0)){decision(s,g.symbol,'order',budget<=0?'배분 목표/예약금 제외 가용 현금 없음':'현금·호가 잔량·절대 거래대금 대비 주문 수량 부족',now);continue;}
   const liq=liquidityDecision(s,g,now,{book,quantity:desired,price:limit,requireBook:true});if(!liq.allowed){decision(s,g.symbol,'liquidity',liq.reason,now);continue;}
   const execution=tacticalExecutionPlan(g,config,market,limit,bestBid);if(!execution.allowed){decision(s,g.symbol,'cost',execution.reason,now,{estimatedCostPct:execution.estimatedCostPct??null});continue;}
-  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN),executionStyle:'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(market==='KR'?':scalp-v1':''),source:'batch',reason:'초단타 순수익 0.5% 보호·강세 시 1% 목표 · '+g.kind+' · '+(g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+' 청산/당일청산',liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
+  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN),executionStyle:'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(market==='KR'?':scalp-v1':''),source:'batch',reason:'초단타 순수익 0.5% 보호·강세 시 1% 목표 · '+g.kind+' · '+(g.kind===BREAKOUT?'시장 독립 신고가 돌파':g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+' 청산/당일청산',liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,breakout:g.breakout,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
   if(market==='KR')break;
  }
 }

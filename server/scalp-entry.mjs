@@ -19,3 +19,44 @@ export function scalpCheck(direction,profile){
  if(profile.active)return '최근 5분 거래량 진정 대기';
  return profile.firm?null:'전봉 종가 돌파·봉 상단 마감·과열 해소 대기';
 }
+
+export const BREAKOUT='RELATIVE_HIGH';
+export function relativeBreakout(m,rows,indexRows,now,lookback=30){
+ if(m?.status!=='ready'||!Number.isFinite(m.rvol)||m.rvol<1.5||!(m.atr14>0))return null;
+ const last=rows.at(-1),prior=rows.slice(-lookback-1,-1),benchmark=indexRows.slice(-6);
+ if(prior.length!==lookback||benchmark.length!==6||last.time!==m.barTime||
+    now<last.time||now-last.time>120000||last.close!==m.close||last.volume<=0)return null;
+ if(!prior.every((b,i)=>b.time===last.time-(lookback-i)*60000)||
+    !benchmark.every((b,i)=>b.time===last.time-(5-i)*60000&&b.close>0))return null;
+ const priorHigh=Math.max(...prior.map(b=>b.high));
+ const change=100*(last.close/prior.at(-5).close-1);
+ const indexChange=100*(benchmark[5].close/benchmark[0].close-1);
+ const excess=change-indexChange;
+ if(!(last.close>priorHigh&&last.close>last.open&&change>0&&excess>=.5))return null;
+ if((last.close-last.low)<.65*(last.high-last.low))return null;
+ const riskPct=Math.min(.02,Math.max(.004,1.5*m.atr14/m.close));
+ return {kind:BREAKOUT,time:now,barTime:last.time,reference:last.close,riskPct,
+  stop:last.close*(1-riskPct),target:last.close*(1+2*riskPct),metrics:m,
+  breakout:{priorHigh,lookback,change,indexChange,excess,rvol:m.rvol}};
+}
+
+export function confirmedBreakout(m,rows,indexRows,now,delay=2){
+ if(![1,2].includes(delay)||rows.length<31+delay||indexRows.length<6+delay||m?.status!=='ready'||!(m.rvol>=1.5&&m.atr14>0))return null;
+ const last=rows.at(-1),base=rows.at(-1-delay);
+ if(last.time!==m.barTime||now<last.time||now-last.time>120000||last.time-base.time!==delay*60000||last.close!==m.close)return null;
+ const tail=rows.slice(-delay);
+ if(!tail.every((b,i)=>b.volume>0&&b.time===base.time+(i+1)*60000&&b.close>=base.close))return null;
+ if(!indexRows.slice(-delay).every((b,i)=>b.time===tail[i].time&&b.close>0))return null;
+ const old=rows.slice(0,-delay);
+ const volume=bars=>bars.reduce((n,b)=>n+b.volume,0);
+ const before=volume(old.slice(-15,-5));
+ if(!before)return null;
+ const trigger=relativeBreakout({...m,barTime:base.time,close:base.close,rvol:2*volume(old.slice(-5))/before},old,indexRows.slice(0,-delay),base.time);
+ if(!trigger)return null;
+ const change=100*(last.close/rows.at(-6).close-1);
+ const indexChange=100*(indexRows.at(-1).close/indexRows.at(-6).close-1);
+ if(!(change>0&&change-indexChange>=.5))return null;
+ const riskPct=Math.min(.02,Math.max(.004,1.5*m.atr14/m.close));
+ return {...trigger,time:now,barTime:last.time,reference:m.close,riskPct,stop:m.close*(1-riskPct),target:m.close*(1+2*riskPct),metrics:m,
+  breakout:{...trigger.breakout,triggerTime:base.time,triggerClose:base.close,delay,confirmedExcess:change-indexChange,confirmedRvol:m.rvol}};
+}

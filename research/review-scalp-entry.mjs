@@ -5,10 +5,11 @@ const cachePath=resolve('../marketlab-candle-backtest/outputs/research/candle-ca
 const prior=(symbol,date,n=1)=>(raw.assets[symbol]??[]).filter(b=>b.date<date).slice(-n),indexOf=new Map(cache.stocks.map((s,i)=>[s.symbol,i]));
 const days=cache.days.filter(d=>d!=='2026-11-19'),results={};
 import {barStrength as policy,exitLevels,profitGuard} from '../server/tactical-exit.mjs';
-import {scalpEntry,scalpCheck} from '../server/scalp-entry.mjs';
-const costs=process.argv.includes('--costs'),stress=process.argv.includes('--stress');
+import {scalpEntry,scalpCheck,relativeBreakout,confirmedBreakout} from '../server/scalp-entry.mjs';
+const breakout=process.argv.includes('--breakout');
+const costs=breakout||process.argv.includes('--costs'),stress=process.argv.includes('--stress');
 const guards=costs||process.argv.includes('--guard');
-const modes=costs?['old','1.25','2','2.5','3']:guards?['100','50','trail10','trail15','trail25']:['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
+const modes=breakout?['30','60','1','2']:costs?['old','1.25','2','2.5','3']:guards?['100','50','trail10','trail15','trail25']:['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
 const rotate=costs||process.argv.includes('--rotate');
 for(const day of days){
 const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),previous=prior('069500',day)[0]?.close;
@@ -16,24 +17,34 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  const series={};for(const symbol of ['069500','114800',...liquid]){const values=grouped.get(indexOf.get(symbol));if(!values)continue;const rows=[];for(let at=0;at<values.length;at+=7)rows.push({minute:values[at+1]+1,time:start+(values[at+1]+1)*60000,open:values[at+2],high:values[at+3],low:values[at+4],close:values[at+5],volume:values[at+6]});series[symbol]=rows;}
  const seen={};function frame(symbol,minute){const key=symbol+':'+minute;if(seen[key])return seen[key];const all=(series[symbol]??[]).filter(b=>b.minute<=minute),rows=all.slice(-61),candles=rows.map(b=>({timestamp:new Date(b.time).toISOString(),currency:'KRW',openPrice:b.open,highPrice:b.high,lowPrice:b.low,closePrice:b.close,volume:b.volume})),m=technicalIndicators({candles},{start,now:start+minute*60000,currency:'KRW'}),first=all.filter(b=>b.minute<=15),opening=first.length===15?{start,open:first[0].open,close:first.at(-1).close,high:Math.max(...first.map(b=>b.high)),low:Math.min(...first.map(b=>b.low))}:null;return seen[key]={rows,m,opening};}
 
- let prev,cursor=0;
+ let prev,cursor=0,other=0;
  const next={};
  for(let minute=35;minute<350;minute+=5){
- const dir=tacticalMarketAssessment(frame('069500',minute).m,previous).direction,ok=dir&&dir===prev;prev=dir;if(!dir)continue;
- const pool=dir==='DOWN'?['114800']:rotate?Array.from({length:Math.min(4,liquid.length)},(_,i)=>liquid[(cursor+i)%liquid.length]):liquid;
- if(dir==='UP')cursor+=4;
- if(!ok||(costs&&dir==='DOWN'))continue;
+ const dir=tacticalMarketAssessment(frame('069500',minute).m,previous).direction,ok=dir&&dir===prev;prev=dir;if(!dir&&!breakout)continue;
+ const offset=dir==='UP'?cursor:other;
+ const pool=!breakout&&dir==='DOWN'?['114800']:rotate?Array.from({length:Math.min(4,liquid.length)},(_,i)=>liquid[(offset+i)%liquid.length]):liquid;
+ if(dir==='UP')cursor+=4;else other+=4;
+ if(!breakout&&(!ok||(costs&&dir==='DOWN')))continue;
  const candidates=[];
  for(const symbol of pool){
  const {rows,m,opening}=frame(symbol,minute);
  if(!(m.turnover5>=5e8&&m.turnover15>=2e9&&m.activeBars5>=4&&m.activeBars15>=12&&m.largestBarShare15<=.6))continue;
+ if(breakout){
+  const profile=scalpEntry(m,rows);
+  for(const mode of modes){
+   const g=(Number(mode)<3?confirmedBreakout:relativeBreakout)(m,rows,frame('069500',minute).rows,start+minute*60000,Number(mode));
+   if(g&&profile)candidates.push({symbol,profile,g,m,mode});
+  }
+  continue;
+ }
  const g=tacticalSetup(m,rows,{start,now:start+minute*60000,opening}).signal;if(!g)continue;
  const profile=scalpEntry(m,rows);candidates.push({symbol,profile,g,m});
  }
  for(const mode of modes){
  const sorted=mode==='current'?[...candidates].sort((a,b)=>liquid.indexOf(a.symbol)-liquid.indexOf(b.symbol)):candidates.filter(c=>c.profile).sort((a,b)=>b.profile.score-a.profile.score);
- for(const {symbol,profile,g,m} of sorted){
- if((guards||mode==='deployed')&&scalpCheck(dir,profile))continue;
+ for(const {symbol,profile,g,m,mode:window} of sorted){
+ if(breakout&&mode!==window)continue;
+ if(!breakout&&(guards||mode==='deployed')&&scalpCheck(dir,profile))continue;
  if(mode==='combined'&&!(profile.movement&&profile.firm)||mode==='volume'&&!profile.active||['movement','impulse','firm'].includes(mode)&&!profile[mode])continue;
  if(mode==='quiet'&&profile.active||mode==='hold'&&(profile.active||!profile.firm)||mode==='cool'&&(profile.active||!profile.movement)||mode==='calm'&&(profile.rvol>1.5||profile.body>1||profile.location<.5)||mode==='base'&&(profile.active||profile.body>1||profile.location<.5))continue;
  const key=mode+symbol;if(next[key]>minute)continue;
@@ -41,14 +52,15 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(costs){
   const limit=g.reference*1.002,bid=g.reference*(1-slip);
   const ratio=2*(limit-g.stop)/limit/(limit/bid-1+.0023);
-  if(ratio<(mode==='old'?1.25:Number(mode)))continue;
+  if(ratio<(breakout?2:mode==='old'?1.25:Number(mode)))continue;
  }
  const bars=series[symbol].filter(b=>b.minute>minute&&b.minute<=376);
  if(bars[0]?.minute!==minute+1||bars.at(-1)?.minute!==376||bars.length!==376-minute)break;
- const fee=dir==='DOWN'?.0003:.0023;
+ const fee=!breakout&&dir==='DOWN'?.0003:.0023;
  const buy=bars[0].open*(1+slip),r=buy-g.stop;
  if(!(r>0&&r/buy<=.025&&2*r/buy>(fee+.001)*1.25&&Math.abs(buy/g.reference-1)<=.003))break;
- const dynamic=dir==='UP';
+ if(breakout&&bars[0].open<g.breakout.triggerClose)break;
+ const dynamic=breakout||dir==='UP';
  let strength=policy(m);
  let guard=null,held=false;
  let peak=buy,stop=g.stop,below=0;
@@ -70,7 +82,7 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  const stalled=costs&&mode!=='old'&&i+1>=5&&peak<buy*1.001;
  if(stalled||guard?.reason||q<=stop||q>=target||below>=2||b.minute>=375){
  const net=(bars[i+1].open*(1-slip)/buy-1-fee)*10000;
- const k=(day<'2026-10-01'?'first':'last')+dir+mode;
+ const k=(day<'2026-10-01'?'first':'last')+(breakout?(dir??'MIXED'):dir)+mode;
  const z=results[k]??={n:0,sum:0,wins:0,minutes:0,repeat:0,loss:0};
  {z.hits=(z.hits??0)+Number(net>=100);z.hitMinutes=(z.hitMinutes??0)+(net>=100?i+1:0);}
  if(guards){z.half=(z.half??0)+Number(net>=50);z.held=(z.held??0)+Number(held);z.slip=(z.slip??0)+Number(!!guard&&net<50);}
