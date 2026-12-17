@@ -1,5 +1,5 @@
 import{test}from'node:test';import assert from'node:assert/strict';
-import{initialState}from'../server/engine.mjs';import{upgradePaper,executePaper}from'../server/paper-model.mjs';import{enableStagedEntry}from'../server/staged-entry.mjs';import{enableRegimeAllocation,ALLOCATION_VERSION}from'../server/regime-allocation.mjs';import{enableLiquidityPolicy}from'../server/liquidity-policy.mjs';import{TACTICAL_VERSION,enableTactical,tacticalCash,tacticalMarket,tacticalSignal,prepareTacticalScan}from'../server/tactical-intraday.mjs';import{technicalIndicators}from'../server/technical-indicators.mjs';
+import{initialState}from'../server/engine.mjs';import{upgradePaper,executePaper}from'../server/paper-model.mjs';import{enableStagedEntry}from'../server/staged-entry.mjs';import{enableRegimeAllocation,ALLOCATION_VERSION}from'../server/regime-allocation.mjs';import{enableLiquidityPolicy}from'../server/liquidity-policy.mjs';import{planTacticalOrders,TACTICAL_VERSION,enableTactical,tacticalCash,tacticalMarket,tacticalSignal,prepareTacticalScan}from'../server/tactical-intraday.mjs';import{technicalIndicators}from'../server/technical-indicators.mjs';
 const date='2026-12-11',start=Date.parse(date+'T09:00:00+09:00'),now=start+60*60000,end=start+380*60000;
 function fixture(direction='UP'){
  const s=upgradePaper(initialState(),'KR',now);enableStagedEntry(s,now);enableLiquidityPolicy(s,'KR',now);enableRegimeAllocation(s,now-86400000);s.calendar={date,result:{today:{date,integrated:{regularMarket:{startTime:new Date(start).toISOString(),singlePriceAuctionStartTime:new Date(end).toISOString()}}},previousBusinessDay:{date:'2026-12-10'}}};const a=s.regimeAllocation;a.signal={ready:true,metrics:{'069500':{volume20:1e8}}};a.signalDate=date;a.weights={'069500':.2};a.metadata={'069500':{date,factor:1}};a.eligibility={'069500':{date,allowed:true,time:now,lower:1000,upper:20000}};
@@ -118,4 +118,44 @@ for(const exit of ['weak','trail','full','stale'])test('net 0.5% holds only on s
  const sale=run(10000,exit==='full'?10155:exit==='trail'?10105:10120);
  assert.match(sale.reason,exit==='full'?/1%/:exit==='trail'?/보호선/:/0.5%/);
  assert.equal(sale.cashAmount,sale.tacticalIntraday.netGoal.net);
+});
+
+for(const direction of ['UP','DOWN'])test(direction+' five-minute momentum uses observed prices and never sells an inverse on a timeout',()=>{
+ const {s,symbol,context}=fixture(direction);
+ executePaper(s,context());
+ const tick=(seconds,price)=>executePaper(s,context(now+seconds*1000,price,1e6,true)).find(x=>x.symbol===symbol&&x.side==='SELL');
+ assert.equal(tick(299,10015),undefined);
+ const sale=tick(300,10000);
+ if(direction==='UP')assert.match(sale.reason,/5분간/);
+ else assert.equal(sale,undefined);
+});
+test('earlier rally survives a pullback and a pre-fill signal price cannot qualify',()=>{
+ for(const rallied of [true,false]){
+  const {s,symbol,context}=fixture();
+  executePaper(s,context());
+  s.positions.find(p=>p.symbol===symbol).tacticalIntraday.high=10020;
+  executePaper(s,context(now+10000,rallied?10016:10000,1e6,true));
+  const sale=executePaper(s,context(now+301000,10001,1e6,true)).find(x=>x.symbol===symbol&&x.side==='SELL');
+  assert.equal(!!sale,!rallied);
+ }
+});
+test('stock cost gate rejects a marginal setup before ordering',()=>{
+ const {s,symbol,context}=fixture();
+ s.tacticalIntraday.signals[symbol].stop=9978;
+ assert.ok(!executePaper(s,context()).some(x=>x.symbol===symbol));
+ assert.match(s.tacticalIntraday.decisions.at(-1).reason,/왕복비용 2배/);
+});
+
+test('a wider spread cancels an unfilled stock order even within the absolute spread limit',()=>{
+ const {s,symbol,context}=fixture();
+ s.tacticalIntraday.signals[symbol].stop=9964;
+ planTacticalOrders(s,context());
+ const o=s.paperOrders.find(x=>x.symbol===symbol&&x.side==='BUY');
+ assert.equal(o.status,'PENDING');
+ const ctx=context(now+5000,10000,1e6,true);
+ ctx.books.get(symbol).bids[0].price=9986;
+ executePaper(s,ctx);
+ assert.equal(o.status,'CANCELED');
+ assert.match(o.note,/체결 직전.*왕복비용/);
+ assert.ok(!s.positions.some(p=>p.symbol===symbol));
 });

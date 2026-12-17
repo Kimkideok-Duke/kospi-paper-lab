@@ -36,3 +36,11 @@ test('US insufficient volume evidence takes half percent using current FX',()=>{
  assert.match(sale.reason,/0.5%/);
  assert.ok(sale.realized>=buy.cashAmount*.005&&sale.realized<buy.cashAmount*.01);
 });
+
+test('US stock checks native five-minute performance despite FX changes',()=>{
+ const {s,symbol}=tactical();
+ executeUs(s,context(symbol));
+ executeUs(s,context(symbol,now+MIN,100.3,1401,true));
+ const sale=executeUs(s,context(symbol,now+5*MIN,100.3,1401,true)).find(x=>x.symbol===symbol&&x.side==='SELL');
+ assert.match(sale.reason,/5분간/);
+});

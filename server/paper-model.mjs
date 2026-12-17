@@ -1,6 +1,6 @@
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
-import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice} from './tactical-intraday.mjs';
+import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
@@ -375,6 +375,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const bestAsk = Math.min(...(book.asks ?? []).map(l => Number(l.price)).filter(p => p > 0));
     const bestBid = Math.max(...(book.bids ?? []).map(l => Number(l.price)).filter(p => p > 0));
     if (!(Number.isFinite(bestAsk) && Number.isFinite(bestBid) && bestAsk >= bestBid && bestBid > 0)) { order.note = "비정상 호가로 대기"; continue; }
+    if(order.side==='BUY'&&isTactical(order)&&order.type==='주식'&&bestAsk<=order.limitPrice){
+      const check=tacticalExecutionPlan({type:order.type,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
+      if(!check.allowed){
+        order.status='CANCELED';
+        order.note='체결 직전 '+check.reason;
+        continue;
+      }
+    }
     const protective = order.side === 'SELL' && order.executionStyle !== 'RESTING_TAKE_PROFIT' && (allocation||order.source==='manual'||order.intraday||order.intradayLeverage||order.directional||order.inverse||/손절|보호 매도|추세 약화/.test(order.reason ?? '')||reversal);
     if (protective && levels.length &&
         time >= order.createdAt && time > (order.lastProtectionBook ?? -Infinity) &&

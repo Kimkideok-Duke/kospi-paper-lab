@@ -71,8 +71,24 @@ export const tacticalMarket=(m,previous)=>tacticalMarketAssessment(m,previous).d
 export function tacticalExecutionPlan(signal,config,market,entry,bid){
  const stop=signal.stop;if(![entry,bid,stop].every(Number.isFinite)||!(entry>stop&&stop>0&&bid>0&&entry>=bid))return{allowed:false,reason:'주문 가격·고정 손절 확인 실패'};
  const riskPct=(entry-stop)/entry,target=entry+2*(entry-stop),estimatedCostPct=(entry/bid-1)+(2*config.commissionBps+(market==='US'?2*config.fxSpreadBps:signal.type==='ETF'?0:config.taxBps))/10000;
- const allowed=riskPct<=.025&&2*riskPct>estimatedCostPct*1.25;
- return{allowed,reason:allowed?'실제 호가·상품별 비용 여유 확인':'손절 거리 또는 목표 대비 거래비용 여유 부족',reference:entry,initialStop:stop,stop,riskPct,target,estimatedCostPct,costBuffer:1.25};
+ const costBuffer=signal.type==='주식'?2:1.25;
+ const allowed=riskPct<=.025&&(signal.type==='주식'?2*riskPct>=estimatedCostPct*costBuffer:2*riskPct>estimatedCostPct*costBuffer);
+ return{allowed,reason:allowed?'실제 호가·상품별 비용 여유 확인':'손절 거리 또는 목표 대비 왕복비용 '+costBuffer+'배 여유 부족',reference:entry,initialStop:stop,stop,riskPct,target,estimatedCostPct,costBuffer};
+}
+// Track only post-fill native prices. Order creation prices can precede a fill.
+function stalledStock(p,q,now){
+ const t=p.tacticalIntraday;
+ if(p.type!=='주식'||t.direction!=='UP'||!Number.isFinite(p.entryTime))return false;
+ const deadline=p.entryTime+5*MIN;
+ const track=t.momentum5??={deadline,high:null};
+ if(q.time>=p.entryTime&&q.time<=deadline&&q.time<=now)
+  track.high=Math.max(track.high??0,q.price);
+ if(now<deadline||q.time<deadline)return false;
+ if(track.failed==null){
+  track.reference=p.entryUsd??p.entryPrice;
+  track.failed=track.high!=null&&track.high*1000<track.reference*1001;
+ }
+ return track.failed;
 }
 export function recordTacticalEntryPrice(p,o){
  if(o.tacticalIntraday?.entryPolicy!==TACTICAL_ENTRY_POLICY)return;
@@ -141,6 +157,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
  function sell(p,reason,goal){for(const o of s.paperOrders.filter(o=>active(o)&&o.symbol===p.symbol&&o.side==='BUY')){o.status='CANCELED';o.note='단타 청산 우선';}if(s.paperOrders.some(o=>active(o)&&o.symbol===p.symbol&&o.side==='SELL'))return;const q=quotes.get(p.symbol);if(!fresh(q))return;s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:p.symbol,name:p.name,type:p.type,side:'SELL',quantity:p.quantity,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:goal?.bid??q.price*.998,createdAt:now,expiresAt:now+5*MIN,executionStyle:'MARKETABLE_LIMIT',config:{...s.paperModel.config},strategyVersion:version,source:monitor?'monitor':'batch',reason,tacticalIntraday:{...structuredClone(p.tacticalIntraday),...(goal?{netGoal:goal}:{})}});}
  for(const o of s.paperOrders.filter(o=>active(o)&&o.side==='BUY'&&isTactical(o)))if(!regular||now>=end-5*MIN||!tacticalOrderAllowed(s,o,quotes.get(o.symbol),now)){o.status='CANCELED';o.note='단타 시장/신호/시간 재확인 실패';}
  for(const p of s.positions.filter(isTactical)){const q=quotes.get(p.symbol);if(!fresh(q))continue;const t=p.tacticalIntraday;t.high=Math.max(t.high??q.price,q.price);if(t.high>=t.reference*(1+t.riskPct))t.stop=Math.max(t.stop,t.high*(1-t.riskPct));const m=s.adaptiveStrategy?.assets?.[p.symbol]?.indicators;if(m?.status==='ready'&&now-m.asOf<=6*MIN&&m.barTime!==t.lastExitBar){t.lastExitBar=m.barTime;t.belowVwap=m.close<m.vwap?(t.belowVwap??0)+1:0;}
+  const stalled=stalledStock(p,q,now);
   const adaptiveExit=reviewExit(t,m,q,now,market==='KR'&&t.direction==='UP'&&p.type==='주식');
   const closing=marketDate(p.entryTime,market)!==marketDate(now,market)||!regular||now>=end-5*MIN;
   const quote=closing||q.price<=t.stop||t.belowVwap>=2?null:scalpBid(p,books.get(p.symbol),currency,now,start,netSale);
@@ -158,7 +175,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   const goal=quote&&t.profitGuard?.reason?quote:null;
   const reason=closing?'단타 마감/이월 잔량 청산':q.price<=t.stop?'단타 고정/추적 손절':
    t.belowVwap>=2?'단타 VWAP 이탈 2회':goal?t.profitGuard.reason:
-   t.profitGuard?null:adaptiveExit??(q.price>=t.target?'단타 2R 익절':null);
+   t.profitGuard?null:stalled?'일반주식 단타 5분간 매수가 대비 0.1% 상승 미달':adaptiveExit??(q.price>=t.target?'단타 2R 익절':null);
   if(reason)sell(p,reason,goal);
  }
  a.availableCash=tacticalCash(s,quotes,now);
