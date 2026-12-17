@@ -1,0 +1,302 @@
+{
+  "checkedAt": "2026-12-17T23:45:55.073Z",
+  "sourceCommit": "122eb01",
+  "forwardObservation": {
+    "name": "targetCost2",
+    "minPlannedTargetToEstimatedCost": 2,
+    "startsAtMarketDate": "2026-12-17",
+    "nextCompletedTradingDays": 5,
+    "freezeThreshold": true,
+    "newOrders": false,
+    "newQuotes": false,
+    "accountReplay": false,
+    "doesNotReplaceIndependentExecutionValidation": true
+  },
+  "scope": "Frozen threshold observation on actual stored paper trips. Policy changes and manual exits are separated. Not an account replay or independent execution validation.",
+  "promote": false,
+  "chosen": false,
+  "accountReplay": false,
+  "independentExecutionValidation": false,
+  "drawdown": null,
+  "opportunityCost": null,
+  "thresholdRetuned": false,
+  "policyInterventionConfound": true,
+  "markets": {
+    "KR": {
+      "completedDates": [
+        "2026-12-17"
+      ],
+      "completedDayCount": 1,
+      "remainingCompletedDays": 4,
+      "dates": {
+        "2026-12-16": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -40748,
+            "observedCostsKrw": 38163,
+            "wins": 2,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -40748,
+            "observedCostsKrw": 38163,
+            "wins": 2,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "priorExitPolicy": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -40748,
+            "observedCostsKrw": 38163,
+            "wins": 2,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "newProfitPolicy": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 6,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.097645,
+            "maximum": 5.196769
+          }
+        },
+        "2026-12-17": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": true,
+          "baseline": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -160915,
+            "observedCostsKrw": 74115,
+            "wins": 1,
+            "losses": 5,
+            "manualExits": 1
+          },
+          "retained": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -160915,
+            "observedCostsKrw": 74115,
+            "wins": 1,
+            "losses": 5,
+            "manualExits": 1
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "priorExitPolicy": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -160915,
+            "observedCostsKrw": 74115,
+            "wins": 1,
+            "losses": 5,
+            "manualExits": 1
+          },
+          "newProfitPolicy": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 6,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.142108,
+            "maximum": 2.740096
+          }
+        }
+      }
+    },
+    "US": {
+      "completedDates": [],
+      "completedDayCount": 0,
+      "remainingCompletedDays": 5,
+      "dates": {
+        "2026-12-16": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 9,
+            "observedRealizedKrw": -36462,
+            "observedCostsKrw": 63696,
+            "wins": 3,
+            "losses": 6,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 4,
+            "observedRealizedKrw": 19127,
+            "observedCostsKrw": 25958,
+            "wins": 2,
+            "losses": 2,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 5,
+            "observedRealizedKrw": -55589,
+            "observedCostsKrw": 37738,
+            "wins": 1,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "priorExitPolicy": {
+            "completedTrips": 9,
+            "observedRealizedKrw": -36462,
+            "observedCostsKrw": 63696,
+            "wins": 3,
+            "losses": 6,
+            "manualExits": 0
+          },
+          "newProfitPolicy": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 9,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 1.779059,
+            "maximum": 2.134747
+          }
+        },
+        "2026-12-17": {
+          "completedDay": false,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 7,
+            "observedRealizedKrw": -180798,
+            "observedCostsKrw": 119312,
+            "wins": 0,
+            "losses": 7,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 7,
+            "observedRealizedKrw": -180798,
+            "observedCostsKrw": 119312,
+            "wins": 0,
+            "losses": 7,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "priorExitPolicy": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "newProfitPolicy": {
+            "completedTrips": 7,
+            "observedRealizedKrw": -180798,
+            "observedCostsKrw": 119312,
+            "wins": 0,
+            "losses": 7,
+            "manualExits": 0
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 5,
+            "observedRealizedKrw": -97762,
+            "observedCostsKrw": 78572,
+            "wins": 0,
+            "losses": 5,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 7,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.018122,
+            "maximum": 2.5603
+          }
+        }
+      }
+    }
+  }
+}
