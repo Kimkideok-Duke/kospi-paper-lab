@@ -233,7 +233,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if(allocationSession)planAllocationOrders(state,{now,quotes,books,monitor,fx});
-  if(allocation)planTacticalOrders(state,{now,quotes,books,monitor:monitor||manual||event,sessionKind});
+  if(allocation)planTacticalOrders(state,{now,quotes,books,netSale:(p,price)=>amounts(price,p.quantity,'SELL',p.type,market,fx.rate,config).settlement,monitor:monitor||manual||event,sessionKind});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     if(!leverageBuyAllowed(state,o,market,now)){o.status='CANCELED';o.note='레버리지 당일매매 시간 또는 ETF 배율 확인 필요';continue;}

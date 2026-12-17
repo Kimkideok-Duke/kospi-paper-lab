@@ -6,7 +6,8 @@ const prior=(symbol,date,n=1)=>(raw.assets[symbol]??[]).filter(b=>b.date<date).s
 const days=cache.days.filter(d=>d!=='2026-11-19'),results={};
 import {barStrength as policy,exitLevels} from '../server/tactical-exit.mjs';
 const matched=process.argv.includes('--matched');
-const modes=matched?['old','adaptive']:['old','early','protect','both','adaptive','adaptiveWait'];
+const scalp=process.argv.includes('--scalp');
+const modes=scalp?['current','cap','5','10','15','unlimited']:matched?['old','adaptive']:['old','early','protect','both','adaptive','adaptiveWait'];
 for(const day of days){
 const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),previous=prior('069500',day)[0]?.close;
  const liquid=raw.stocks.filter(s=>s.type==='STOCK').map(s=>{const history=prior(s.symbol,day,20),amounts=history.map(b=>b.amount??b.close*b.volume).sort((a,b)=>a-b);return{symbol:s.symbol,close:history.at(-1)?.close,amount:history.length===20?amounts[10]:0};}).filter(x=>x.close>=1000&&x.amount>=1e9).sort((a,b)=>b.amount-a.amount).slice(0,30).map(s=>s.symbol);
@@ -28,7 +29,8 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(!(r>0&&r/buy<=.025&&2*r/buy>(fee+.001)*1.25&&Math.abs(buy/g.reference-1)<=.003))continue;
  for(const mode of modes){
  const key=mode+symbol;if(!matched&&next[key]>minute)continue;
- const dynamic=mode.startsWith('adaptive');
+ const quick=scalp&&mode!=='current';
+ const dynamic=scalp?dir==='UP':mode.startsWith('adaptive');
  if(mode==='adaptiveWait'&&key in next&&policy(m)!=='strong')continue;
  let strength=policy(m);
  const early=mode==='early'||mode==='both',protect=mode==='protect'||mode==='both';
@@ -40,11 +42,14 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(b.minute%5===0){let a=frame(symbol,b.minute).m;if(a.status==='ready')below=a.close<a.vwap?below+1:0;}
  const levels=exitLevels(buy,r,peak,fee+.003,strength);
  if(dynamic)stop=Math.max(stop,levels.floor);
- const target=dynamic?levels.target:buy+(early?Math.max(1.5*r,buy*(fee+.001)*1.25):2*r);
- if(q<=stop||q>=target||below>=2||b.minute>=375){
+ const standard=dynamic?levels.target:buy+(early?Math.max(1.5*r,buy*(fee+.001)*1.25):2*r);
+ const goal=buy*(1+fee+.01)/.9995;
+ const target=mode==='cap'?Math.min(goal,standard):quick?goal:standard;
+ if((quick&&i+1>=Number(mode))||q<=stop||q>=target||below>=2||b.minute>=375){
  const net=(bars[i+1].open*.9995/buy-1-fee)*10000;
  const k=(day<'2026-10-01'?'first':'last')+dir+mode;
  const z=results[k]??={n:0,sum:0,wins:0,minutes:0,repeat:0,loss:0};
+ if(scalp){z.hits=(z.hits??0)+Number(net>=100);z.hitMinutes=(z.hitMinutes??0)+(net>=100?i+1:0);}
  z.n++;z.sum+=net;z.wins+=+(net>0);z.minutes+=b.minute-minute;z.repeat+=+(key in next);z.loss+=Math.min(0,net);
  next[key]=b.minute+10;break;
  }
@@ -53,5 +58,5 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  }
  }
 }
-console.log('period/direction/model, count, sum bp, mean bp, win %, minutes, repeat, negative bp');
-for(const [k,z] of Object.entries(results))console.log(k,z.n,Math.round(z.sum),+(z.sum/z.n).toFixed(2),Math.round(z.wins/z.n*100),Math.round(z.minutes/z.n),z.repeat,Math.round(z.loss));
+console.log('period/direction/model, count, sum bp, mean bp, win %, minutes, repeat, negative bp, scalp only: net >=1% count and mean minutes');
+for(const [k,z] of Object.entries(results))console.log(k,z.n,Math.round(z.sum),+(z.sum/z.n).toFixed(2),Math.round(z.wins/z.n*100),Math.round(z.minutes/z.n),z.repeat,Math.round(z.loss),...(scalp?[z.hits,z.hits?Math.round(z.hitMinutes/z.hits):'-']:[]));

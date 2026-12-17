@@ -45,8 +45,27 @@ for(const direction of ['UP','DOWN'])test(direction+' weak candle early sale onl
  executePaper(s,context());
  const p=s.positions.find(p=>p.symbol===symbol);
  s.adaptiveStrategy.assets[symbol].indicators={...bar,close:9999};
- const fills=executePaper(s,context(now+5000,10150,1e6,true));
+ const ctx=context(now+5000,direction==='UP'?10140:10150,1e6,true);ctx.books.get(symbol).bids[0].price=direction==='UP'?10122:10105;
+ const fills=executePaper(s,ctx);
  const sale=fills.find(x=>x.symbol===symbol&&x.side==='SELL');
  if(direction==='UP')assert.match(sale.reason,/조기 익절/);
  else {assert.equal(sale,undefined);assert.equal(p.tacticalIntraday.shadowExit.price,10150);}
+});
+
+for(const direction of ['UP','DOWN'])test(direction+' net 1% uses sale proceeds, remaining cost and fresh bid before 2R',()=>{
+ const {s,symbol,context}=fixture(direction);
+ executePaper(s,context());
+ const p=s.positions.find(p=>p.symbol===symbol),basis=p.costKrw;
+ const run=(time,price,stale=false)=>{
+   const ctx=context(time,price,1e6,true);
+   if(stale)ctx.books.get(symbol).timestamp=new Date(time-31000).toISOString();
+   return executePaper(s,ctx).find(x=>x.symbol===symbol&&x.side==='SELL');
+ };
+ assert.equal(run(now+5000,10111),undefined);
+ assert.equal(run(now+10000,10150,true),undefined);
+ assert.equal(s.paperOrders.some(o=>o.symbol===symbol&&o.side==='SELL'),false);
+ const sale=run(now+15000,10150);
+ assert.match(sale.reason,/순수익 1%/);
+ assert.ok(sale.realized>=basis*.01);
+ assert.equal(sale.tacticalIntraday.netGoal.net,sale.cashAmount);
 });
