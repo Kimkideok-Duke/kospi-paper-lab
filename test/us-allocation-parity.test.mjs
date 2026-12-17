@@ -22,9 +22,17 @@ for(const direction of ['UP','DOWN'])test('US '+direction+' scalp includes both 
  const {s,symbol}=tactical(direction);
  const buy=executeUs(s,context(symbol)).find(x=>x.symbol===symbol&&x.side==='BUY');
  const run=(time,rate)=>executeUs(s,context(symbol,time,101.5,rate,true)).find(x=>x.symbol===symbol&&x.side==='SELL');
- assert.equal(run(now+5000,1400),undefined);
+ assert.equal(run(now+5000,1390),undefined);
  const sale=run(now+10000,1405);
  assert.match(sale.reason,/순수익 1%/);
  assert.ok(sale.realized>=buy.cashAmount*.01);
  assert.equal(sale.cashAmount,sale.tacticalIntraday.netGoal.net);
+});
+
+test('US insufficient volume evidence takes half percent using current FX',()=>{
+ const {s,symbol}=tactical();
+ const buy=executeUs(s,context(symbol)).find(t=>t.symbol===symbol&&t.side==='BUY');
+ const sale=executeUs(s,context(symbol,now+5000,101.5,1400,true)).find(t=>t.symbol===symbol&&t.side==='SELL');
+ assert.match(sale.reason,/0.5%/);
+ assert.ok(sale.realized>=buy.cashAmount*.005&&sale.realized<buy.cashAmount*.01);
 });

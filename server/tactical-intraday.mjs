@@ -1,6 +1,6 @@
 // Explicit opt-in KR paper sleeve. Signals use completed bars; the existing executor owns all fills.
 import {scalpEntry,scalpCheck} from './scalp-entry.mjs';
-import {reviewExit} from './tactical-exit.mjs';
+import {reviewExit,profitGuard} from './tactical-exit.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
 import {observeCandles} from './adaptive-strategy.mjs';
 import {liquidityDecision,updateLiquidityRankings} from './liquidity-policy.mjs';
@@ -133,7 +133,7 @@ function scalpBid(p,book,currency,now,start,netSale){
  const ask=Math.min(...(book.asks??[]).map(l=>Number(l.price)));
  if(!(Number.isFinite(ask)&&bid>0&&ask>=bid))return null;
  const net=netSale(p,bid);
- return net*100>=101*p.costKrw?{bid,net,basis:p.costKrw,time}:null;
+ return {bid,net,basis:p.costKrw,time};
 }
 export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSale}){
  if(!tacticalEnabled(s))return;syncTacticalEntryPolicy(s,now);const market=marketOf(s),currency=currencyOf(s),rate=rateOf(s,now),version=s.tacticalIntraday.version;const a=s.tacticalIntraday,r=regularOf(s),start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime),regular=(!sessionKind||sessionKind==='REGULAR')&&now>=start&&now<end;
@@ -143,8 +143,22 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
  for(const p of s.positions.filter(isTactical)){const q=quotes.get(p.symbol);if(!fresh(q))continue;const t=p.tacticalIntraday;t.high=Math.max(t.high??q.price,q.price);if(t.high>=t.reference*(1+t.riskPct))t.stop=Math.max(t.stop,t.high*(1-t.riskPct));const m=s.adaptiveStrategy?.assets?.[p.symbol]?.indicators;if(m?.status==='ready'&&now-m.asOf<=6*MIN&&m.barTime!==t.lastExitBar){t.lastExitBar=m.barTime;t.belowVwap=m.close<m.vwap?(t.belowVwap??0)+1:0;}
   const adaptiveExit=reviewExit(t,m,q,now,market==='KR'&&t.direction==='UP'&&p.type==='주식');
   const closing=marketDate(p.entryTime,market)!==marketDate(now,market)||!regular||now>=end-5*MIN;
-  const goal=closing||q.price<=t.stop||t.belowVwap>=2?null:scalpBid(p,books.get(p.symbol),currency,now,start,netSale);
-  const reason=closing?'단타 마감/이월 잔량 청산':goal?'초단타 순수익 1% 도달':adaptiveExit??(q.price<=t.stop?'단타 고정/추적 손절':q.price>=t.target?'단타 2R 익절':t.belowVwap>=2?'단타 VWAP 이탈 2회':null);
+  const quote=closing||q.price<=t.stop||t.belowVwap>=2?null:scalpBid(p,books.get(p.symbol),currency,now,start,netSale);
+  if(quote){
+   const bps=(quote.net-quote.basis)*10000/quote.basis;
+   const guard=profitGuard(t.profitGuard,bps,t.exitReview?.strength,t.direction==='DOWN'?25:10);
+   if(guard){
+    t.profitGuard=guard;
+    // Do not let a partial entry change the protected basis.
+    for(const o of s.paperOrders)if(active(o)&&o.side==='BUY'&&o.symbol===p.symbol&&isTactical(o)){
+     o.status='CANCELED';o.note='초단타 수익 보호 시작 · 매수 잔량 취소';
+    }
+   }
+  }
+  const goal=quote&&t.profitGuard?.reason?quote:null;
+  const reason=closing?'단타 마감/이월 잔량 청산':q.price<=t.stop?'단타 고정/추적 손절':
+   t.belowVwap>=2?'단타 VWAP 이탈 2회':goal?t.profitGuard.reason:
+   t.profitGuard?null:adaptiveExit??(q.price>=t.target?'단타 2R 익절':null);
   if(reason)sell(p,reason,goal);
  }
  a.availableCash=tacticalCash(s,quotes,now);
@@ -160,7 +174,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   const desired=Math.min(Math.floor(budget/(limit*rate*(1+(config.commissionBps+(market==='US'?config.fxSpreadBps:0))/10000))),askCapacity,bidCapacity,Math.floor((m?.turnover5??0)*.01/limit),Math.floor((m?.turnover15??0)*.003/limit));if(!(desired>0)){decision(s,g.symbol,'order',budget<=0?'배분 목표/예약금 제외 가용 현금 없음':'현금·호가 잔량·절대 거래대금 대비 주문 수량 부족',now);continue;}
   const liq=liquidityDecision(s,g,now,{book,quantity:desired,price:limit,requireBook:true});if(!liq.allowed){decision(s,g.symbol,'liquidity',liq.reason,now);continue;}
   const execution=tacticalExecutionPlan(g,config,market,limit,bestBid);if(!execution.allowed){decision(s,g.symbol,'cost',execution.reason,now,{estimatedCostPct:execution.estimatedCostPct??null});continue;}
-  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN),executionStyle:'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(market==='KR'?':scalp-v1':''),source:'batch',reason:'초단타 순수익 1% 목표 · '+g.kind+' · '+(g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+' 청산/당일청산',liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
+  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN),executionStyle:'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(market==='KR'?':scalp-v1':''),source:'batch',reason:'초단타 순수익 0.5% 보호·강세 시 1% 목표 · '+g.kind+' · '+(g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+' 청산/당일청산',liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
   if(market==='KR')break;
  }
 }

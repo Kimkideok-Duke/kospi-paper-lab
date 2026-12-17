@@ -40,16 +40,16 @@ test('volume and completed candle strength select targets with a cost floor',()=
  reviewExit(t,bar,{price:101},now,true);
  assert.equal(t.stop,100.65);
 });
-for(const direction of ['UP','DOWN'])test(direction+' weak candle early sale only for domestic stock, inverse records comparison',()=>{
+for(const direction of ['UP','DOWN'])test(direction+' weak candle still records the correct comparison mode at net exit',()=>{
  const {s,symbol,context}=fixture(direction);
  executePaper(s,context());
  const p=s.positions.find(p=>p.symbol===symbol);
  s.adaptiveStrategy.assets[symbol].indicators={...bar,close:9999};
- const ctx=context(now+5000,direction==='UP'?10140:10150,1e6,true);ctx.books.get(symbol).bids[0].price=direction==='UP'?10122:10105;
+ const ctx=context(now+5000,10150,1e6,true);
  const fills=executePaper(s,ctx);
  const sale=fills.find(x=>x.symbol===symbol&&x.side==='SELL');
- if(direction==='UP')assert.match(sale.reason,/조기 익절/);
- else {assert.equal(sale,undefined);assert.equal(p.tacticalIntraday.shadowExit.price,10150);}
+ assert.ok(sale);assert.equal(p.tacticalIntraday.exitReview.mode,direction==='UP'?'active':'observe');
+ if(direction==='DOWN')assert.equal(p.tacticalIntraday.shadowExit.price,10150);
 });
 
 for(const direction of ['UP','DOWN'])test(direction+' net 1% uses sale proceeds, remaining cost and fresh bid before 2R',()=>{
@@ -61,7 +61,7 @@ for(const direction of ['UP','DOWN'])test(direction+' net 1% uses sale proceeds,
    if(stale)ctx.books.get(symbol).timestamp=new Date(time-31000).toISOString();
    return executePaper(s,ctx).find(x=>x.symbol===symbol&&x.side==='SELL');
  };
- assert.equal(run(now+5000,10111),undefined);
+ assert.equal(run(now+5000,10055),undefined);
  assert.equal(run(now+10000,10150,true),undefined);
  assert.equal(s.paperOrders.some(o=>o.symbol===symbol&&o.side==='SELL'),false);
  const sale=run(now+15000,10150);
@@ -89,4 +89,33 @@ test('ranking selects a stronger lower-ranked stock and discards old signals',()
  assert.deepEqual(executePaper(s,ctx).filter(t=>t.tacticalIntraday).map(t=>t.symbol),[other]);
  const f=fixture();f.s.tacticalIntraday.signals[f.symbol].barTime=now-121000;
  assert.ok(!executePaper(f.s,f.context()).some(t=>t.tacticalIntraday));
+});
+
+import {profitGuard} from '../server/tactical-exit.mjs';
+test('net thresholds, weakening volume and trailing high cannot reset protection',()=>{
+ assert.equal(profitGuard(null,49.99,'strong'),null);
+ const start=profitGuard(null,50,'strong');
+ assert.equal(start.reason,null);
+ assert.equal(profitGuard(start,50,'strong').reason,null);
+ assert.match(profitGuard(start,49,'strong').reason,/보호선/);
+ for(const state of ['normal','weak','unknown'])assert.match(profitGuard(null,50,state).reason,/0.5%/);
+ const peak=profitGuard(start,91,'strong',25);
+ assert.equal(peak.floor,66);
+ assert.equal(profitGuard(peak,70,'strong',25).floor,66);
+ assert.match(profitGuard(peak,66,'strong',25).reason,/보호선/);
+ assert.match(profitGuard(peak,100,'strong',25).reason,/1%/);
+});
+for(const exit of ['weak','trail','full','stale'])test('net 0.5% holds only on strong volume and trend then exits on '+exit,()=>{
+ const {s,symbol,context}=fixture();
+ executePaper(s,context());
+ const p=s.positions.find(p=>p.symbol===symbol),asset=s.adaptiveStrategy.assets[symbol];
+ asset.indicators={...bar};
+ const run=(delay,price)=>executePaper(s,context(now+delay,price,1e6,true)).find(t=>t.symbol===symbol&&t.side==='SELL');
+ assert.equal(run(5000,10120),undefined);
+ assert.ok(p.tacticalIntraday.profitGuard.floor>50);
+ if(exit==='weak')asset.indicators.rvol=.9;
+ if(exit==='stale')asset.indicators.barTime=now-400000;
+ const sale=run(10000,exit==='full'?10155:exit==='trail'?10105:10120);
+ assert.match(sale.reason,exit==='full'?/1%/:exit==='trail'?/보호선/:/0.5%/);
+ assert.equal(sale.cashAmount,sale.tacticalIntraday.netGoal.net);
 });

@@ -4,9 +4,10 @@ const root=join(process.env.LOCALAPPDATA,'MarketLab');
 const cachePath=resolve('../marketlab-candle-backtest/outputs/research/candle-cache/0fcfcae6cb81c0c9cdc085b7bfe040af493068e92ab72b207b844b8ebfafca2f/cache.json'),cacheBytes=await readFile(cachePath),cache=JSON.parse(cacheBytes),rawBytes=await readFile(join(root,'equity-extension-2026-12-10/daily-native.json')),raw=JSON.parse(rawBytes);
 const prior=(symbol,date,n=1)=>(raw.assets[symbol]??[]).filter(b=>b.date<date).slice(-n),indexOf=new Map(cache.stocks.map((s,i)=>[s.symbol,i]));
 const days=cache.days.filter(d=>d!=='2026-11-19'),results={};
-import {barStrength as policy,exitLevels} from '../server/tactical-exit.mjs';
+import {barStrength as policy,exitLevels,profitGuard} from '../server/tactical-exit.mjs';
 import {scalpEntry,scalpCheck} from '../server/scalp-entry.mjs';
-const modes=['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
+const guards=process.argv.includes('--guard');
+const modes=guards?['100','50','trail10','trail15','trail25']:['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
 const rotate=process.argv.includes('--rotate');
 for(const day of days){
 const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),previous=prior('069500',day)[0]?.close;
@@ -31,7 +32,7 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  for(const mode of modes){
  const sorted=mode==='current'?[...candidates].sort((a,b)=>liquid.indexOf(a.symbol)-liquid.indexOf(b.symbol)):candidates.filter(c=>c.profile).sort((a,b)=>b.profile.score-a.profile.score);
  for(const {symbol,profile,g,m} of sorted){
- if(mode==='deployed'&&scalpCheck(dir,profile))continue;
+ if((guards||mode==='deployed')&&scalpCheck(dir,profile))continue;
  if(mode==='combined'&&!(profile.movement&&profile.firm)||mode==='volume'&&!profile.active||['movement','impulse','firm'].includes(mode)&&!profile[mode])continue;
  if(mode==='quiet'&&profile.active||mode==='hold'&&(profile.active||!profile.firm)||mode==='cool'&&(profile.active||!profile.movement)||mode==='calm'&&(profile.rvol>1.5||profile.body>1||profile.location<.5)||mode==='base'&&(profile.active||profile.body>1||profile.location<.5))continue;
  const key=mode+symbol;if(next[key]>minute)continue;
@@ -42,6 +43,7 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(!(r>0&&r/buy<=.025&&2*r/buy>(fee+.001)*1.25&&Math.abs(buy/g.reference-1)<=.003))break;
  const dynamic=dir==='UP';
  let strength=policy(m);
+ let guard=null,held=false;
  let peak=buy,stop=g.stop,below=0;
  for(let i=0;i<bars.length-1;i++){
  const b=bars[i],q=b.close;peak=Math.max(peak,q);
@@ -52,12 +54,18 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(dynamic)stop=Math.max(stop,levels.floor);
  const standard=dynamic?levels.target:buy+2*r;
  const goal=buy*(1+fee+.01)/.9995;
- const target=Math.min(goal,standard);
- if(q<=stop||q>=target||below>=2||b.minute>=375){
+ const bps=(q*.9995/buy-1-fee)*10000;
+ if(mode.startsWith('trail')){
+   guard=profitGuard(guard,bps,strength,Number(mode.slice(5)));
+   if(guard&&!guard.reason)held=true;
+ }
+ const target=mode==='50'?Math.min(standard,buy*(1+fee+.005)/.9995):guard?Infinity:Math.min(goal,standard);
+ if(guard?.reason||q<=stop||q>=target||below>=2||b.minute>=375){
  const net=(bars[i+1].open*.9995/buy-1-fee)*10000;
  const k=(day<'2026-10-01'?'first':'last')+dir+mode;
  const z=results[k]??={n:0,sum:0,wins:0,minutes:0,repeat:0,loss:0};
  {z.hits=(z.hits??0)+Number(net>=100);z.hitMinutes=(z.hitMinutes??0)+(net>=100?i+1:0);}
+ if(guards){z.half=(z.half??0)+Number(net>=50);z.held=(z.held??0)+Number(held);z.slip=(z.slip??0)+Number(!!guard&&net<50);}
  z.n++;z.sum+=net;z.wins+=+(net>0);z.minutes+=b.minute-minute;z.repeat+=+(key in next);z.loss+=Math.min(0,net);
  next[key]=b.minute+10;break;
  }
@@ -67,5 +75,6 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  }
  }
 }
+if(guards){console.log(JSON.stringify(results));process.exit(0);}
 console.log('period/direction/model, count, sum bp, mean bp, win %, minutes, repeat, negative bp, scalp only: net >=1% count and mean minutes');
 for(const [k,z] of Object.entries(results))if(!process.argv.includes("--brief")||/current|deployed/.test(k))console.log(k,z.n,Math.round(z.sum),+(z.sum/z.n).toFixed(2),Math.round(z.wins/z.n*100),Math.round(z.minutes/z.n),z.repeat,Math.round(z.loss),...[z.hits,z.hits?Math.round(z.hitMinutes/z.hits):'-']);
