@@ -1,3 +1,4 @@
+import {tradeQuoteFresh} from './quote-valuation.mjs';
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
@@ -520,9 +521,11 @@ async function runMonitor(env, now = Date.now()) {
           const allowedSymbols=nxtSession?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usExtended?new Set(await usExtendedEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
           if(allowedSymbols)tradingSymbols=tradingSymbols.filter(symbol=>allowedSymbols.has(symbol));
           for (const symbol of tradingSymbols) {
+            if (!tradeQuoteFresh(quotes.get(symbol),Date.now(),start)) {
+              alertPaper(draft, "stale-quote:" + symbol, symbol + " 시세 지연으로 해당 종목만 체결을 보류했습니다.", now);
+              continue;
+            }
             books.set(symbol, await reads.get("orderbook", { symbol }));
-            const q = quotes.get(symbol);
-            if (!q || Date.now() - q.time > 90_000 || q.time < start) alertPaper(draft, "stale-quote:" + symbol, symbol + "의 최신 정규장 시세가 없어 체결을 보류했습니다.", now);
           }
           const finish = Date.now();
           if(market==='KR')observeClosingStudy(draft,quotes,finish);
@@ -542,9 +545,8 @@ async function runMonitor(env, now = Date.now()) {
             const index = (await reads.get("market-indicators/prices", { symbols: "KOSPI" }))?.find(row => row.symbol === "KOSPI");
             if (index) benchmarks.push({ symbol: "KOSPI", name: "코스피", price: Number(index.lastPrice), time: Date.parse(index.timestamp), fx: 1 });
           }
-          draft.operations.quoteFresh = tradingSymbols.every(symbol => {
-            const q = quotes.get(symbol); return q && q.time >= start && q.time <= finish + 3000 && finish - q.time <= 90000;
-          });
+          draft.operations.staleSymbols = tradingSymbols.filter(symbol => !tradeQuoteFresh(quotes.get(symbol),finish,start));
+          draft.operations.quoteFresh = draft.operations.staleSymbols.length === 0;
           draft.operations.status = draft.operations.quoteFresh ? "monitoring" : "stale";
           const validTimes = [...quotes.values()].filter(q => q.time >= start && q.time <= finish + 3000 && finish - q.time <= 90000).map(q => q.time);
           if (validTimes.length) draft.operations.lastQuote = Math.max(...validTimes);

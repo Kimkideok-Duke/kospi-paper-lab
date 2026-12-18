@@ -1,3 +1,4 @@
+import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {executeScalp,scalpSymbols,splitSignals} from './scalp-ledger.mjs';
 import {allocationAssets,allocationMarket,allocationRegular,refreshAllocationDaily,allocationWindow} from './regime-allocation.mjs';
 import {quoteMap,execute,account} from './engine.mjs';
@@ -26,7 +27,7 @@ export async function scanAllocation(state,slot,client,now){
  await prepareTacticalScan(state,slot,client,{now:Date.now(),start,end,quotes});
  if(!slot.manual&&!slot.event&&!slot.review)splitSignals(state,Date.now());
  const tacticalSymbols=tacticalEnabled(state)?Object.values(state.tacticalIntraday.signals).filter(g=>Date.now()-g.time<=360000).map(g=>g.symbol):[];
- for(const symbol of [...new Set([...state.positions.map(p=>p.symbol),...(target?[target.symbol]:[]),...tacticalSymbols,...scalpSymbols(state,true),...state.paperOrders.filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])])books.set(symbol,await client.get('orderbook',{symbol},true));
+ for(const symbol of [...new Set([...state.positions.map(p=>p.symbol),...(target?[target.symbol]:[]),...tacticalSymbols,...scalpSymbols(state,true),...state.paperOrders.filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(o=>o.symbol)])])if(tradeQuoteFresh(quotes.get(symbol),Date.now(),start))books.set(symbol,await client.get('orderbook',{symbol},true));
  if(market==='US'&&Date.now()>=fx.until-1000){fx=validFx(await client.get('exchange-rate',{baseCurrency:'USD',quoteCurrency:'KRW'}),Date.now());state.fx=fx;}
  const finish=Date.now();markPaper(state,market,quotes,fx,finish);const before=market==='US'?usAccount(state).total:account(state).total;
  const trades=market==='US'?executeUs(state,{now:finish,slot:{...slot,regularStart:start,regularEnd:end,sessionKind:'REGULAR'},quotes,books,fx,candidates:[],event:slot.event}):execute(state,{now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,candidates:[],manual:slot.manual,event:slot.event});

@@ -432,7 +432,7 @@ function renderAnalytics(s) {
   const staleHeartbeat = health?.batchEnabled && health.lastMonitorTick && Date.now() - health.lastMonitorTick > 120000;
   setText("#server-health", failure ? "서버 연결 실패" : health ? staleHeartbeat ? "서버 감시 지연" : "서버 응답 정상 · " + stamp(health.now) : "서버 상태 확인 중");
   const ops = a.operations ?? {};
-  setText("#monitor-health", "분석 5분 · 보유 감시 5초 · " + ({ closed: "거래 세션 외 대기", monitoring: "감시 중", waiting: "API 연결 대기", error: "감시 오류", stale: "시세 지연", finished: "기간 종료" }[ops.status] ?? "초기화 대기") + (ops.lastMonitor ? " · " + stamp(ops.lastMonitor) : ""));
+  setText("#monitor-health", "분석 5분 · 보유 감시 5초 · " + ({ closed: "거래 세션 외 대기", monitoring: "감시 중", waiting: "API 연결 대기", error: "감시 오류", stale: ops.staleSymbols?.length ? "시세 지연 · "+ops.staleSymbols.join(", ")+"만 체결 보류" : "시세 지연", finished: "기간 종료" }[ops.status] ?? "초기화 대기") + (ops.lastMonitor ? " · " + stamp(ops.lastMonitor) : ""));
   $("#server-health").className = failure || staleHeartbeat ? "loss" : "";
   const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";

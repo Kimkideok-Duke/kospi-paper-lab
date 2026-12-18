@@ -1,3 +1,4 @@
+import {tradeQuoteFresh,lastValueKrw} from './quote-valuation.mjs';
 // Opt-in KR/US paper allocation. No broker order/API credentials or automatic tenant activation.
 import {marketDate} from './strategy-policy.mjs';
 import {stageBuyAllowed,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
@@ -53,8 +54,8 @@ export async function refreshAllocationDaily(s,client,date,now){if(!allocationEn
 }
 export function allocationView(s){if(!allocationEnabled(s))return null;const a=s.regimeAllocation;return {enabled:true,version:a.version,model:a.model,status:a.status,signalDate:a.signalDate,sourceDate:a.signal?.sourceDate??null,weights:a.weights,volatilityPct:a.signal?.volatilityPct??null,leader:a.leader,ready:a.signal?.ready===true,assets:allocationAssets(s),market:allocationMarket(s),variant:a.operatingVariant,appliedAt:a.appliedAt};}
 export function allocationWindow(s,now){const day=s.calendar?.result?.today,r=allocationRegular(s),start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);return day?.date===marketDate(now,allocationMarket(s))&&now>=start&&now<end-300000;}
-const total=s=>s.cash+s.positions.reduce((v,p)=>v+p.price*p.quantity,0);
-export function planAllocationOrders(s,{now,quotes,books,monitor=false,fx={rate:1}}){const market=allocationMarket(s),currency=currencyOf(s),version=versionOf(s),assets=allocationAssets(s),codes=assets.map(x=>x.symbol),rate=market==='US'?fx.rate:1,regular=allocationRegular(s);const a=s.regimeAllocation,date=marketDate(now,market),valid=a.signal?.ready&&a.signalDate===date,canBuy=valid&&date>a.activationDate&&allocationWindow(s,now),fresh=q=>q&&q.time<=now+3000&&now-q.time<=90000&&marketDate(q.time,market)===date;
+const total=s=>s.cash+s.positions.reduce((v,p)=>v+lastValueKrw(p),0);
+export function planAllocationOrders(s,{now,quotes,books,monitor=false,fx={rate:1}}){const market=allocationMarket(s),currency=currencyOf(s),version=versionOf(s),assets=allocationAssets(s),codes=assets.map(x=>x.symbol),rate=market==='US'?fx.rate:1,regular=allocationRegular(s);const a=s.regimeAllocation,date=marketDate(now,market),valid=a.signal?.ready&&a.signalDate===date,canBuy=valid&&date>a.activationDate&&allocationWindow(s,now),fresh=q=>tradeQuoteFresh(q,now,Date.parse(regular?.startTime))&&marketDate(q.time,market)===date;
  a.usage??={};if(a.usage.date!==date)a.usage={date,buys:{}};
  for(const o of s.paperOrders.filter(active))if(o.side==='BUY'&&!isTactical(o)&&(!o.regimeAllocation||!canBuy||!(a.weights[o.symbol]>0))){o.status='CANCELED';o.note='자산배분 목표/완료 일봉/적용 시점 재확인';}
  const equity=total(s),targetQuant={};for(const code of codes){const q=quotes.get(code);if(fresh(q))targetQuant[code]=valid?Math.floor(equity*(a.weights[code]??0)/(q.price*rate)):null;}
@@ -71,8 +72,8 @@ export function planAllocationOrders(s,{now,quotes,books,monitor=false,fx={rate:
    if(valid||protect)order(p,'SELL',p.quantity,protect?'기존 보호선/당일청산 유지 보호 매도':'기존 전략 보유분 전환 보호 매도');continue;}
   if(valid){const desired=targetQuant[p.symbol];if(desired!=null&&(desired===0||p.quantity*q.price*rate/equity-(a.weights[p.symbol]??0)>=.03))order(p,'SELL',Math.max(0,p.quantity-desired),'대응형 자산배분 일별 추세 위험/목표 비중 축소');}
  }
- // A rotation buys only after actual old holdings/sell proceeds have cleared.
- if(!canBuy||s.positions.some(p=>!isTactical(p)&&p.regimeAllocation?.version!==version)||s.paperOrders.some(o=>active(o)&&o.side==='SELL')||!s.positions.every(p=>fresh(quotes.get(p.symbol))))return;
+ // Only fresh exits take priority. Pending sales never count as available cash.
+ if(!canBuy||s.positions.some(p=>!isTactical(p)&&p.regimeAllocation?.version!==version&&fresh(quotes.get(p.symbol)))||s.paperOrders.some(o=>active(o)&&o.side==='SELL'&&fresh(quotes.get(o.symbol))))return;
  for(const stock of assets){const w=a.weights[stock.symbol]??0,q=quotes.get(stock.symbol),p=s.positions.find(p=>p.symbol===stock.symbol),eligibility=a.eligibility?.[stock.symbol];if(!(w>0)||!fresh(q)||a.metadata[stock.symbol]?.date!==date||!eligibility?.allowed||eligibility.date!==date||marketDate(eligibility.time,market)!==date||!(eligibility.lower>0&&eligibility.upper>eligibility.lower&&q.price>eligibility.lower&&q.price<eligibility.upper)||(s.manualSaleBlocks?.[stock.symbol]?.until??0)>now||(s.eventWatch?.blocks?.[stock.symbol]?.until??0)>now)continue;
   const book=books.get(stock.symbol),stamp=Date.parse(book?.timestamp),ask=Math.min(...(book?.asks??[]).filter(x=>+x.volume>0).map(x=>+x.price)),bid=Math.max(...(book?.bids??[]).filter(x=>+x.volume>0).map(x=>+x.price));if(book?.currency!==currency||!Number.isFinite(stamp)||now-stamp>30000||stamp>now+3000||!(bid>0&&ask>=bid&&(ask/bid-1)<=.002))continue;
   const stage=p?a.stageApprovals?.[stock.symbol]:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now};if(p&&(!stage||!stageBuyAllowed(s,{...stock,stagedEntry:stage,isAddition:true},p,q,{now,market,fx:rate,plan:adaptiveBuyPlan(s,stock,now)})))continue;

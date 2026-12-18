@@ -36,3 +36,13 @@ test('allocation forward measurement rejects early/stale/future/late or differen
 });
 test('legacy stop remains effective while replacement daily information is missing',()=>{const s=state();s.regimeAllocation.signal.ready=false;s.positions=[{symbol:'069500',name:'old',type:'ETF',quantity:1,price:10000,entry:11000,entryPrice:11000,costKrw:11000,nativeCost:11000,quoteTime:now,adaptive:{stopPrice:10500}}];assert.ok(executePaper(s,context()).some(t=>t.side==='SELL'));});
 test('high-volatility target matches research scaling as well as leader selection',()=>{const dates=Array.from({length:150},(_,i)=>new Date(Date.UTC(2026,6,1+i)).toISOString().slice(0,10)),at=149,data={dates,assets:Object.fromEntries(ASSET_CODES.map((symbol,j)=>{let close=10000;return[symbol,dates.map((date,i)=>(close*=1+.009+j*.0001+Math.sin(i*2)*.06,{date,close,volume:1e5}))];}))},s=state();s.calendar.result.previousBusinessDay.date=dates[at-1];s.regimeAllocation.assets=Object.fromEntries(ALLOCATION_ASSETS.map(x=>[x.symbol,data.assets[x.symbol].slice(0,at)]));const live=allocationSignal(s,dates[at]),research=responseWeights(data,RESPONSES.find(x=>x.id==='response-08'),at,{responseState:{events:[]}});assert.ok(Object.values(live.weights)[0]<1);assert.deepEqual(live.weights,research);});
+
+test('a delayed old allocation does not block a different fresh target or fund it with unsold proceeds',()=>{
+ const s=state(),ctx=context();
+ s.positions.push({symbol:'148070',quantity:35,price:110000,entry:110000,quoteTime:now-100000,regimeAllocation:{version:ALLOCATION_VERSION}});
+ s.cash=6150000;
+ const fills=executePaper(s,ctx);
+ assert.ok(fills.some(t=>t.symbol==='069500'&&t.side==='BUY'));
+ assert.ok(!fills.some(t=>t.symbol==='148070'));
+ assert.ok(s.cash>=0&&s.positions[0].quantity===35);
+});

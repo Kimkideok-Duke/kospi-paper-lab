@@ -1,3 +1,4 @@
+import {tradeQuoteFresh,lastValueKrw} from './quote-valuation.mjs';
 // Explicit opt-in KR paper sleeve. Signals use completed bars; the existing executor owns all fills.
 import {MODEL,RUNNER,openingMetrics,longEtfs,longEquityETF,runnerSignal,canWait} from './momentum-entry.mjs';
 import {scalpEntry,scalpCheck,confirmedBreakout,BREAKOUT} from './scalp-entry.mjs';
@@ -102,7 +103,14 @@ export function recordTacticalEntryPrice(p,o){
 }
 export function tacticalCash(s,quotes,now){
  const market=marketOf(s),rate=rateOf(s,now);if(!Number.isFinite(rate))return 0;const a=s.regimeAllocation,date=marketDate(now,market);if(!a?.signal?.ready||a.signalDate!==date)return 0;
- let equity=s.cash;const allocated={};for(const p of s.positions){const q=quotes.get(p.symbol);if(!q||q.time>now+3000||now-q.time>90000||!(q.price>0))return 0;equity+=q.price*p.quantity*rate;if(p.regimeAllocation)allocated[p.symbol]=(allocated[p.symbol]??0)+q.price*p.quantity*rate;}
+ const start=Date.parse(regularOf(s)?.startTime);
+ let equity=s.cash;const allocated={};
+ for(const p of s.positions){
+  const q=quotes.get(p.symbol);
+  const value=tradeQuoteFresh(q,now,start)?q.price*p.quantity*rate:lastValueKrw(p);
+  equity+=value;
+  if(p.regimeAllocation)allocated[p.symbol]=(allocated[p.symbol]??0)+value;
+ }
  const weights=Object.values(a.weights??{});if(weights.some(w=>!Number.isFinite(w)||w<0)||weights.reduce((n,w)=>n+w,0)>1.000001)return 0;
  const gap=Object.entries(a.weights??{}).reduce((n,[symbol,w])=>n+Math.max(0,equity*w-(allocated[symbol]??0)),0),fee=((s.paperModel.config.commissionBps??0)+(market==='US'?s.paperModel.config.fxSpreadBps??0:0))/10000;
  let allocationReserved=0,otherReserved=0;for(const o of s.paperOrders.filter(o=>active(o)&&o.side==='BUY')){const n=Math.ceil(o.limitPrice*rate*(o.quantity-o.filledQuantity)*(1+fee));if(o.regimeAllocation)allocationReserved+=n;else otherReserved+=n;}
@@ -227,7 +235,7 @@ export function tacticalOrderAllowed(s,o,q,now){
   now>=g.start+35*MIN&&now<end-30*MIN;
  if(g?.kind===BREAKOUT&&!independent)return false;
  if(g?.model===MODEL&&(now>=end-30*MIN||g.barTime!==a.market?.barTime||now-g.barTime>2*MIN||now<g.barTime||o.tacticalIntraday.barTime&&o.tacticalIntraday.barTime!==g.barTime))return false;
- return !!(a.date===d&&g&&(market!=='KR'||((independent||!scalpCheck(g.direction,g.scalp))&&now>=g.barTime&&now-g.barTime<=2*MIN&&(!o.tacticalIntraday.barTime||o.tacticalIntraday.barTime===g.barTime)))&&(independent||g.direction===a.market?.direction)&&(g.direction==='UP'&&(g.type==='주식'||extra&&leveraged)||g.direction==='DOWN'&&g.symbol===inverseOf(s)&&g.factor===-1&&g.metadataAt<=now+3000&&now-g.metadataAt<=6*MIN)&&g.start===Date.parse(r?.startTime)&&now>=g.time&&now-g.time<=6*MIN&&(independent||a.market?.confirmed)&&now>=a.market.time&&now-a.market.time<=6*MIN&&now<end-5*MIN&&q&&q.price>g.stop&&q.price<g.upper&&q.price>g.lower&&Math.abs(q.price/g.reference-1)<=.003&&now-g.eligibilityAt<=6*MIN&&g.eligibilityAt<=now+3000&&!(s.manualSaleBlocks?.[o.symbol]?.until>now)&&!(s.eventWatch?.blocks?.[o.symbol]?.until>now));
+ return !!(a.date===d&&g&&(market!=='KR'||((independent||!scalpCheck(g.direction,g.scalp))&&now>=g.barTime&&now-g.barTime<=2*MIN&&(!o.tacticalIntraday.barTime||o.tacticalIntraday.barTime===g.barTime)))&&(independent||g.direction===a.market?.direction)&&(g.direction==='UP'&&(g.type==='주식'||extra&&leveraged)||g.direction==='DOWN'&&g.symbol===inverseOf(s)&&g.factor===-1&&g.metadataAt<=now+3000&&now-g.metadataAt<=6*MIN)&&g.start===Date.parse(r?.startTime)&&now>=g.time&&now-g.time<=6*MIN&&(independent||a.market?.confirmed)&&now>=a.market.time&&now-a.market.time<=6*MIN&&now<end-5*MIN&&tradeQuoteFresh(q,now,g.start)&&q.price>g.stop&&q.price<g.upper&&q.price>g.lower&&Math.abs(q.price/g.reference-1)<=.003&&now-g.eligibilityAt<=6*MIN&&g.eligibilityAt<=now+3000&&!(s.manualSaleBlocks?.[o.symbol]?.until>now)&&!(s.eventWatch?.blocks?.[o.symbol]?.until>now));
 }
 // Evaluate the remaining lot against its fee-inclusive KRW basis at the best bid.
 // Execution still consumes real displayed depth and may fill in several passes.
@@ -242,7 +250,7 @@ function scalpBid(p,book,currency,now,start,netSale){
 }
 export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSale}){
  if(!tacticalEnabled(s))return;syncTacticalEntryPolicy(s,now);const market=marketOf(s),currency=currencyOf(s),rate=rateOf(s,now),version=s.tacticalIntraday.version;const a=s.tacticalIntraday,r=regularOf(s),start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime),regular=(!sessionKind||sessionKind==='REGULAR')&&now>=start&&now<end;
- const fresh=q=>q&&Number.isFinite(q.price)&&q.price>0&&q.time<=now+3000&&now-q.time<=90000;
+ const fresh=q=>tradeQuoteFresh(q,now,start);
  function sell(p,reason,goal){for(const o of s.paperOrders.filter(o=>active(o)&&o.symbol===p.symbol&&o.side==='BUY')){o.status='CANCELED';o.note='단타 청산 우선';}if(s.paperOrders.some(o=>active(o)&&o.symbol===p.symbol&&o.side==='SELL'))return;const q=quotes.get(p.symbol);if(!fresh(q))return;s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:p.symbol,name:p.name,type:p.type,side:'SELL',quantity:p.quantity,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:goal?.bid??q.price*.998,createdAt:now,expiresAt:now+5*MIN,executionStyle:'MARKETABLE_LIMIT',config:{...s.paperModel.config},strategyVersion:version,source:monitor?'monitor':'batch',reason,tacticalIntraday:{...structuredClone(p.tacticalIntraday),...(goal?{netGoal:goal}:{})}});}
  for(const o of s.paperOrders.filter(o=>active(o)&&o.side==='BUY'&&isTactical(o)))if(!regular||now>=end-5*MIN||!tacticalOrderAllowed(s,o,quotes.get(o.symbol),now)){o.status='CANCELED';o.note='단타 시장/신호/시간 재확인 실패';}
  for(const p of s.positions.filter(isTactical)){const q=quotes.get(p.symbol);if(!fresh(q))continue;const t=p.tacticalIntraday;t.high=Math.max(t.high??q.price,q.price);if(t.high>=t.reference*(1+t.riskPct))t.stop=Math.max(t.stop,t.high*(1-t.riskPct));const m=s.runnerMetrics?.[p.symbol]??s.adaptiveStrategy?.assets?.[p.symbol]?.indicators;if(m?.status==='ready'&&now-m.asOf<=6*MIN&&m.barTime!==t.lastExitBar){t.lastExitBar=m.barTime;t.belowVwap=m.close<m.vwap?(t.belowVwap??0)+1:0;}
@@ -268,7 +276,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   if(reason)sell(p,reason,goal);
  }
  a.availableCash=tacticalCash(s,quotes,now);
- if(monitor||!regular||now<start+(a.model===MODEL?15:35)*MIN||now>=end-30*MIN||!a.market||s.positions.length>=20||s.positions.some(p=>!fresh(quotes.get(p.symbol)))||s.paperOrders.some(o=>active(o)&&o.side==='SELL'))return;
+ if(monitor||!regular||now<start+(a.model===MODEL?15:35)*MIN||now>=end-30*MIN||!a.market||s.positions.length>=20||s.paperOrders.some(o=>active(o)&&o.side==='SELL'&&fresh(quotes.get(o.symbol))))return;
  for(const g of Object.values(a.signals).sort((x,y)=>Number(x.kind===BREAKOUT)-Number(y.kind===BREAKOUT)||(market==='KR'?(y.scalp?.score??0)-(x.scalp?.score??0):0)||(s.liquiditySnapshot?.entries?.[x.symbol]?.rank??101)-(s.liquiditySnapshot?.entries?.[y.symbol]?.rank??101))){
   if(!a.market.confirmed&&g.kind!==BREAKOUT&&!g.independent)continue;
   if(now<start+35*MIN&&!g.early)continue;

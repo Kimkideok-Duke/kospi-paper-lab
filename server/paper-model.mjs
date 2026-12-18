@@ -1,3 +1,4 @@
+import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
 import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
@@ -124,7 +125,7 @@ function money(native, quantity, fx, up = false) {
 export function markPaper(state, market, quotes, fx, now) {
   for (const p of state.positions) {
     const q = quotes.get(p.symbol);
-    if (q && q.time >= p.quoteTime && q.time <= now + 3000) { if (market === "US") p.priceUsd = q.price; else p.price = q.price; p.quoteTime = q.time; }
+    if (tradeQuoteFresh(q,now) && q.time >= (p.quoteTime??0)) { if (market === "US") p.priceUsd = q.price; else p.price = q.price; p.quoteTime = q.time; }
     if (market === "US" && fx) { p.price = p.priceUsd * fx.rate; p.fxRate = fx.rate; p.valueKrw = money(p.priceUsd, p.quantity, fx.rate); }
   }
 }
@@ -173,7 +174,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     || fx.until <= now || fx.from > now + 3000 || fx.until <= fx.from) throw new Error("체결에 유효한 환율이 필요합니다.");
   if (market === "US") state.fx = fx;
   markPaper(state, market, quotes, fx, now);
-  const fresh = q => q && q.time >= regularStart && q.time <= now + 3000 && now - q.time <= 90_000;
+  const fresh = q => tradeQuoteFresh(q,now,regularStart);
   for (const order of state.paperOrders.filter(activeOrder)) if (now >= order.expiresAt || now >= regularEnd) {
     order.status = "EXPIRED"; order.note = order.filledQuantity ? "잔량 유효시간 종료" : "미체결 유효시간 종료";
   }
@@ -193,7 +194,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     session.lossPct = Math.max(0,(1-equity/session.baseline)*100);
   }
   if(session)session.paused=false;
-  const riskPause = risk?.enabled && (!valuationsFresh || !(equity > 0));
+  const riskPause = risk?.enabled && !(equity > 0);
   const source = event ? "event" : monitor ? "monitor" : manual ? "manual" : "batch", trades = [], sold = new Set();
   const pending = (symbol, side) => state.paperOrders.some(o => activeOrder(o) && o.symbol === symbol && o.side === side);
   function newOrder(stock, side, quantity, quote, reason, plan = {}) {

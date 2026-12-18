@@ -88,3 +88,12 @@ test('US opening: verified SOXL uses only main USD book with KRW cash and exits 
  assert.ok(buy.costs.fxSpread>0);assert.ok(buy.tacticalIntraday.leveraged);
  assert.ok(executeUs(s,context('SOXL',end-4*MIN,102,1400,true)).some(t=>t.symbol==='SOXL'&&t.side==='SELL'));
 });
+
+test('US delayed allocation uses the stored won mark once and permits fresh stock execution',()=>{
+ const {s,symbol}=tactical(),ctx=context(symbol),budget=tacticalCash(s,ctx.quotes,now);
+ ctx.quotes.delete('SPY');
+ assert.equal(tacticalCash(s,ctx.quotes,now),budget);
+ const fills=executeUs(s,ctx);
+ assert.ok(fills.some(x=>x.symbol===symbol&&x.side==='BUY'&&x.cashAmount<=budget));
+ assert.ok(!fills.some(x=>x.symbol==='SPY'));
+});

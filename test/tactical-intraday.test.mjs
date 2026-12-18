@@ -397,3 +397,26 @@ for(const [minute,symbol] of [[20,'005930'],[20,'0193T0'],[60,'233740']])test('o
  close.books.set(symbol,close.books.get('005930'));close.quotes.set(symbol,close.quotes.get('005930'));
  assert.ok(executePaper(s,close).some(x=>x.symbol===symbol&&x.side==='SELL'&&x.reason.includes('마감')));
 });
+
+for(const mode of ['missing','late','future','pending sell'])test('KR delayed bond isolates '+mode+' while fresh stock fills with allocation reserve',()=>{
+ const {s,symbol,context}=fixture(),ctx=context(),bond=s.positions[0];
+ const expected=tacticalCash(s,ctx.quotes,now);
+ bond.symbol='148070';s.regimeAllocation.weights={'148070':.4};
+ ctx.quotes.delete('069500');
+ if(mode!=='missing')ctx.quotes.set('148070',{price:500,time:now+(mode==='future'?4000:-91000)});
+ if(mode==='pending sell')s.paperOrders.push({symbol:'148070',side:'SELL',quantity:bond.quantity,filledQuantity:0,status:'PENDING',expiresAt:now+60000,regimeAllocation:bond.regimeAllocation});
+ const cash=s.cash,qty=bond.quantity,mark=bond.price;
+ assert.equal(tacticalCash(s,ctx.quotes,now),expected);
+ const trades=executePaper(s,ctx);
+ assert.ok(trades.every(t=>t.symbol===symbol));assert.ok(trades.length>0);
+ assert.equal(bond.quantity,qty);assert.equal(bond.price,mark);assert.ok(s.cash>=cash-expected);
+});
+test('delayed stock cannot buy or sell on old price and resumes on current quote',()=>{
+ const {s,symbol,context}=fixture(),ctx=context();
+ ctx.quotes.get(symbol).time=now-90001;
+ assert.equal(executePaper(s,ctx).some(t=>t.symbol===symbol),false);
+ assert.ok(executePaper(s,context()).some(t=>t.symbol===symbol&&t.side==='BUY'));
+ const late=context(now+5000,9700,1e6,true);late.quotes.get(symbol).time=now-100000;
+ assert.ok(!executePaper(s,late).some(t=>t.symbol===symbol));
+ assert.ok(executePaper(s,context(now+10000,9700,1e6,true)).some(t=>t.symbol===symbol&&t.side==='SELL'));
+});
