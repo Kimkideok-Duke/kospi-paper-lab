@@ -381,8 +381,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       order.note=check.allowed?'눌림 지정가 매도호가 대기':check.reason;
       continue;
     }
-    if(order.side==='BUY'&&isTactical(order)&&order.type==='주식'&&bestAsk<=order.limitPrice){
-      const check=tacticalExecutionPlan({type:order.type,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
+    if(order.side==='BUY'&&isTactical(order)&&(order.type==='주식'||order.tacticalIntraday.leveraged)&&bestAsk<=order.limitPrice){
+      const check=tacticalExecutionPlan({type:order.type,leveraged:order.tacticalIntraday.leveraged,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
       if(!check.allowed){
         order.status='CANCELED';
         order.note='체결 직전 '+check.reason;

@@ -1,6 +1,6 @@
 import {activeOrder,executePaper} from './paper-model.mjs';
 import {isTactical,tacticalEnabled} from './tactical-intraday.mjs';
-import {MODEL} from './momentum-entry.mjs';
+import {MODEL,RUNNER} from './momentum-entry.mjs';
 
 const principal=10_000_000;
 export function activatePair(s,now){
@@ -49,6 +49,11 @@ export function executeScalp(s,ctx){
  l.paperOrders=state.paperOrders.filter(o=>activeOrder(o));l.updatedAt=ctx.now;
  l.status=t.status;
 }
+function scalpStatus(t){
+ if(t.status?.includes('레버리지 ETF'))return t.market?.reason??'기존 초단타 신호 확인 대기';
+ if(t.status?.startsWith('신규 모델'))return '단타 신규 진입 시간 외 · 개장35분~마감30분 전';
+ return t.status;
+}
 export function scalpView(kr,us){
  if(!kr||!us||kr.started!==us.started)return {enabled:false};
  const both=[kr,us],cash=principal+kr.delta+us.delta;
@@ -57,7 +62,7 @@ export function scalpView(kr,us){
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
  return {enabled:true,principal,started:kr.started,cash,total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
-  trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({time:l.updatedAt,status:l.tacticalIntraday.status,checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
+  trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
 
 // Share observations only. Positions, fills, signal consumption and budgets are independent.
@@ -66,9 +71,10 @@ export function splitSignals(s,now){
  const a=s.tacticalIntraday,t=l.tacticalIntraday;
  if(a.model!==MODEL)throw Error('모델 불일치');
  if(t.date!==a.date)t.usedSignals={};
- Object.assign(t,{date:a.date,market:structuredClone(a.market),checkedAt:a.checkedAt,status:a.status,
+ Object.assign(t,{date:a.date,market:structuredClone(a.market),checkedAt:a.checkedAt,status:scalpStatus(a),
   decisions:structuredClone(a.decisions.slice(-12)),signals:{}});
  for(const [symbol,g] of Object.entries(a.signals)){
+  if(g.runner===RUNNER&&g.independent&&g.time>=a.checkedAt&&now-g.time<=120000)continue;
   if(g.model===MODEL||now-g.time>360000){delete a.signals[symbol];continue;}
   const {candidate,...original}=g;
   t.signals[symbol]=structuredClone(original);
@@ -78,6 +84,10 @@ export function splitSignals(s,now){
    delete a.signals[symbol];
    a.decisions.push({symbol,time:now,phase:'momentum',reason:'분봉 상승 동력 또는 추세 조건 대기'});
   }else a.signals[symbol]={...original,...candidate};
+ }
+ if(a.runnerVersion===RUNNER){
+  if(a.checkedAt<a.market?.start+35*60000){t.status='단타 신규 진입 시간 외 · 개장35분~마감30분 전';t.market=null;t.decisions=[];}
+  t.decisions=t.decisions.filter(d=>!d.reason?.includes('레버리지 ETF')&&!d.runnerOnly);
  }
  a.decisions=a.decisions.slice(-100);
 }

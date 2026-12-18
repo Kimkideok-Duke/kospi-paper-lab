@@ -17,7 +17,7 @@ export function updateLiquidityRankings(s,rankings,{market,now,start}){
 }
 export function liquidityRankDecision(s,stock,now){
  if(!s.liquidityPolicy?.enabled)return {allowed:true,enabled:false};
- const a=s.liquiditySnapshot,market=s.liquidityPolicy.market,f=fixed[market];
+ const a=(stock.leveraged||stock.tacticalIntraday?.leveraged)?s.runnerRank:s.liquiditySnapshot,market=s.liquidityPolicy.market,f=fixed[market];
  const special=stock.type==='ETF'&&((stock.symbol===f?.bull&&!!stock.directional)||(stock.symbol===f?.bear&&!!stock.inverse));
  const fresh=a?.status==='ready'&&a.rankedAt<=now+3000&&now-a.rankedAt<=s.liquidityPolicy.rankTtlMs;
  const rawRank=fresh?a.entries?.[stock.symbol]?.rank:null;
@@ -27,7 +27,7 @@ export function liquidityRankDecision(s,stock,now){
 export function liquidUniverse(s,universe,now){if(!s.liquidityPolicy?.enabled)return universe;return universe.filter(p=>liquidityRankDecision(s,p,now).allowed).sort((a,b)=>(s.liquiditySnapshot.entries[a.symbol]?.rank??101)-(s.liquiditySnapshot.entries[b.symbol]?.rank??101));}
 export function liquidityDecision(s,stock,now,{book=null,quantity=null,price=null,heldQuantity=0,requireBook=false}={}){
  const rank=liquidityRankDecision(s,stock,now);if(rank.enabled===false)return rank;if(!rank.allowed)return rank;
- const policy=s.liquidityPolicy,m=s.adaptiveStrategy?.assets?.[stock.symbol]?.indicators;
+ const policy=s.liquidityPolicy,m=s.runnerMetrics?.[stock.symbol]??s.adaptiveStrategy?.assets?.[stock.symbol]?.indicators;
  const fail=reason=>({...rank,allowed:false,reason});
  if(m?.status!=='ready'||!Number.isFinite(m.asOf)||m.asOf>now+3000||now-m.asOf>policy.barTtlMs||!Number.isFinite(m.barTime)||m.barTime>now||now-m.barTime>420000)return fail('최근 완료 분봉 유동성 자료 부족·만료');
  const fields=[m.turnover5,m.turnover15,m.activeBars5,m.activeBars15,m.largestBarShare15];if(!fields.every(Number.isFinite)||m.turnover5<policy.minimum5||m.turnover15<policy.minimum15)return fail('최근5·15분 절대 거래대금 부족');

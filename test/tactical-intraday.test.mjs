@@ -340,3 +340,60 @@ test('identical books: prior strategy takes 1%, new strategy keeps a strong stoc
  assert.match(s.trades.at(-1).reason,/보호선/);
  assert.ok(s.trades.at(-1).realized>0);
 });
+
+import {openingMetrics,runnerSignal,longEquityETF,canWait,RUNNER} from '../server/momentum-entry.mjs';
+function runnerBars(n,stock=true){
+ return Array.from({length:n},(_,i)=>{
+  const c=stock?10000+10*i:10000;
+  return {time:start+(i+1)*60000,open:c-(stock?5:0),close:c,high:c+4,low:c-80,volume:i>=n-5?160000:100000};
+ });
+}
+test('15 closed minutes, fresh consecutive benchmark and positive equity leverage only',()=>{
+ const rows=runnerBars(20),index=runnerBars(20,false),at=rows.at(-1).time,m=openingMetrics(rows,at);
+ assert.equal(openingMetrics(rows.slice(0,14),at),null);
+ assert.equal(openingMetrics(rows,at-1),null);
+ assert.ok(m.turnover15>2e9);
+ assert.equal(runnerSignal(m,rows,index,at,{early:true}).kind,'MOMENTUM_FAST');
+ assert.equal(runnerSignal(m,rows,index.slice(0,-1),at,{early:true}),null);
+ assert.equal(runnerSignal(m,rows,rows,at,{early:true}),null);
+ assert.equal(runnerSignal({...m,rvol:1},rows,index,at,{early:true}).kind,'MOMENTUM_DIP');
+ const t={runner:RUNNER,entryLow:9900,barTime:at-300000};
+ assert.ok(canWait(t,m,at,m.close));assert.ok(!canWait(t,m,at,9800));assert.ok(!canWait(t,m,at+180000,m.close));
+ const etf={status:'ACTIVE',name:'ETF',securityType:'ETF',currency:'USD',symbol:'SOXL',leverageFactor:3};
+ assert.ok(longEquityETF(etf,'US'));
+ for(const fields of [{symbol:'SOXS'},{symbol:'TMF'},{leverageFactor:-3},{leverageFactor:4},{status:'HALTED'},{currency:'KRW'}])assert.ok(!longEquityETF({...etf,...fields},'US'));
+});
+for(const [minute,symbol] of [[20,'005930'],[20,'0193T0'],[60,'233740']])test('only main buys '+symbol+' at minute '+minute+' from fresh ranked observations',async t=>{
+ const at=start+minute*60000,leveraged=symbol!=='005930';
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const {s,context}=fixture();activatePair(s,now-3600000);
+ const ctx=context(at,10000+10*(minute-1)),quotes=ctx.quotes;
+ s.adaptiveStrategy.version='adaptive-v2-indicators';s.adaptiveStrategy.volumeHistory=[];
+ s.regimeAllocation.assets={'069500':[{close:10000}]};
+ const client={async get(path,args){
+  if(path==='candles')return {candles:runnerBars(minute,args.symbol===symbol).map(b=>({timestamp:new Date(b.time).toISOString(),currency:'KRW',openPrice:b.open,closePrice:b.close,highPrice:b.high,lowPrice:b.low,volume:b.volume}))};
+  if(path==='stocks/all')return[{symbol:'005930',securityType:'STOCK',name:'주식'}];
+  if(path==='stocks')return [{symbol,status:'ACTIVE',name:'레버리지',securityType:'ETF',currency:'KRW',leverageFactor:'2'}];
+  if(path==='rankings')return{rankedAt:new Date(at).toISOString(),rankings:[{symbol}]};
+  if(path==='prices')return[{symbol,currency:'KRW',lastPrice:10000+10*(minute-1),timestamp:new Date(at).toISOString()}];
+  if(path.endsWith('/warnings'))return [];
+  if(path==='price-limits')return {timestamp:new Date(at).toISOString(),lowerLimitPrice:5000,upperLimitPrice:15000};
+  throw Error(path);
+ }};
+ await prepareTacticalScan(s,{date},client,{now:at,start,end,quotes});
+ splitSignals(s,at);assert.equal(s.scalpLedger.tacticalIntraday.signals[symbol],undefined);
+ const a=s.tacticalIntraday;
+ assert.doesNotMatch(s.scalpLedger.tacticalIntraday.status,/레버리지 ETF/);
+ assert.equal(a.signals[symbol]?.runner,RUNNER,a.status+JSON.stringify(a.decisions.at(-1)));
+ ctx.books.set(symbol,ctx.books.get('005930'));
+ const fail=structuredClone(s);
+ if(leveraged)fail.runnerRank.entries={};else fail.liquiditySnapshot.entries={};
+ assert.ok(!executePaper(fail,ctx).some(x=>x.symbol===symbol));
+ const trade=executePaper(s,ctx).find(x=>x.symbol===symbol);
+ assert.equal(trade?.side,'BUY',JSON.stringify(a.decisions.at(-1)));
+ assert.equal(trade.tacticalIntraday.leveraged,leveraged);
+ assert.ok(s.positions.find(p=>p.symbol===symbol).intraday);
+ const close=context(end-4*60000,10000,1e6,true);
+ close.books.set(symbol,close.books.get('005930'));close.quotes.set(symbol,close.quotes.get('005930'));
+ assert.ok(executePaper(s,close).some(x=>x.symbol===symbol&&x.side==='SELL'&&x.reason.includes('마감')));
+});

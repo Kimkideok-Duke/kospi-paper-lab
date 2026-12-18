@@ -60,3 +60,31 @@ for(const dir of ['UP','DOWN'])test('combined scalp US '+dir+' uses FX, no SPY t
  run(context(symbol,now+5000,103,1400,true));
  assert.equal(l.positions.length,0);assert.equal(l.delta,l.trades.at(-1).realized);
 });
+
+test('US opening: verified SOXL uses only main USD book with KRW cash and exits at close',async t=>{
+ const at=start+20*MIN;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const s=fixture();enableTactical(s,at);activatePair(s,at);
+ s.adaptiveStrategy={enabled:true,version:'adaptive-v2-indicators',start,assets:{},volumeHistory:[]};
+ const ctx=context('SOXL',at,101.9);
+ const client={async get(path,args){
+  if(path==='candles')return{candles:Array.from({length:20},(_,i)=>{
+   const c=args.symbol==='SOXL'?100+i*.1:100;
+   return {timestamp:new Date(start+(i+1)*MIN).toISOString(),currency:'USD',openPrice:c-.05,highPrice:c+.04,lowPrice:c-.8,closePrice:c,volume:i>=15?160000:100000};
+  })};
+  if(path==='stocks/all')return[{symbol:'AAPL',name:'Apple',securityType:'STOCK'}];
+  if(path==='rankings')return{rankedAt:new Date(at).toISOString(),rankings:[{symbol:'SOXL',currency:'USD'}]};
+  if(path==='stocks')return[{symbol:'SOXL',name:'SOXL',currency:'USD',securityType:'ETF',leverageFactor:3,status:'ACTIVE'}];
+  if(path==='prices')return[{symbol:'SOXL',timestamp:new Date(at).toISOString(),lastPrice:101.9,currency:'USD'}];
+  if(path.endsWith('/warnings'))return[];
+  throw Error(path);
+ }};
+ await prepareTacticalScan(s,{date},client,{now:at,start,end,quotes:ctx.quotes});
+ splitSignals(s,at);
+ assert.ok(!s.scalpLedger.tacticalIntraday.signals.SOXL);
+ assert.equal(s.tacticalIntraday.signals.SOXL?.factor,3,s.tacticalIntraday.status);
+ const fills=executeUs(s,ctx),buy=fills.find(t=>t.symbol==='SOXL');
+ assert.ok(Math.abs(buy?.priceUsd-101.91)<1e-8,JSON.stringify(s.tacticalIntraday.decisions.at(-1)));
+ assert.ok(buy.costs.fxSpread>0);assert.ok(buy.tacticalIntraday.leveraged);
+ assert.ok(executeUs(s,context('SOXL',end-4*MIN,102,1400,true)).some(t=>t.symbol==='SOXL'&&t.side==='SELL'));
+});
