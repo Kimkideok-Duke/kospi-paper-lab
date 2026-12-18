@@ -1,7 +1,7 @@
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
-import {isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
+import {allowsCarry,isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
 import {LEVERAGE_POLICY,leverageDecision,leverageBuyAllowed,leverageExitReason,intradayExitReason,INTRADAY_POLICY} from './leverage-intraday.mjs';
@@ -438,8 +438,8 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
         position.entry = position.costKrw / position.quantity;
         position.entryPrice = position.nativeCost / position.quantity;
         if (market === "US") { position.entryUsd = position.entryPrice; position.entryFx = position.entryGrossKrw / position.nativeCost; }
-        if(state.intradayPolicy?.enabled)position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};
-        if(isTactical(order)){position.tacticalIntraday??=structuredClone(order.tacticalIntraday);recordTacticalEntryPrice(position,order);position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};}
+        if(!allowsCarry(state)&&state.intradayPolicy?.enabled)position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};
+        if(isTactical(order)){position.tacticalIntraday??=structuredClone(order.tacticalIntraday);recordTacticalEntryPrice(position,order);if(!allowsCarry(state))position.intraday??={version:INTRADAY_POLICY,adoptedAt:now};}
         else if(allocation){position.regimeAllocation={version:order.regimeAllocation.version,market,adoptedAt:position.regimeAllocation?.adoptedAt??now,model:'response-08'};delete position.intraday;state.regimeAllocation.usage.buys[order.symbol]=(state.regimeAllocation.usage.buys[order.symbol]??0)+quantity;}
         if(leverageDecision(state,order,market,now).leveraged)position.intradayLeverage??=structuredClone(order.intradayLeverage??{version:LEVERAGE_POLICY,adoptedAt:now,decision:leverageDecision(state,order,market,now)});
         if(order.directional)attachBullishPosition(position,order.directional,market);

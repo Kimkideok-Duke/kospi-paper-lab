@@ -3,7 +3,7 @@ import {tradeQuoteFresh,lastValueKrw} from './quote-valuation.mjs';
 import {marketDate} from './strategy-policy.mjs';
 import {stageBuyAllowed,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {adaptiveBuyPlan} from './adaptive-strategy.mjs';
-import {isTactical} from './tactical-intraday.mjs';
+import {allowsCarry,isTactical} from './tactical-intraday.mjs';
 export const ALLOCATION_VERSION='kr-regime-response08-staged-v1';
 export const US_ALLOCATION_VERSION='us-regime-response08-staged-v1';
 export const US_ALLOCATION_ASSETS=Object.freeze([['SPY','SPDR S&P500'],['QQQ','Invesco QQQ'],['VEA','Vanguard Developed Markets'],['GLD','SPDR Gold Shares'],['IEF','iShares 7-10 Year Treasury'],['SGOV','iShares 0-3 Month Treasury']].map(([symbol,name])=>({symbol,name,type:'ETF',marketCountry:'US'})));
@@ -68,8 +68,8 @@ export function planAllocationOrders(s,{now,quotes,books,monitor=false,fx={rate:
   }
  }
  for(const p of s.positions){if(isTactical(p))continue;const q=quotes.get(p.symbol);if(!fresh(q))continue;const adopted=p.regimeAllocation?.version===version;
-  if(!adopted){const stop=Math.max(p.adaptive?.stopPrice??0,p.adaptive?.trailingStop??0,p.reversal?.stopPrice??p.reversal?.temporaryStop??0,p.directional?.stopPrice??0,p.inverse?.stopPrice??0),regular=allocationRegular(s),closing=now>=Date.parse(regular.singlePriceAuctionStartTime??regular.endTime)-300000,protect=q.price<=stop||p.intraday?.exitReason||p.reversal?.exitReason||p.inverse?.exitReason||p.directional?.exitReason||closing;
-   if(valid||protect)order(p,'SELL',p.quantity,protect?'기존 보호선/당일청산 유지 보호 매도':'기존 전략 보유분 전환 보호 매도');continue;}
+  if(!adopted){const stop=Math.max(p.adaptive?.stopPrice??0,p.adaptive?.trailingStop??0,p.reversal?.stopPrice??p.reversal?.temporaryStop??0,p.directional?.stopPrice??0,p.inverse?.stopPrice??0),regular=allocationRegular(s),closing=!allowsCarry(s)&&now>=Date.parse(regular.singlePriceAuctionStartTime??regular.endTime)-300000,protect=q.price<=stop||(!allowsCarry(s)&&p.intraday?.exitReason)||p.reversal?.exitReason||p.inverse?.exitReason||p.directional?.exitReason||closing;
+   if(valid||protect)order(p,'SELL',p.quantity,protect?'기존 전략 보호 매도':'기존 전략 보유분 전환 보호 매도');continue;}
   if(valid){const desired=targetQuant[p.symbol];if(desired!=null&&(desired===0||p.quantity*q.price*rate/equity-(a.weights[p.symbol]??0)>=.03))order(p,'SELL',Math.max(0,p.quantity-desired),'대응형 자산배분 일별 추세 위험/목표 비중 축소');}
  }
  // Only fresh exits take priority. Pending sales never count as available cash.

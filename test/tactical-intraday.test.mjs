@@ -302,6 +302,9 @@ test('standalone scalp fills against shared KRW balance only and exits in monito
  splitSignals(s,now);assert.equal(s.tacticalIntraday.signals[symbol],undefined);
  executeScalp(s,context());
  const l=s.scalpLedger;
+ const copy=structuredClone(s);
+ executeScalp(copy,context(end-4*60000,10000,1e6,true));
+ assert.match(copy.scalpLedger.trades.at(-1).reason,/마감/);
  assert.equal(l.trades.length,1);assert.ok(-l.delta<=4000000&&-l.delta>3000000);
  executeScalp(s,context(now+5000,10200,1e6,true));
  assert.equal(l.positions.length,0);assert.equal(l.trades.length,2);
@@ -392,10 +395,16 @@ for(const [minute,symbol] of [[20,'005930'],[20,'0193T0'],[60,'233740']])test('o
  const trade=executePaper(s,ctx).find(x=>x.symbol===symbol);
  assert.equal(trade?.side,'BUY',JSON.stringify(a.decisions.at(-1)));
  assert.equal(trade.tacticalIntraday.leveraged,leveraged);
- assert.ok(s.positions.find(p=>p.symbol===symbol).intraday);
- const close=context(end-4*60000,10000,1e6,true);
+ const held=s.positions.find(p=>p.symbol===symbol);
+ assert.ok(!held.intraday);
+ held.tacticalIntraday.momentum5={deadline:at+300000,high:held.price*1.003,failed:false};
+ const close=context(end-4*60000,held.price,1e6,true);
  close.books.set(symbol,close.books.get('005930'));close.quotes.set(symbol,close.quotes.get('005930'));
- assert.ok(executePaper(s,close).some(x=>x.symbol===symbol&&x.side==='SELL'&&x.reason.includes('마감')));
+ assert.ok(!executePaper(s,close).some(x=>x.symbol===symbol&&x.side==='SELL'));
+ held.entryTime-=86400000;
+ assert.equal(executePaper(s,close).length,0);
+ held.tacticalIntraday.stop=held.price+1;
+ assert.ok(executePaper(s,close).some(x=>x.symbol===symbol&&x.reason.includes('손절')));
 });
 
 for(const mode of ['missing','late','future','pending sell'])test('KR delayed bond isolates '+mode+' while fresh stock fills with allocation reserve',()=>{

@@ -57,11 +57,15 @@ for(const dir of ['UP','DOWN'])test('combined scalp US '+dir+' uses FX, no SPY t
  assert.equal(l.trades.length,0);peer.paperOrders=[];syncPeer(s,{scalpLedger:peer},now);
  run(ctx);assert.equal(l.trades.length,1);assert.equal(l.trades[0].symbol,symbol);
  assert.equal(l.trades[0].fxRate,1400);assert.ok(-l.delta<=4500000&&-l.delta>4e6);
+ const copy=structuredClone(s);
+ const close=context(symbol,end-4*MIN,100,1400,true);
+ executeScalp(copy,{...close,...close.slot,market:'US'});
+ assert.match(copy.scalpLedger.trades.at(-1).reason,/마감/);
  run(context(symbol,now+5000,103,1400,true));
  assert.equal(l.positions.length,0);assert.equal(l.delta,l.trades.at(-1).realized);
 });
 
-test('US opening: verified SOXL uses only main USD book with KRW cash and exits at close',async t=>{
+test('US opening: verified SOXL uses only main USD book with KRW cash and may carry overnight',async t=>{
  const at=start+20*MIN;
  t.mock.timers.enable({apis:['Date'],now:at});
  const s=fixture();enableTactical(s,at);activatePair(s,at);
@@ -86,7 +90,12 @@ test('US opening: verified SOXL uses only main USD book with KRW cash and exits 
  const fills=executeUs(s,ctx),buy=fills.find(t=>t.symbol==='SOXL');
  assert.ok(Math.abs(buy?.priceUsd-101.91)<1e-8,JSON.stringify(s.tacticalIntraday.decisions.at(-1)));
  assert.ok(buy.costs.fxSpread>0);assert.ok(buy.tacticalIntraday.leveraged);
- assert.ok(executeUs(s,context('SOXL',end-4*MIN,102,1400,true)).some(t=>t.symbol==='SOXL'&&t.side==='SELL'));
+ const p=s.positions.find(x=>x.symbol==='SOXL');
+ p.tacticalIntraday.momentum5={deadline:at+5*MIN,high:102.4,failed:false};
+ assert.equal(executeUs(s,context('SOXL',end-4*MIN,102,1400,true)).length,0);
+ p.entryTime-=86400000;
+ assert.equal(executeUs(s,context('SOXL',end-3*MIN,102,1400,true)).length,0);
+ assert.ok(executeUs(s,context('SOXL',end-2*MIN,95,1400,true)).some(t=>t.symbol==='SOXL'&&t.reason.includes('손절')));
 });
 
 test('US delayed allocation uses the stored won mark once and permits fresh stock execution',()=>{
