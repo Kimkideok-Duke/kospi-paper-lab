@@ -8,7 +8,40 @@ import {recordAnalytics} from './paper-analytics.mjs';
 import {recordReviewEvidence} from './daily-review.mjs';
 import {observeMarket,observeCandles,adaptiveBuyPlan} from './adaptive-strategy.mjs';
 import {reviewStageCandidates} from './staged-entry.mjs';
-import {prepareTacticalScan,tacticalEnabled} from './tactical-intraday.mjs';
+import {allowsCarry,prepareTacticalScan,tacticalEnabled} from './tactical-intraday.mjs';
+// Both the five-minute batch and monitor may reach this minute. Only one
+// observation may count, including when the quote or the completed bar is missing.
+export async function reviewAllocationMinute(state,client,{now,quotes,fx,monitor=false}){
+ const a=state.regimeAllocation,bar=Math.floor(now/60000)*60000;
+ if(!allowsCarry(state)||!state.stagedEntryPolicy||!a?.enabled||!a.signal?.ready||
+    !allocationWindow(state,now)||a.signalDate!==state.calendar.result.today.date||
+    (monitor&&now-bar<5000))return;
+ const market=allocationMarket(state),start=Date.parse(allocationRegular(state).startTime);
+ for(const target of allocationAssets(state)){
+  const symbol=target.symbol;
+  if(!(a.weights[symbol]>0)||!state.positions.some(p=>p.symbol===symbol&&p.regimeAllocation?.version===a.version&&p.stagedEntry))continue;
+  a.reviewMinutes??={};a.stageApprovals??={};
+  if(a.reviewMinutes[symbol]===bar)continue;
+  a.reviewMinutes[symbol]=bar;
+  a.stageApprovals[symbol]=null;
+  let plan=null;
+  if(tradeQuoteFresh(quotes.get(symbol),now,start)&&
+     (market==='KR'||(fx?.rate>0&&fx.from<=now+3000&&fx.until>now))){
+   const existing=state.adaptiveStrategy?.assets?.[symbol]?.indicators;
+   if(existing?.barTime!==bar){
+    const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false},true);
+    observeCandles(state,symbol,series,{now:Date.now(),start,currency:market==='US'?'USD':'KRW'});
+   }
+   plan=adaptiveBuyPlan(state,target,Date.now());
+  }
+  const finish=Date.now();
+  if(finish>=bar+60000||!allocationWindow(state,finish))continue;
+  const candidate={...target,isAddition:true,indicatorEntry:plan};
+  const approved=reviewStageCandidates(state,[candidate],{now:finish,market,quotes,fx:market==='KR'?1:fx?.until>finish?fx.rate:NaN,minuteReview:true});
+  a.stageApprovals[symbol]=approved[0]?.stagedEntry??null;
+ }
+}
+
 export async function scanAllocation(state,slot,client,now){
  const market=allocationMarket(state),currency=market==='US'?'USD':'KRW',assets=allocationAssets(state),benchmark=market==='US'?'SPY':'069500',date=slot.date,r=allocationRegular(state),start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
  if(state.calendar?.result?.today?.date!==date||!Number.isFinite(start)||!Number.isFinite(end)||now<start||now>=end&&!slot.review||slot.sessionKind&&slot.sessionKind!=='REGULAR')return{status:'outside',message:'대응형 배분 신규 분석은 정규장에서만 실행합니다.',trades:[]};
@@ -20,7 +53,9 @@ export async function scanAllocation(state,slot,client,now){
  const target=assets.find(x=>a.weights[x.symbol]>0),books=new Map();
  if(target){a.eligibility??={};const warnings=await client.get('stocks/'+target.symbol+'/warnings',{},true),limits=market==='KR'?await client.get('price-limits',{symbol:target.symbol},true):{lowerLimitPrice:1e-9,upperLimitPrice:Number.MAX_VALUE,timestamp:new Date(Date.now()).toISOString()};a.eligibility[target.symbol]={date,allowed:Array.isArray(warnings)&&warnings.length===0,lower:Number(limits?.lowerLimitPrice),upper:Number(limits?.upperLimitPrice),time:Date.parse(limits?.timestamp)};}
  observeMarket(state,{market,date,kind:'REGULAR',start,now:Date.now(),quotes});
- if(target&&state.positions.some(p=>p.symbol===target.symbol&&p.regimeAllocation)&&!slot.manual&&!slot.event&&!slot.review&&allocationWindow(state,Date.now())){
+ if(allowsCarry(state)&&!slot.manual&&!slot.event&&!slot.review)
+  await reviewAllocationMinute(state,client,{now:Date.now(),quotes,fx});
+ else if(target&&state.positions.some(p=>p.symbol===target.symbol&&p.regimeAllocation)&&!slot.manual&&!slot.event&&!slot.review&&allocationWindow(state,Date.now())){
   const series=await client.get('candles',{symbol:target.symbol,interval:'1m',count:61,adjusted:false},true);observeCandles(state,target.symbol,series,{now:Date.now(),start,currency});
   const candidate={...target,isAddition:true,indicatorEntry:adaptiveBuyPlan(state,target,Date.now())},approved=reviewStageCandidates(state,[candidate],{now:Date.now(),market,quotes,fx:fx.rate});a.stageApprovals[target.symbol]=approved[0]?.stagedEntry??null;
  }

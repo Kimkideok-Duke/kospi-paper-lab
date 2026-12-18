@@ -19,24 +19,28 @@ export function heldStageCandidates(s,quotes,{now,start,end,market}){
 }
 function profitable(p,q,market,fx){const entry=market==='US'?p.entryUsd:p.entryPrice??p.entry;return q.price>entry&&q.price*(market==='US'?fx:1)*p.quantity>p.costKrw;}
 function strongPlan(plan,q,now){const m=plan?.indicators;return !!(plan?.canBuy&&m&&m.barTime<=now&&now-m.barTime<=120000&&q.price>=m.vwap&&m.close>=m.vwap&&m.ema9>m.ema21&&m.macd.histogram>0&&m.rvol>=1&&m.obvPressure>=0&&m.rsi14>=40&&m.rsi14<=70&&plan.targetPct>plan.costPct*2);}
-export function reviewStageCandidates(s,candidates,{now,market,quotes,fx=1}){
+export function reviewStageCandidates(s,candidates,{now,market,quotes,fx=1,minuteReview=false}){
  if(!s.stagedEntryPolicy)return candidates;
  return candidates.filter(c=>{
   if(!c.isAddition)return true;const p=s.positions.find(p=>p.symbol===c.symbol),q=quotes.get(c.symbol),plan=c.indicatorEntry,m=plan?.indicators,r=p?.stagedEntry;
   if(!p||!r)return false;
-  const qualified=!!(q&&Number.isFinite(q.price)&&Number.isFinite(q.time)&&q.time<=now+3000&&now-q.time<=90000&&strongPlan(plan,q,now)&&profitable(p,q,market,fx)&&q.price>r.lastFillPrice);
-  r.reviews??=[];const sample={time:now,barTime:m?.barTime??null,qualified,price:q?.price??null};
-  if(!r.reviews.length||Math.floor(r.reviews.at(-1).time/(5*MIN))!==Math.floor(now/(5*MIN)))r.reviews.push(sample);
+  const bar=Math.floor(now/MIN)*MIN;
+  if(minuteReview&&r.reviews?.at(-1)?.reviewBar===bar)return false;
+  const qualified=!!((!minuteReview||m?.barTime===bar)&&q&&Number.isFinite(q.price)&&Number.isFinite(q.time)&&q.time<=now+3000&&now-q.time<=90000&&strongPlan(plan,q,now)&&profitable(p,q,market,fx)&&q.price>r.lastFillPrice);
+  r.reviews??=[];const sample={time:now,...(minuteReview?{reviewBar:bar}:{}),barTime:m?.barTime??null,qualified,price:q?.price??null};
+  if(minuteReview||!r.reviews.length||Math.floor(r.reviews.at(-1).time/(5*MIN))!==Math.floor(now/(5*MIN)))r.reviews.push(sample);
   r.reviews=r.reviews.slice(-3);const previous=r.reviews.at(-2),last=r.reviews.at(-1);
-  const approved=qualified&&now-r.lastFillAt>=s.stagedEntryPolicy.minDelayMs&&previous?.qualified&&previous.time>=r.lastFillAt&&last.time-previous.time>=4*MIN&&last.time-previous.time<=12*MIN&&last.barTime>previous.barTime;
+  const approved=qualified&&now-r.lastFillAt>=s.stagedEntryPolicy.minDelayMs&&previous?.qualified&&previous.time>=r.lastFillAt&&last.barTime>previous.barTime&&
+   (minuteReview?previous.reviewBar===bar-MIN&&previous.barTime===bar-MIN:last.time-previous.time>=4*MIN&&last.time-previous.time<=12*MIN);
   s.stagedEntryReviews??=[];s.stagedEntryReviews.push({symbol:p.symbol,time:now,qualified,approved:!!approved,stage:r.stage+1,note:!qualified?'수익·추세·거래량 확인 대기':!approved?'10분 경과·새 완료봉 2회 확인 대기':'단계 추가매수 승인'});s.stagedEntryReviews=s.stagedEntryReviews.slice(-100);
   if(!approved)return false;
-  c.stagedEntry={version:STAGED_ENTRY_VERSION,phase:'ADD',stage:r.stage+1,approvedAt:now,baseFillAt:r.lastFillAt,basePrice:r.lastFillPrice,evidence:[previous,last]};c.momentum=0;c.score=0;return true;
+  c.stagedEntry={version:STAGED_ENTRY_VERSION,phase:'ADD',stage:r.stage+1,...(minuteReview?{reviewBar:bar}:{}),approvedAt:now,baseFillAt:r.lastFillAt,basePrice:r.lastFillPrice,evidence:[previous,last]};c.momentum=0;c.score=0;return true;
  });
 }
 export function stageBuyAllowed(s,order,p,q,{now,market,fx=1,plan}){
  if(!s.stagedEntryPolicy||!order.isAddition&&order.stagedEntry?.phase!=='ADD')return true;
  const a=order.stagedEntry,r=p?.stagedEntry;if(!p||!r||!q||!a||a.phase!=='ADD'||a.version!==STAGED_ENTRY_VERSION||now-a.approvedAt>6*MIN||a.approvedAt>now)return false;
+ if(a.reviewBar!=null&&(a.reviewBar!==Math.floor(now/MIN)*MIN||plan?.indicators?.barTime!==a.reviewBar))return false;
  const partial=r.orderId===order.id&&r.stage===a.stage;
  return !!((partial||a.stage===r.stage+1&&a.baseFillAt===r.lastFillAt)&&q.price>a.basePrice&&profitable(p,q,market,fx)&&strongPlan(plan,q,now)&&!p.reversal?.exitReason&&!p.adaptive?.exitReason&&!p.inverse?.exitReason&&!p.directional?.exitReason&&!p.intraday?.exitReason&&!p.intradayLeverage?.exitReason);
 }

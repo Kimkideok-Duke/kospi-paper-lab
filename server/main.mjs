@@ -1,6 +1,7 @@
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
+import {reviewAllocationMinute} from './regime-scan.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
 import {prepareMainMinute,minuteScalp,syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
@@ -526,6 +527,8 @@ async function runMonitor(env, now = Date.now()) {
             await prepareMainMinute(draft,reads,{date,now:Date.now(),start,end,quotes}):null;
           const entrySymbols=minuteEntry?Object.keys(draft.tacticalIntraday.signals):[];
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
+          if(!nxtSession&&!usExtended&&allocationEnabled(draft,market))
+            await reviewAllocationMinute(draft,reads,{now:Date.now(),quotes,fx,monitor:true});
           await refreshLeverageInfo(draft,reads,[],market,Date.now());
           const books = new Map();
           let tradingSymbols = [...new Set([...secondary,...entrySymbols,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];

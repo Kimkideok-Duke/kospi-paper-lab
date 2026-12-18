@@ -664,3 +664,45 @@ test('main minute requires consecutive fresh benchmark bars and leaves the separ
  assert.equal(await run(351),null);
  assert.deepEqual(s.scalpLedger.tacticalIntraday.market,before);
 });
+
+import {reviewAllocationMinute} from '../server/regime-scan.mjs';
+test('KR allocation addition needs consecutive minutes and 10 minutes from last fill',async t=>{
+ const {s,context}=paired();
+ const symbol='069500',base=10000,price=base*1.02;
+ const p=s.positions.find(x=>x.symbol===symbol),a=s.regimeAllocation;
+ const initial=p.quantity;
+ t.mock.timers.enable({apis:['Date'],now});
+ async function check(n,missing=false){
+  const bar=now+n*60000,time=bar+6000;
+  t.mock.timers.setTime(time);
+  const ctx=context(time,price,1e6,true);
+  ctx.fx??={rate:1,from:time-1000,until:time+60000};
+  ctx.quotes.set(symbol,{price,time:missing?time-95000:time});
+  const book=ctx.books.get(symbol);
+  book.asks[0].price=price*1.0005;book.bids[0].price=price*.9995;
+  const m={status:'ready',asOf:time,barTime:bar,close:price,previousClose:base*1.01,rsi14:60,previousRsi14:55,
+    ema9:base*1.01,ema21:base*1.005,emaSlopePct:.1,macd:{histogram:.2,previousHistogram:.1},
+    bollinger:{previousLower:base*.98,lower:base*.98,percentB:.6},atrPct:.5,atr14:base*.005,adx14:30,plusDI:30,minusDI:10,
+    stochastic:{k:60,previousK:50,d:55},vwap:base*1.008,rvol:1.2,obvPressure:.5};
+  Object.assign(s.adaptiveStrategy,{version:'adaptive-v2-indicators',regime:'UP',at:time,assets:{[symbol]:{at:time,indicators:m}}});
+  const client={get(){throw Error('duplicate chart read')}};
+  const count=s.stagedEntryReviews?.length??0;
+  for(const monitor of [true,false])await reviewAllocationMinute(s,client,{...ctx,monitor});
+  assert.equal(s.stagedEntryReviews.length,count+1);
+  return ctx;
+ }
+ await check(8);await check(9);
+ assert.equal(a.stageApprovals[symbol],null);
+ await check(10,true);await check(11);
+ assert.equal(a.stageApprovals[symbol],null);
+ await check(13);
+ assert.equal(a.stageApprovals[symbol],null);
+ const ctx=await check(14);
+ assert.equal(a.stageApprovals[symbol]?.phase,'ADD',JSON.stringify(s.stagedEntryReviews.at(-1)));
+ const fills=executePaper(s,ctx);
+ assert.ok(fills.some(x=>x.symbol===symbol&&x.side==='BUY'));
+ assert.ok(p.quantity>initial);
+ assert.equal(p.stagedEntry.lastFillAt,ctx.now);
+ await check(15);await check(16);
+ assert.equal(a.stageApprovals[symbol],null);
+});
