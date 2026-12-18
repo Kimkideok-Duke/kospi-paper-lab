@@ -383,6 +383,34 @@ for(const [minute,symbol] of [[20,'005930'],[20,'0193T0'],[60,'233740']])test('o
   if(path==='price-limits')return {timestamp:new Date(at).toISOString(),lowerLimitPrice:5000,upperLimitPrice:15000};
   throw Error(path);
  }};
+ {
+  const copy=structuredClone(s),bar=at+60000,time=bar+6000;
+  const input=context(time,10000+10*(minute-1),1e6,true);
+  const code=symbol;input.books.set(code,input.books.get('005930'));
+  const options={date,now:time,start,end,quotes:input.quotes};
+  const minuteClient={async get(path,args){
+   const result=await client.get(path,args);
+   if(path==='candles')for(const c of result.candles)c.timestamp=new Date(Date.parse(c.timestamp)+60000).toISOString();
+   if(path==='prices')for(const q of result)q.timestamp=new Date(time).toISOString();
+   if(path==='rankings')result.rankedAt=new Date(time).toISOString();
+   if(path==='price-limits')result.timestamp=new Date(time).toISOString();
+   return result;
+  }};
+  const before=structuredClone(copy.scalpLedger);
+  assert.equal(await prepareMainMinute(copy,minuteClient,{...options,now:at+6000}),null);
+  t.mock.timers.setTime(time);
+  const minuteEntry=await prepareMainMinute(copy,minuteClient,options);
+  assert.equal(minuteEntry,bar,copy.tacticalIntraday.status);
+  assert.equal(await prepareMainMinute(copy,minuteClient,options),null);
+  const run=(state,entry)=>executeKr(state,{...input,minuteEntry:entry});
+  assert.ok(!run(structuredClone(copy),null).some(x=>x.symbol===code));
+  assert.ok(run(copy,minuteEntry).some(x=>x.symbol===code&&x.side==='BUY'),JSON.stringify(copy.tacticalIntraday.decisions.at(-1)));
+  assert.equal(copy.tacticalIntraday.lastEntryCheck.consumed,true);
+  assert.equal(run(copy,minuteEntry).length,0);
+  assert.deepEqual(copy.scalpLedger.trades,before.trades);
+  assert.deepEqual(copy.scalpLedger.tacticalIntraday.signals,before.tacticalIntraday.signals);
+  t.mock.timers.setTime(at);
+ }
  await prepareTacticalScan(s,{date},client,{now:at,start,end,quotes});
  splitSignals(s,at);assert.equal(s.scalpLedger.tacticalIntraday.signals[symbol],undefined);
  const a=s.tacticalIntraday;
@@ -430,7 +458,8 @@ test('delayed stock cannot buy or sell on old price and resumes on current quote
  assert.ok(executePaper(s,context(now+10000,9700,1e6,true)).some(t=>t.symbol===symbol&&t.side==='SELL'));
 });
 
-import {minuteScalp} from '../server/scalp-ledger.mjs';
+import {execute as executeKr} from '../server/engine.mjs';
+import {minuteScalp,prepareMainMinute} from '../server/scalp-ledger.mjs';
 for(const mode of ['flat','loss','profit','warning','budget','old','book','close','occupied','429'])test('minute scalp '+mode,async t=>{
  const {s,symbol,context}=paired(),l=s.scalpLedger;
  splitSignals(s,now);
@@ -603,4 +632,35 @@ test('paired KR scans all ranked stocks after legacy budget exhaustion and share
  assert.match(a.status,/신규 진입 종료/);
  assert.deepEqual(a.signals,{});
  assert.deepEqual(s.scalpLedger.tacticalIntraday.signals,{});
+});
+
+test('main minute requires consecutive fresh benchmark bars and leaves the separate five-minute direction intact',async t=>{
+ const {s}=paired(),a=s.tacticalIntraday;
+ splitSignals(s,now);
+ const before=structuredClone(s.scalpLedger.tacticalIntraday.market);
+ a.market=null;
+ s.adaptiveStrategy.version='adaptive-v2-indicators';s.adaptiveStrategy.volumeHistory=[];
+ s.regimeAllocation.assets={'069500':[{close:9900}]};
+ t.mock.timers.enable({apis:['Date'],now});
+ const run=async (offset,lag=0)=>{
+  const bar=now+offset*60000,time=bar+6000;
+  t.mock.timers.setTime(time);
+  const client={async get(path){
+   if(path==='candles')return{candles:runnerBars(60).map(b=>({timestamp:new Date(b.time+(offset-lag)*60000).toISOString(),currency:'KRW',openPrice:b.open,closePrice:b.close,highPrice:b.high,lowPrice:b.low,volume:b.volume}))};
+   if(path==='stocks/all')return [{symbol:'005930',securityType:'STOCK',name:'주식'}];
+   if(path==='rankings')return {rankedAt:new Date(time).toISOString(),rankings:[]};
+   throw Error(path);
+  }};
+  return prepareMainMinute(s,client,{date,now:time,start,end,quotes:new Map()});
+ };
+ assert.equal(await run(1),now+60000);
+ assert.equal(a.market.confirmed,false);
+ assert.equal(await run(2),now+120000);
+ assert.equal(a.market.confirmed,true);
+ assert.equal(await run(3,1),null);
+ assert.equal(await run(4),now+240000);
+ assert.equal(a.market.confirmed,false);
+ assert.equal(await run(5),null);
+ assert.equal(await run(351),null);
+ assert.deepEqual(s.scalpLedger.tacticalIntraday.market,before);
 });

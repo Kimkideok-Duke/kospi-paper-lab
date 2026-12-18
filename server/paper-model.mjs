@@ -162,7 +162,7 @@ function observeExecution(row, book, now, currency) {
 }
 
 export function executePaper(state, { market, now, regularStart, regularEnd, quotes, books = new Map(), candidates = [], previous,
-  review = false, manual = false, monitor = false, event = false, fx = null, reasonFor, openingExit,
+  review = false, manual = false, monitor = false, minuteEntry = null, event = false, fx = null, reasonFor, openingExit,
   riskSessionStart=regularStart,riskRegularStart=null,allowedSymbols=null,sessionKind=null }) {
   const config = state.paperModel.config;
   const reversal=reversalEnabled(state,market);
@@ -234,7 +234,11 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
   }
   if(allocationSession)planAllocationOrders(state,{now,quotes,books,monitor,fx});
-  if(allocation)planTacticalOrders(state,{now,quotes,books,netSale:(p,price)=>amounts(price,p.quantity,'SELL',p.type,market,fx.rate,config).settlement,monitor:monitor||manual||event,sessionKind});
+  const check=state.tacticalIntraday?.lastEntryCheck;
+  const minuteBuy=monitor&&allocationSession&&allowsCarry(state)&&check?.ready&&!check.consumed&&
+    minuteEntry===check.bar&&minuteEntry===Math.floor(now/60000)*60000&&now>=check.time&&!manual&&!event&&!review;
+  if(minuteBuy)check.consumed=true;
+  if(allocation)planTacticalOrders(state,{now,quotes,books,netSale:(p,price)=>amounts(price,p.quantity,'SELL',p.type,market,fx.rate,config).settlement,monitor:(monitor&&!minuteBuy)||manual||event,sessionKind});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     if(!leverageBuyAllowed(state,o,market,now)){o.status='CANCELED';o.note='레버리지 당일매매 시간 또는 ETF 배율 확인 필요';continue;}

@@ -3,7 +3,7 @@ import {technicalIndicators} from './technical-indicators.mjs';
 import {scalpEntry} from './scalp-entry.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
-import {rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
+import {prepareTacticalScan,rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
 import {MODEL,RUNNER} from './momentum-entry.mjs';
 
 const principal=10_000_000;
@@ -184,13 +184,44 @@ export function scalpView(kr,us){
 }
 
 // Share observations only. Positions, fills, signal consumption and budgets are independent.
-export function splitSignals(s,now){
+// The existing scheduled scan owns minutes divisible by five. On other minutes
+// the monitor may request one fresh main entry decision without trading the scalp ledger.
+export async function prepareMainMinute(s,client,{date,now,start,end,quotes}){
+ const a=s.tacticalIntraday,bar=Math.floor(now/60000)*60000;
+ if(!s.scalpLedger||a?.model!==MODEL||!tacticalEnabled(s)||!s.paperModel?.enabled||
+    s.calendar?.result?.today?.date!==date||!Number.isFinite(start)||!Number.isFinite(end)||
+    now<start+15*60000||now>=end-30*60000||bar%300000===0||
+    now-bar<5000||now-bar>=45000||a.lastEntryCheck?.bar===bar||
+    a.barScan?.time>=bar)return null;
+ const check=a.lastEntryCheck={bar,time:now,ready:false,candidates:0};
+ a.signals={};
+ await prepareTacticalScan(s,{date,minuteEntry:true},client,{now,start,end,quotes});
+ const finish=Date.now();
+ if(finish>=bar+60000||a.market?.barTime!==bar||a.market.time<now||a.barScan?.failed){
+  a.signals={};return null;
+ }
+ splitSignals(s,finish,true);
+ for(const [symbol,g] of Object.entries(a.signals)){
+  if(g.barTime!==bar||g.time<now)delete a.signals[symbol];
+ }
+ check.ready=true;
+ check.candidates=Object.keys(a.signals).length;
+ return bar;
+}
+export function splitSignals(s,now,mainOnly=false){
  const l=s.scalpLedger;if(!l)return;
- const a=s.tacticalIntraday,t=l.tacticalIntraday;
+ const a=s.tacticalIntraday,t=mainOnly?{}:l.tacticalIntraday;
  if(a.model!==MODEL)throw Error('모델 불일치');
  if(t.date!==a.date)t.usedSignals={};
  Object.assign(t,{date:a.date,market:structuredClone(a.market),checkedAt:a.checkedAt,status:scalpStatus(a),
   decisions:structuredClone(a.decisions.slice(-12)),signals:{}});
+ if(!mainOnly&&t.market&&!a.barScan?.failed&&a.scalpConfirmed!=null){
+  t.market.confirmed=a.scalpConfirmed;
+  if(t.market.good){
+   t.market.reason=a.scalpConfirmed?'단타 시장 방향 5분 간격 2회 확인':'단타 시장 방향 5분 간격 재확인 대기';
+   t.status=t.market.reason;
+  }
+ }
  for(const [symbol,g] of Object.entries(a.signals)){
   if(g.runner===RUNNER&&g.independent&&g.time>=a.checkedAt&&now-g.time<=120000)continue;
   if(g.model===MODEL||now-g.time>360000){delete a.signals[symbol];continue;}

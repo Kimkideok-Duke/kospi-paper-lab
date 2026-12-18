@@ -83,6 +83,34 @@ test('US opening: verified SOXL uses only main USD book with KRW cash and may ca
   if(path.endsWith('/warnings'))return[];
   throw Error(path);
  }};
+ {
+  const copy=structuredClone(s),bar=at+60000,time=bar+6000;
+  const input=context('SOXL',time,101.9,1400,true);
+  const code='SOXL';
+  const options={date,now:time,start,end,quotes:input.quotes};
+  const minuteClient={async get(path,args){
+   const result=await client.get(path,args);
+   if(path==='candles')for(const c of result.candles)c.timestamp=new Date(Date.parse(c.timestamp)+60000).toISOString();
+   if(path==='prices')for(const q of result)q.timestamp=new Date(time).toISOString();
+   if(path==='rankings')result.rankedAt=new Date(time).toISOString();
+   if(path==='price-limits')result.timestamp=new Date(time).toISOString();
+   return result;
+  }};
+  const before=structuredClone(copy.scalpLedger);
+  assert.equal(await prepareMainMinute(copy,minuteClient,{...options,now:at+6000}),null);
+  t.mock.timers.setTime(time);
+  const minuteEntry=await prepareMainMinute(copy,minuteClient,options);
+  assert.equal(minuteEntry,bar,copy.tacticalIntraday.status);
+  assert.equal(await prepareMainMinute(copy,minuteClient,options),null);
+  const run=(state,entry)=>executeUs(state,{...input,minuteEntry:entry});
+  assert.ok(!run(structuredClone(copy),null).some(x=>x.symbol===code));
+  assert.ok(run(copy,minuteEntry).some(x=>x.symbol===code&&x.side==='BUY'),JSON.stringify(copy.tacticalIntraday.decisions.at(-1)));
+  assert.equal(copy.tacticalIntraday.lastEntryCheck.consumed,true);
+  assert.equal(run(copy,minuteEntry).length,0);
+  assert.deepEqual(copy.scalpLedger.trades,before.trades);
+  assert.deepEqual(copy.scalpLedger.tacticalIntraday.signals,before.tacticalIntraday.signals);
+  t.mock.timers.setTime(at);
+ }
  await prepareTacticalScan(s,{date},client,{now:at,start,end,quotes:ctx.quotes});
  splitSignals(s,at);
  assert.ok(!s.scalpLedger.tacticalIntraday.signals.SOXL);
@@ -107,7 +135,7 @@ test('US delayed allocation uses the stored won mark once and permits fresh stoc
  assert.ok(!fills.some(x=>x.symbol==='SPY'));
 });
 
-import {minuteScalp} from '../server/scalp-ledger.mjs';
+import {minuteScalp,prepareMainMinute} from '../server/scalp-ledger.mjs';
 for(const mode of ['flat','expired FX','loss'])test('minute scalp '+mode,async t=>{
  const {s,symbol}=tactical();activatePair(s,now);const l=s.scalpLedger;
  splitSignals(s,now);

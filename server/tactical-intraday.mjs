@@ -39,7 +39,7 @@ export function tacticalView(s){if(!tacticalEnabled(s))return null;const a=s.tac
  // Read-only compatibility for an already stored observation, using exactly its cached bar.
  const m=s.adaptiveStrategy?.assets?.[benchmarkOf(s)]?.indicators,previous=s.regimeAllocation.assets?.[benchmarkOf(s)]?.at(-1)?.close;
  if(market&&market.dayReturnPct===undefined&&m?.status==='ready'&&m.barTime===market.barTime&&Math.abs(m.asOf-market.time)<=30000){const evidence=tacticalMarketAssessment(m,previous);market={...market,...evidence,confirmed:market.confirmed&&evidence.direction===market.direction,reason:evidence.reasons.length?evidence.reason:market.confirmed?market.reason:'새 추세 기준 · 시장 확인2회 대기'};}
- return{enabled:true,allowsCarry:allowsCarry(s),barScan:a.barScan,minuteScan:a.barScan?s.scalpLedger?.tacticalIntraday?.batch:null,model:a.model,runnerVersion:a.runnerVersion,version:a.version,entryPolicy:a.entryPolicy??null,status:a.status,market,decisions:(a.decisions??[]).slice(-12),checkedAt:a.checkedAt??null,availableCash:a.availableCash??null,candidates:Object.values(a.signals).map(({symbol,name,kind,time})=>({symbol,name,kind,time})),holdings:held.length,tradeCount:trades.length,realized,openPnl:held.reduce((n,p)=>n+p.price*p.quantity-p.costKrw,0)};}
+ return{enabled:true,allowsCarry:allowsCarry(s),lastEntryCheck:a.lastEntryCheck,barScan:a.barScan,minuteScan:a.barScan?s.scalpLedger?.tacticalIntraday?.batch:null,model:a.model,runnerVersion:a.runnerVersion,version:a.version,entryPolicy:a.entryPolicy??null,status:a.status,market,decisions:(a.decisions??[]).slice(-12),checkedAt:a.checkedAt??null,availableCash:a.availableCash??null,candidates:Object.values(a.signals).map(({symbol,name,kind,time})=>({symbol,name,kind,time})),holdings:held.length,tradeCount:trades.length,realized,openPnl:held.reduce((n,p)=>n+p.price*p.quantity-p.costKrw,0)};}
 export function rowsOf(series,start,now,currency='KRW'){const end=Math.floor(now/MIN)*MIN,byTime=new Map();for(const c of series?.candles??[]){const time=Date.parse(c.timestamp);if(time<=start||time>end||!Number.isFinite(time)||c.currency!==currency)continue;const r={time,open:Number(c.openPrice),high:Number(c.highPrice),low:Number(c.lowPrice),close:Number(c.closePrice),volume:Number(c.volume)};if(![r.open,r.high,r.low,r.close,r.volume].every(Number.isFinite)||r.low<=0||r.volume<0||r.high<Math.max(r.open,r.close)||r.low>Math.min(r.open,r.close))return[];if(byTime.has(time)&&JSON.stringify(byTime.get(time))!==JSON.stringify(r))return[];byTime.set(time,r);}return[...byTime.values()].sort((a,b)=>a.time-b.time);}
 export function tacticalSignal(series,{start,now,opening=null,currency='KRW'}){
  const m=technicalIndicators(series,{start,now,currency}),rows=rowsOf(series,start,now,currency),last=rows.at(-1),prev=rows.at(-2);
@@ -189,7 +189,14 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
  try{
   const marketSeries=await read(benchmark),time=Date.now(),m=technicalIndicators(marketSeries,{now:time,start,currency}),previous=s.regimeAllocation.assets?.[benchmark]?.at(-1)?.close;
   const assessment=tacticalMarketAssessment(m,previous),direction=assessment.direction,good=!!direction;
-  const prior=a.market,confirmed=!!(good&&prior?.good&&prior.direction===direction&&prior.start===start&&m.barTime>prior.barTime&&time-prior.time>=4*MIN&&time-prior.time<=8*MIN);
+  const prior=a.market;
+  const aligned=p=>good&&p?.good&&p.direction===direction&&p.start===start&&m.barTime>p.barTime;
+  const fiveMinute=p=>!!(aligned(p)&&time-p.time>=4*MIN&&time-p.time<=8*MIN);
+  const confirmed=runner?!!(aligned(prior)&&m.barTime-prior.barTime===MIN&&m.barTime===Math.floor(time/MIN)*MIN):fiveMinute(prior);
+  if(runner&&!slot.minuteEntry){
+   a.scalpConfirmed=fiveMinute(a.lastRegularMarket??prior);
+   a.lastRegularMarket={good,direction,start,time,barTime:m.barTime};
+  }
   a.market={...assessment,start,time,barTime:m.barTime??null,benchmark,direction,good,confirmed,reason:confirmed?(direction==='DOWN'?'하락·인버스 단타 조건 2회 확인':'상승·주식 단타 조건 2회 확인'):good?'새 완료봉 두 번째 시장 확인 대기':assessment.reason};
   a.status=a.market.reason;
   // Refresh held stock bars too; exits are managed by the monitor even if new entry is blocked.
@@ -274,7 +281,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
   const latestDecision=a.decisions?.at(-1);a.status=confirmed?(direction==='DOWN'?'하락장 · 1배 인버스 추세/돌파/눌림 감시':(market==='KR'?'상승장 · 코스피·코스닥 통합 거래대금 상위 30 보통주 감시':'상승장 · 주식 상위30 추세/돌파/눌림 감시'))+(latestDecision&&latestDecision.time>=time?' · '+latestDecision.symbol+' '+latestDecision.reason:''):a.market.reason;
   if(early)a.status='개장 15~35분 · 주식·레버리지 ETF 상대강도 감시';
   if(independent&&listed)a.status+=' · 시장 방향 무관 돌파 감시';
- }catch(e){if(e.status===401)throw e;for(const [symbol,g] of Object.entries(a.signals))if(g.kind===BREAKOUT||g.runner===RUNNER)delete a.signals[symbol];a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status='단타 자료 조회 지연 · 신규 매수 보류';}
+ }catch(e){if(stats)stats.failed=true;if(e.status===401)throw e;for(const [symbol,g] of Object.entries(a.signals))if(g.kind===BREAKOUT||g.runner===RUNNER)delete a.signals[symbol];a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status='단타 자료 조회 지연 · 신규 매수 보류';}
 }
 export function tacticalOrderAllowed(s,o,q,now){
  if(!tacticalEnabled(s)||!isTactical(o))return false;const market=marketOf(s),a=s.tacticalIntraday,g=a.signals[o.symbol],d=marketDate(now,market),r=regularOf(s),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
@@ -337,6 +344,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
  a.availableCash=tacticalCash(s,quotes,now);
  if(monitor||!regular||now<start+(a.model===MODEL?15:35)*MIN||now>=end-30*MIN||!a.market||s.positions.length>=20||s.paperOrders.some(o=>active(o)&&o.side==='SELL'&&fresh(quotes.get(o.symbol))))return;
  for(const g of Object.values(a.signals).sort((x,y)=>Number(x.kind===BREAKOUT)-Number(y.kind===BREAKOUT)||(market==='KR'?(y.scalp?.score??0)-(x.scalp?.score??0):0)||(s.liquiditySnapshot?.entries?.[x.symbol]?.rank??101)-(s.liquiditySnapshot?.entries?.[y.symbol]?.rank??101))){
+  if(allowsCarry(s)&&a.barScan&&g.barTime!==Math.floor(now/MIN)*MIN)continue;
   if(!a.market.confirmed&&g.kind!==BREAKOUT&&!g.independent)continue;
   if(now<start+35*MIN&&!g.early)continue;
   if(s.positions.some(p=>p.symbol===g.symbol)||s.paperOrders.some(o=>active(o)&&o.symbol===g.symbol)||a.usedSignals[g.symbol]===g.barTime)continue;

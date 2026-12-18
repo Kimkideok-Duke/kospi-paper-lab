@@ -2,7 +2,7 @@ import {tradeQuoteFresh} from './quote-valuation.mjs';
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
-import {minuteScalp,syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
+import {prepareMainMinute,minuteScalp,syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
@@ -451,7 +451,15 @@ async function runMonitor(env, now = Date.now()) {
             return token.value;
           };
           let client;
-          const reads = { missing: new Set(), get requests(){return client?.requests??0;}, async get(path, params = {}, optional=false) {
+          const reads = { missing: new Set(), async rankedMinuteChart(symbol){
+            client ??= marketClient(await getToken(), { paced: true });
+            try{return await client.rankedMinuteChart(symbol);}
+            catch(error){
+              if(error.status!==401)throw error;
+              client=marketClient(await getToken(true),{paced:true});
+              return client.rankedMinuteChart(symbol);
+            }
+          }, get requests(){return client?.requests??0;}, async get(path, params = {}, optional=false) {
             client ??= marketClient(await getToken(), { paced: true });
             try { return await client.get(path, params, optional); } catch (error) {
               if (error.status !== 401) throw error;
@@ -514,10 +522,13 @@ async function runMonitor(env, now = Date.now()) {
             if(market==='KR')observeClosingStudy(draft,quotes,Date.now());
             draft.operations.status='finished';await persist(draft);return {status:'outside'};
           }
+          const minuteEntry=!nxtSession&&!usExtended&&allocationEnabled(draft,market)?
+            await prepareMainMinute(draft,reads,{date,now:Date.now(),start,end,quotes}):null;
+          const entrySymbols=minuteEntry?Object.keys(draft.tacticalIntraday.signals):[];
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
           await refreshLeverageInfo(draft,reads,[],market,Date.now());
           const books = new Map();
-          let tradingSymbols = [...new Set([...secondary,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];
+          let tradingSymbols = [...new Set([...secondary,...entrySymbols,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];
           const allowedSymbols=nxtSession?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usExtended?new Set(await usExtendedEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
           if(allowedSymbols)tradingSymbols=tradingSymbols.filter(symbol=>allowedSymbols.has(symbol));
           for (const symbol of tradingSymbols) {
@@ -533,9 +544,9 @@ async function runMonitor(env, now = Date.now()) {
           const baselineEquity = market === "US" ? usAccount(draft).total : account(draft).total;
           const previous = draft.previous?.date === date ? (draft.previous.prices ?? draft.previous) : null;
           const openingExit = (position, price) => eventExitReason(draft, position, price, previous?.[position.symbol], finish, market);
-          const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,sessionKind:activeWindow?.kind??"REGULAR" }, quotes, fx, books, monitor: true, openingExit,allowedSymbols })
+          const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,sessionKind:activeWindow?.kind??"REGULAR" }, quotes, fx, books, monitor: true, minuteEntry, openingExit,allowedSymbols })
             : execute(draft, { now: finish, regularStart: start, regularEnd: end, riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,
-              allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,quotes, books, candidates: [], monitor: true, openingExit });
+              allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,quotes, books, candidates: [], monitor: true, minuteEntry, openingExit });
           if(secondary.length)executeScalp(draft,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,fx,monitor:true});
           if(!nxtSession&&!usExtended&&draft.scalpLedger)
             await minuteScalp(draft,reads,{market,start,end,date,now:finish,fx,observeOnly:secondary.length>0,load:market==='US'?loadUsPrices:loadPrices,
@@ -560,8 +571,8 @@ async function runMonitor(env, now = Date.now()) {
           else draft.history.push(historyPoint);
           recordAnalytics(draft, market, finish, benchmarks, baselineEquity);
           if (trades.length) {
-            draft.scans.push({ id: "monitor:" + Math.floor(now / 5000), time: finish, source: "monitor", status: "ok", tradeCount: trades.length, message: "5초 보유 감시에서 " + trades.length + "건의 모의 체결을 기록했습니다." });
-            alertPaper(draft, "protective-fill:" + Math.floor(now / 5000), "보유 종목 감시에서 " + trades.length + "건의 모의 체결이 발생했습니다.", finish, "info");
+            draft.scans.push({ id: "monitor:" + Math.floor(now / 5000), time: finish, source: "monitor", status: "ok", tradeCount: trades.length, message: (minuteEntry?"1분 매수 판단·보유 감시에서 ":"5초 보유 감시에서 ") + trades.length + "건의 모의 체결을 기록했습니다." });
+            alertPaper(draft, "protective-fill:" + Math.floor(now / 5000), (minuteEntry?"1분 매수 판단·보유 감시에서 ":"보유 종목 감시에서 ") + trades.length + "건의 모의 체결이 발생했습니다.", finish, "info");
           }
           recordReviewEvidence(draft,market,quotes,fx,finish);
           syncDailyReviews(draft,market,finish);

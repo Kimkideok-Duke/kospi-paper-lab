@@ -110,10 +110,10 @@ function tradeRow(state, position, side, quote, reason, time, realized, manual) 
   };
 }
 
-export function execute(state, { now, regularStart, regularEnd, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, quotes, previous, candidates, review, openingExit, manual, books, monitor, event }) {
+export function execute(state, { now, regularStart, regularEnd, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, quotes, previous, candidates, review, openingExit, manual, books, monitor, minuteEntry, event }) {
   if(sessionKind==='NXT_PRE'&&(!(allowedSymbols instanceof Set)||!state.paperModel?.enabled))return [];
   if (state.paperModel?.enabled) return executePaper(state, { market: "KR", now, regularStart, regularEnd, quotes, previous,
-    candidates, review, openingExit, manual, books, monitor, event, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, reasonFor: sellReason });
+    candidates, review, openingExit, manual, books, monitor, minuteEntry, event, riskSessionStart, riskRegularStart, allowedSymbols, sessionKind, reasonFor: sellReason });
   mark(state, quotes, now);
   const trades = [];
   if (review || now < regularStart || now >= regularEnd) return trades;
