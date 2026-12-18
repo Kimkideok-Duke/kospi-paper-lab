@@ -55,12 +55,14 @@ export function executeScalp(s,ctx){
  l.paperOrders=state.paperOrders.filter(o=>activeOrder(o));l.updatedAt=ctx.now;
  l.status=t.status;
 }
-export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer}){
+export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer,observeOnly=false}){
  const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000);
+ const shared=!!s.tacticalIntraday?.barScan;
+ const busy=now>=end-30*60000||observeOnly||l?.positions.length||l?.paperOrders.some(activeOrder);
  // Spread a single ranked sweep across monitor ticks. The main five-minute budget stays independent.
  if(!l||!t||s.tacticalIntraday?.model!==MODEL||!tacticalEnabled(s)||t.date!==date||(t.minuteChecked===minute&&!t.minuteQueue?.length)||
-    now<start+35*60000||now>=end-30*60000||now%300000<15000||now%60000<5000||now%60000>50000||
-    l.positions.length||l.paperOrders.some(activeOrder)||
+    now<start+35*60000||now>=end-(shared?5:30)*60000||now%300000<15000||now%60000<5000||now%60000>50000||
+    (!shared&&busy)||
     s.liquiditySnapshot?.start!==start||s.liquiditySnapshot.status!=='ready'||s.universe?.date!==date||
     !s.liquidityPolicy?.enabled||s.adaptiveStrategy?.start!==start||t.market?.start!==start||
     !Number.isFinite(t.market.time)||now<t.market.time||now-t.market.time>300000)return;
@@ -82,7 +84,7 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
    t.batch.fresh++;
    prices[symbol]={price:q.price,time:q.time,minute};
    const last=l.trades.findLast(x=>x.side==='SELL'&&x.symbol===symbol);
-   if(last&&now-last.time<(last.realized>0?2:10)*60000)continue;
+   if(!shared&&last&&now-last.time<(last.realized>0?2:10)*60000)continue;
    const prior=previous[symbol];
    const change=prior?.minute===minute-1&&prior.time>=start&&q.time>prior.time&&q.time-prior.time<=120000?q.price/prior.price-1:0;
    candidates.push({stock,change});
@@ -103,12 +105,15 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
   if(!stock)continue;
   const cached=t.batchBars?.[symbol],reuse=cached?.m?.barTime===minute*60000;
   if(reuse)scan.reused++;else scan.requested++;
-  const stop=await checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,cached:reuse?cached:null});
-  if(stop||l.positions.length||l.paperOrders.length){t.minuteQueue=[];break;}
+  const last=l.trades.findLast(x=>x.side==='SELL'&&x.symbol===symbol);
+  const blocked=busy||last&&now-last.time<(last.realized>0?2:10)*60000;
+  const stop=await checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,blocked,cached:reuse?cached:null});
+  if(stop||(!shared&&(l.positions.length||l.paperOrders.length))){t.minuteQueue=[];break;}
+  if(!busy&&(l.positions.length||l.paperOrders.length))break;
  }
 }
 
-async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,cached}){
+async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,blocked,cached}){
  const l=s.scalpLedger,t=l.tacticalIntraday,{symbol}=stock;
  const note=reason=>{
   t.checkedAt=now;t.status='1분 추가 탐색 · '+reason;
@@ -126,6 +131,13 @@ async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,st
   const {m,setup,scalp}=snapshot;
   if(m.status!=='ready'||m.barTime!==minute*60000)return note('최신 완료봉 대기');
   t.batch.checked++;
+  // The main model receives completed indicators only, never the scalp signal.
+  if(s.tacticalIntraday.barScan&&!cached){
+   const assets=s.adaptiveStrategy.assets??={};
+   if((assets[symbol]?.indicators?.barTime??0)<m.barTime)
+    assets[symbol]={...assets[symbol],indicators:m,indicatorStatus:'ready',indicatorReason:null};
+  }
+  if(blocked)return note(now>=end-30*60000?'신규 진입 종료 · 마감 전 분봉 감시':'기본 모델 분봉 갱신 · 단타 보유·주문 또는 재진입 대기');
   if(!setup.signal||!(setup.return5>=.1&&scalp?.firm&&scalp.rvol>=.8))
    return note(setup.reasons[0]??'5분 상승률·거래량·양봉 상단 마감 대기');
   const liq=liquidityDecision({...s,runnerMetrics:{[symbol]:m}},stock,now);

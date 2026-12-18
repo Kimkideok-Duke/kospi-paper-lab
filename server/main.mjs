@@ -536,10 +536,10 @@ async function runMonitor(env, now = Date.now()) {
           const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,sessionKind:activeWindow?.kind??"REGULAR" }, quotes, fx, books, monitor: true, openingExit,allowedSymbols })
             : execute(draft, { now: finish, regularStart: start, regularEnd: end, riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,
               allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,quotes, books, candidates: [], monitor: true, openingExit });
-          if(!secondary.length&&!nxtSession&&!usExtended&&draft.scalpLedger)
-            await minuteScalp(draft,reads,{market,start,end,date,now:finish,fx,load:market==='US'?loadUsPrices:loadPrices,
-              peer:async()=>JSON.parse(market==='US'?credentials.state:(await usRecord(env)).state)});
           if(secondary.length)executeScalp(draft,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,fx,monitor:true});
+          if(!nxtSession&&!usExtended&&draft.scalpLedger)
+            await minuteScalp(draft,reads,{market,start,end,date,now:finish,fx,observeOnly:secondary.length>0,load:market==='US'?loadUsPrices:loadPrices,
+              peer:async()=>JSON.parse(market==='US'?credentials.state:(await usRecord(env)).state)});
           if (market === "US") draft.fx = fx;
           const benchmarks = (market === "US" ? ["SPY", "QQQ"] : ["069500"]).flatMap(symbol => {
             const q = quotes.get(symbol); return q && q.time >= start ? [{ symbol, name: symbol === "069500" ? "KODEX 200" : symbol, price: q.price, time: q.time, fx: fx.rate }] : [];

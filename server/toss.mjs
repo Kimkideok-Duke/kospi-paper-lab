@@ -60,10 +60,10 @@ export async function issue({ id, secret }) {
 }
 
 export function marketClient(token, options = {}) {
-  let requests = 0;
+  let requests = 0, rankedCharts = 0;
   const missing = new Set();
   async function get(path, params = {}, optional = false) {
-    if (optional && requests >= 44) {
+    if (optional && requests - rankedCharts >= 44) {
       missing.add("일부 보조 조회 호출 한도");
       return null;
     }
@@ -79,7 +79,13 @@ export function marketClient(token, options = {}) {
       return null;
     }
   }
-  return { get, get requests() { return requests; }, missing };
+  // Ranked chart reads use the same transport, without consuming the optional
+  // metadata and order-book allowance needed for holdings and exits.
+  function rankedMinuteChart(symbol) {
+    rankedCharts++;
+    return get('candles', {symbol, interval:'1m', count:61, adjusted:false});
+  }
+  return { get, rankedMinuteChart, get requests() { return requests; }, missing };
 }
 
 export async function loadPrices(client, symbols) {

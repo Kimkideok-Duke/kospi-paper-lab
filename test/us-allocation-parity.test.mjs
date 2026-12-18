@@ -139,3 +139,64 @@ for(const mode of ['flat','expired FX','loss'])test('minute scalp '+mode,async t
  assert.equal(l.trades.some(x=>x.side==='BUY'&&x.fxRate===1400),mode==='flat',JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
  assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
 });
+
+test('paired US scans all ranked stocks after legacy budget exhaustion and shares bars without main orders',async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const s=fixture();
+ enableTactical(s,now);
+ activatePair(s,now);
+ s.adaptiveStrategy={enabled:true,version:'adaptive-v2-indicators',start,assets:{},volumeHistory:[],readBudget:{bucket:Math.floor(now/300000),used:12,startedAt:now}};
+ const currency='USD',benchmark='SPY',price=100;
+ s.regimeAllocation.assets={[benchmark]:[{close:price}]};
+ const symbols=Array.from({length:31},(_,i)=>'A'+String(i));
+ const calls=[],quotes=new Map();
+ const client={async get(path,args){
+  if(path==='stocks/all')return symbols.map(symbol=>({symbol,name:symbol,securityType:'STOCK'}));
+  if(path==='rankings')return {rankedAt:new Date(now).toISOString(),rankings:symbols.map(symbol=>({symbol,currency}))};
+  if(path==='prices')return symbols.map(symbol=>({symbol,currency,lastPrice:price,timestamp:new Date(now).toISOString()}));
+  throw Error(path);
+ },async rankedMinuteChart(symbol){
+  calls.push(symbol);
+  return {candles:Array.from({length:60},(_,i)=>({timestamp:new Date(start+(i+1)*60000).toISOString(),currency,
+   openPrice:price,highPrice:price+1,lowPrice:price-1,closePrice:price+i%2*price*.0005,volume:1e6}))};
+ }};
+ await prepareTacticalScan(s,{date},client,{now,start,end,quotes});
+ const a=s.tacticalIntraday;
+ assert.equal(a.barScan.ready,30,JSON.stringify(a.barScan)+a.status);
+ assert.equal(calls.length,31);
+ assert.deepEqual(new Set(calls),new Set([benchmark,...symbols.slice(0,30)]));
+ assert.equal(Object.keys(s.scalpLedger.tacticalIntraday.batchBars).length,30);
+ assert.deepEqual(a.signals,{});
+ splitSignals(s,now);
+ const time=now+65000;
+ t.mock.timers.setTime(time);
+ const load=async()=>new Map(symbols.map(x=>[x,{price,time}]));
+ const read={async get(path,{symbol}){
+  assert.equal(path,'candles');
+  const data=await client.rankedMinuteChart(symbol);
+  for(const c of data.candles)c.timestamp=new Date(Date.parse(c.timestamp)+60000).toISOString();
+  return data;
+ }};
+ await minuteScalp(s,read,{date,start,end,market:'US',now:time,load,observeOnly:true});
+ assert.equal(s.adaptiveStrategy.assets[symbols[0]].indicators.barTime,now+60000);
+ assert.equal(s.scalpLedger.trades.length,0);
+ assert.deepEqual(a.signals,{});
+ const close=end-30*60000;
+ t.mock.timers.setTime(close);
+ const closingClient={...client,async get(path,args){
+  const result=await client.get(path,args);
+  if(path==='rankings')result.rankedAt=new Date(close).toISOString();
+  return result;
+ },async rankedMinuteChart(symbol){
+  const data=await client.rankedMinuteChart(symbol);
+  for(const c of data.candles)c.timestamp=new Date(Date.parse(c.timestamp)+close-now).toISOString();
+  return data;
+ }};
+ await prepareTacticalScan(s,{date},closingClient,{now:close,start,end,quotes});
+ splitSignals(s,close);
+ assert.equal(a.barScan.time,close);
+ assert.equal(a.barScan.ready,30);
+ assert.match(a.status,/신규 진입 종료/);
+ assert.deepEqual(a.signals,{});
+ assert.deepEqual(s.scalpLedger.tacticalIntraday.signals,{});
+});
