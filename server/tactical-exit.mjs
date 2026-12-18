@@ -29,12 +29,12 @@ export function reviewExit(t,m,q,now,active){
 }
 
 // Basis points of profit after both sides' costs. Once armed, never lower the floor.
-export function profitGuard(previous,bps,strength,giveback=10){
+export function profitGuard(previous,bps,strength,giveback=10,runner=false){
  if(!Number.isFinite(bps)||(!previous&&bps<50))return previous??null;
  const peak=Math.max(previous?.peak??50,bps);
- const floor=Math.max(50,peak-giveback,previous?.floor??50);
- const reason=bps>=100?'초단타 순수익 1% 도달':
-   previous&&(bps<floor||(peak>50&&bps===floor))?'초단타 순수익 보호선 도달':
+ const floor=Math.max(runner&&peak>=100?100:50,peak-giveback,previous?.floor??50);
+ const reason=!runner&&bps>=100?'초단타 순수익 1% 도달':
+   previous&&(bps<floor||(peak>floor&&bps===floor))?'초단타 순수익 보호선 도달':
    strength!=='strong'?'초단타 0.5% 수익 보호 · 거래량·상승세 미충족':null;
  return {peak,floor,bps,strength,reason};
 }

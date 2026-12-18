@@ -185,7 +185,7 @@ function positionsList(positions) {
     const waiting=data.analytics?.pendingOrders?.some(o=>o.symbol===p.symbol&&o.side==='SELL'&&o.source==='manual'),busy=sellingPositions.has(selectedMarket+':'+p.symbol);
     const sellButton='<button type="button" class="button secondary" data-sell-symbol="'+safe(p.symbol)+'" title="모의 전량 매도 · 당일 재매수 보류" '+(preview||!loaded||failure||manualRunning||waiting||busy?'disabled':'')+'>'+(busy?'요청 중':waiting?'매도 대기':'전량 매도')+'</button>';
     return '<tr><td class="symbol"><strong>' + safe(p.name) + '</strong><span class="small">' + safe(p.symbol) + " · " +
-      safe(p.type) + "</span>" + (p.tacticalIntraday?'<span class="small">현금 병행 단타 · '+safe(p.tacticalIntraday.kind)+' · '+(p.tacticalIntraday.kind==='RELATIVE_HIGH'?'시장 독립 신고가 돌파':p.tacticalIntraday.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'</span>':'') + adaptivePositionText(p) + (p.stagedEntry&&!p.tacticalIntraday?'<span class="small">'+(p.stagedEntry.adopted?'기존 보유 추적':'단계 '+p.stagedEntry.stage)+' · 확인 후 단계별 추가매수</span>':'') + indicatorPositionText(p) + (p.intraday?'<span class="small">당일매매 · 정규장 마감 전 청산</span>':'') + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
+      safe(p.type) + "</span>" + (p.tacticalIntraday?'<span class="small">'+(p.tacticalIntraday.model?'모멘텀 · ':'현금 병행 단타 · ')+safe(p.tacticalIntraday.kind)+' · '+(p.tacticalIntraday.kind==='RELATIVE_HIGH'?'시장 독립 신고가 돌파':p.tacticalIntraday.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'</span>':'') + adaptivePositionText(p) + (p.stagedEntry&&!p.tacticalIntraday?'<span class="small">'+(p.stagedEntry.adopted?'기존 보유 추적':'단계 '+p.stagedEntry.stage)+' · 확인 후 단계별 추가매수</span>':'') + indicatorPositionText(p) + (p.intraday?'<span class="small">당일매매 · 정규장 마감 전 청산</span>':'') + (p.intradayLeverage?'<span class="small">레버리지 · 정규장 마감 전 당일 청산</span>':'') + "</td><td>" + n.format(p.quantity) + "주</td><td>" + (isUs() ? dollars(p.entryUsd) : money(p.entry)) +
       "</td><td>" + (isUs() ? dollars(p.priceUsd) : money(p.price)) + '<div class="small">' + stamp(p.quoteTime) + "</div></td><td>" + money(isUs() ? p.valueKrw : p.quantity * p.price) +
       '</td><td class="' + tone(pnl) + '">' + signed(pnl) + " (" + pct(100 * pnl / (p.entry * p.quantity)) + ")</td><td>"+sellButton+"</td></tr>";
   }));
@@ -203,6 +203,21 @@ function openingNewsBrief(news) {
     (items.length ? '<ul class="news-items">' + items.join('') + '</ul>' : '');
 }
 
+let scalpAccount=null;
+function renderScalp(){
+ const s=scalpAccount,root=$('#scalp');
+ if(!s?.enabled){root.textContent=s?'통합 계좌가 활성화되지 않았습니다.':'통합 모의 원장을 확인하고 있습니다.';return;}
+ const panel=(title,html)=>'<article class="card data-card"><div class="card-heading"><h2>'+title+'</h2></div>'+html+'</article>';
+ const asset=x=>'<td><strong>'+safe(x.name)+'</strong><div class="small">'+(x.market==='US'?'미국':'국내')+' · '+safe(x.symbol)+'</div></td>';
+ const pnl=x=>'<td class="'+tone(x)+'">'+signed(Math.round(x))+'</td>';
+ const stats=[['총 평가자산',money(s.total)],['원금 대비 손익',signed(s.total-s.principal)+' · '+pct(100*(s.total/s.principal-1))],['통합 현금',money(s.cash)],['순실현손익',signed(s.realized)]];
+ root.innerHTML='<div class="metrics">'+stats.map(([label,v])=>'<article class="metric card"><div><span>'+label+'</span><strong>'+safe(v)+'</strong></div></article>').join('')+'</div>'+
+ panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p>'+
+ s.markets.map((m,i)=>'<p><strong>'+(i?'미국':'국내')+'</strong> · '+safe(m.status)+(m.checkedAt?' · '+stamp(m.checkedAt):'')+'</p>'+(m.decision?'<p class="small">'+safe(m.decision.symbol)+' · '+safe(m.decision.reason)+'</p>':'')).join(''))+
+ panel('보유 종목 · '+s.positions.length,(s.positions.length?table(['종목','수량','평가액','평가손익'],s.positions.map(p=>'<tr>'+asset(p)+'<td>'+p.quantity+'주</td><td>'+money(p.value)+'</td>'+pnl(p.value-p.costKrw)+'</tr>')):'<p>보유 종목이 없습니다.</p>')+
+ s.orders.map(o=>'<p>'+safe(o.name)+' · '+(o.side==='BUY'?'매수':'매도')+' 대기 '+(o.quantity-o.filledQuantity)+'주</p>').join(''))+
+ panel('통합 체결 내역 · '+s.trades.length+'건',s.trades.length?table(['한국 시간','종목','구분','수량','체결가','정산액','실현손익','판단 근거'],s.trades.map(t=>'<tr><td>'+stamp(t.time)+'</td>'+asset(t)+'<td>'+(t.side==='BUY'?'매수':'매도')+'</td><td>'+t.quantity+'주</td><td>'+(t.market==='US'?dollars(t.priceUsd):money(t.price))+'</td><td>'+money(t.cashAmount)+'</td>'+pnl(t.realized)+'<td>'+safe(t.reason)+'</td></tr>')):'<p>첫 모의 체결을 기다리고 있습니다.</p>');
+}
 function renderClosingStudy(study) {
   const summary=study?.summary??{days:0,candidates:0,observed:0,meanPct:null};
   $('#closing-study-summary').innerHTML=[['관측 일수',summary.days+'일'],['선정 후보 / 개장 +5분 관측',summary.candidates+' / '+summary.observed+'건'],['개장 +5분 비용 반영 평균',summary.meanPct===null?'표본 대기':pct(summary.meanPct)]].map(([label,value])=>'<article class="metric card"><div><span>'+safe(label)+'</span><strong>'+safe(value)+'</strong></div></article>').join('');
@@ -318,6 +333,8 @@ function renderContent() {
     emptyImage("timer", "분석 기록이 없습니다", "API를 연결한 뒤 시간별 결과를 확인할 수 있습니다.");
   renderAnalytics(s);
   renderReviewCalendar(s);
+  $('.nav a[href="/scalp"]').hidden=!data.tacticalIntraday?.model;
+  if(page==='/scalp')renderScalp();
   renderClosingStudy(data.closingStudy);
   patternPanel.update(page, selectedMarket, data.trades);
   draw();
@@ -331,15 +348,16 @@ function selectPage(url, push = false) {
     preview = false; announced = null; manualRequestId = null; modelFormVersion = null; lastAlertId = null; setText("#manual-message", "");
     Promise.resolve(refreshTask).finally(() => refresh());
   }
-  page = ["/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
+  page = ["/scalp", "/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
   if (push && location.pathname !== page) history.pushState({}, "", page);
-  const views = { "/closing-study":"closing-study", "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
+  const views = { "/scalp":"scalp", "/closing-study":"closing-study", "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
   for (const name of new Set(Object.values(views))) $("#" + name).hidden = name !== views[page];
   $$(".nav a").forEach(link => {
     if (link.getAttribute("href") === page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   const titles = {
+    "/scalp":["단타","국내와 미국의 기존 초단타 전략을 하나의 독립 모의계좌로 확인합니다."],
     "/closing-study":["종가 베팅 관측","국내장 후보를 실제 매매와 분리해 저장하고 다음 거래일 가격을 비교합니다."],
     "/patterns": ["차트패턴 분석", "국내장 거래에 패턴 조건을 적용한 가상 결과를 비교하세요."],
     "/us/patterns": ["미국장 차트패턴 분석", "미국장 거래의 수량·비용·환율을 유지한 가상 비교입니다."],
@@ -353,12 +371,13 @@ function selectPage(url, push = false) {
   };
   setText("#title", titles[page][0]);
   setText("#subtitle", titles[page][1]);
-  $("#dashboard-actions").hidden = page === "/closing-study" || page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
+  $("#dashboard-actions").hidden = page === "/scalp" || page === "/closing-study" || page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
   if (page === "/settings") {
     preview = false;
     $("#api-form").reset();
     $("#form-result").hidden = true;
   }
+  if(page==="/scalp"&&push)Promise.resolve(refreshTask).finally(()=>refresh());
   if (push) window.scrollTo(0, 0);
   render();
 }
@@ -418,7 +437,7 @@ function renderAnalytics(s) {
   const ah=s.analysisHealth; if(ah)setText("#analysis-health", "분석 운영 점검 · "+ah.samples+"/12회 · P95 "+(ah.p95Ms==null?"대기":(ah.p95Ms/1000).toFixed(1)+"초")+" · API 제한 "+ah.rateLimited+"회 · 오류 "+ah.errors+"회 · "+ah.recommendation);
   $("#monitor-health").className = ["error", "stale"].includes(ops.status) ? "loss" : "";
   setText('#staged-entry-summary',a.stagedEntryPolicy?'초기 매수: 비중 상한 없이 전략 목표·가용 현금 내 진입 · 5분 추적 2회/직전 체결 후 10분 경과 시 조건부 추가매수 · 추가도 회당 30% 이내 · 손실 중 물타기 제외':'단계별 진입 설정 확인 중');
-  const tactical=s.tacticalIntraday, tacticalText=$('#tactical-entry-summary');tacticalText.hidden=!tactical;if(tactical)tacticalText.textContent=(isUs()?'초단타 · 거래량·봉 조건 비교 관측':'초단타 · 주식 눌림·인버스 / 시장 무관 거래량 급증·상대강도·30분 신고가 돌파')+' · 일반주식 목표폭은 예상 왕복비용 2배 이상 · 매수 후 5분 내 +0.1% 미달 시 청산 · 순수익 0.5%부터 보호 · 거래량·상승세 강할 때만 1%까지 보유 · '+tactical.status+' · 배분 목표/예약금 제외 여유 현금 '+money(tactical.availableCash??0)+' · 단타 '+tactical.tradeCount+'건 / 실현 '+signed(tactical.realized)+' / 평가 '+signed(tactical.openPnl)+' · 단타 보유는 마감 전 청산';
+  const tactical=s.tacticalIntraday, tacticalText=$('#tactical-entry-summary');tacticalText.hidden=!tactical;if(tactical)tacticalText.textContent=tactical.model?'모멘텀 모델 · 주식 즉시 진입 / 눌림 지정가 · 순수익 0.5% 보호 · 강세 주식은 1% 이상 추적 · '+tactical.status+' · 배분 후 가용 현금 '+money(tactical.availableCash??0):(isUs()?'초단타 · 거래량·봉 조건 비교 관측':'초단타 · 주식 눌림·인버스 / 시장 무관 거래량 급증·상대강도·30분 신고가 돌파')+' · 일반주식 목표폭은 예상 왕복비용 2배 이상 · 매수 후 5분 내 +0.1% 미달 시 청산 · 순수익 0.5%부터 보호 · 거래량·상승세 강할 때만 1%까지 보유 · '+tactical.status+' · 배분 목표/예약금 제외 여유 현금 '+money(tactical.availableCash??0)+' · 단타 '+tactical.tradeCount+'건 / 실현 '+signed(tactical.realized)+' / 평가 '+signed(tactical.openPnl)+' · 단타 보유는 마감 전 청산';
   const decisionText=$('#tactical-decision-summary'), recentDecisions=tactical?.decisions??[];decisionText.hidden=!recentDecisions.length;if(recentDecisions.length)decisionText.textContent='최근 단타 판단: '+recentDecisions.slice(-3).map(d=>d.symbol+' · '+d.reason+' ('+stamp(d.time)+')').join(' / ');
   const goal=a.dailyGoal;setText('#intraday-objective',goal?'전 전략 당일매매 · 일일 목표 +'+goal.targetPct+'% · 현재 '+pct(goal.returnPct??0)+' · 목표 손익 '+money(goal.targetAmount??0)+' · 달성 후에도 조건 충족 시 거래 지속':'당일매매 목표 확인 중');
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };
@@ -547,6 +566,7 @@ async function refreshData() {
   const marketAtStart = selectedMarket;
   try {
     const next = await request("/api/state");
+    if(page==="/scalp")scalpAccount=await request("/api/scalp");
     if (marketAtStart !== selectedMarket) return;
     const last = next.trades.at(-1)?.id ?? "0";
     if (announced !== null && last !== announced && !preview) {

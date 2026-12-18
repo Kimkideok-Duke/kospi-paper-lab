@@ -44,3 +44,19 @@ test('US stock checks native five-minute performance despite FX changes',()=>{
  const sale=executeUs(s,context(symbol,now+5*MIN,100.3,1401,true)).find(x=>x.symbol===symbol&&x.side==='SELL');
  assert.match(sale.reason,/5분간/);
 });
+
+import {activatePair,syncPeer,executeScalp,splitSignals} from '../server/scalp-ledger.mjs';
+for(const dir of ['UP','DOWN'])test('combined scalp US '+dir+' uses FX, no SPY target and only unspent KR cash',()=>{
+ const {s,symbol}=tactical(dir),a=s.tacticalIntraday,old=structuredClone(a),ctx=context(symbol);
+ activatePair(s,now);Object.assign(a,{market:old.market,signals:old.signals});
+ splitSignals(s,now);
+ const peer={started:now,delta:-5500000,positions:[],paperOrders:[{side:'BUY',status:'PENDING',expiresAt:now+5000}]};
+ const run=c=>executeScalp(s,{...c,...c.slot,market:'US'});
+ syncPeer(s,{scalpLedger:peer},now);run(ctx);
+ const l=s.scalpLedger;
+ assert.equal(l.trades.length,0);peer.paperOrders=[];syncPeer(s,{scalpLedger:peer},now);
+ run(ctx);assert.equal(l.trades.length,1);assert.equal(l.trades[0].symbol,symbol);
+ assert.equal(l.trades[0].fxRate,1400);assert.ok(-l.delta<=4500000&&-l.delta>4e6);
+ run(context(symbol,now+5000,103,1400,true));
+ assert.equal(l.positions.length,0);assert.equal(l.delta,l.trades.at(-1).realized);
+});

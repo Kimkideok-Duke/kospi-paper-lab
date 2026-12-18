@@ -375,6 +375,12 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     const bestAsk = Math.min(...(book.asks ?? []).map(l => Number(l.price)).filter(p => p > 0));
     const bestBid = Math.max(...(book.bids ?? []).map(l => Number(l.price)).filter(p => p > 0));
     if (!(Number.isFinite(bestAsk) && Number.isFinite(bestBid) && bestAsk >= bestBid && bestBid > 0)) { order.note = "비정상 호가로 대기"; continue; }
+    if(order.side==='BUY'&&isTactical(order)&&order.executionStyle==='RESTING_ENTRY'&&bestAsk>order.limitPrice){
+      const check=liquidityDecision(state,order,now);
+      if(!check.allowed)order.status='CANCELED';
+      order.note=check.allowed?'눌림 지정가 매도호가 대기':check.reason;
+      continue;
+    }
     if(order.side==='BUY'&&isTactical(order)&&order.type==='주식'&&bestAsk<=order.limitPrice){
       const check=tacticalExecutionPlan({type:order.type,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
       if(!check.allowed){

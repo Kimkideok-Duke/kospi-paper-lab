@@ -270,3 +270,73 @@ for(const falling of [true,false])test('independent KR breakout goes through reg
  assert.equal(buy.tacticalIntraday.kind,BREAKOUT);
  assert.ok(buy.tacticalIntraday.breakout.excess>=.5);
 });
+
+import {activatePair,syncPeer,executeScalp,splitSignals,scalpView} from '../server/scalp-ledger.mjs';
+import {MODEL,momentumEntry} from '../server/momentum-entry.mjs';
+import {profitGuard as protect} from '../server/tactical-exit.mjs';
+test('new guard can cross 1% only on strong bars and never drops the protected level',()=>{
+ assert.ok(protect(null,101,'strong').reason);
+ const g=protect(null,100,'strong',10,true);
+ assert.equal(g.reason,null);assert.equal(g.floor,100);
+ assert.ok(protect(g,99,'strong',10,true).reason);
+ const h=protect(g,155,'strong',10,true);
+ assert.equal(h.floor,145);assert.equal(h.reason,null);
+ assert.ok(protect(h,150,'weak',10,true).reason);
+ assert.ok(protect(h,145,'strong',10,true).reason);
+});
+test('two horizons, trend and complete candles determine the entry style',()=>{
+ const rows=Array.from({length:15},(_,i)=>({time:now-(14-i)*60000,close:10000}));
+ const run=close=>momentumEntry({close,barTime:now,atr14:55,status:'ready',vwap:9950,emaSlopePct:.1},rows,now);
+ assert.equal(run(10010),null);assert.equal(run(10050).kind,'MOMENTUM_DIP');assert.equal(run(10150).kind,'MOMENTUM_FAST');
+ rows[4].time++;assert.equal(run(10150),null);
+});
+function paired(){
+ const f=fixture(),{s,symbol}=f,a=s.tacticalIntraday,signals=a.signals,market=a.market;
+ activatePair(s,now);activatePair(s,now+1);
+ syncPeer(s,{scalpLedger:{started:now,delta:-6000000,positions:[],paperOrders:[]}});
+ Object.assign(a,{signals,market:{...market,barTime:now-60000}});
+ return f;
+}
+test('standalone scalp fills against shared KRW balance only and exits in monitor without affecting main',()=>{
+ const {s,symbol,context}=paired(),before=structuredClone([s.trades,s.positions,s.cash]);
+ splitSignals(s,now);assert.equal(s.tacticalIntraday.signals[symbol],undefined);
+ executeScalp(s,context());
+ const l=s.scalpLedger;
+ assert.equal(l.trades.length,1);assert.ok(-l.delta<=4000000&&-l.delta>3000000);
+ executeScalp(s,context(now+5000,10200,1e6,true));
+ assert.equal(l.positions.length,0);assert.equal(l.trades.length,2);
+ assert.equal(l.delta,l.trades[1].realized);
+ assert.deepEqual([s.trades,s.positions,s.cash],before);
+ assert.equal(scalpView(l,{...l,positions:[],trades:[],delta:0}).cash,1e7+l.delta);
+ assert.throws(()=>syncPeer(s,{}));
+});
+for(const dip of [true,false])test('main momentum order waits for an executable ask if dip='+dip,()=>{
+ const {s,symbol,context}=paired();
+ s.tacticalIntraday.signals[symbol].candidate={kind:dip?'MOMENTUM_DIP':'MOMENTUM_FAST',model:MODEL};
+ splitSignals(s,now);
+ const fills=executePaper(s,context()).filter(x=>x.symbol===symbol);
+ assert.equal(fills.length,dip?0:1);
+ if(dip){assert.ok(s.paperOrders.some(o=>o.symbol===symbol&&o.executionStyle==='RESTING_ENTRY'));executePaper(s,context(now+5000,9975,1e6,true));}
+ assert.equal(s.positions.find(p=>p.symbol===symbol)?.tacticalIntraday.model,MODEL);
+});
+
+test('identical books: prior strategy takes 1%, new strategy keeps a strong stock and sells on reversal',()=>{
+ const {s,symbol,context}=paired();
+ s.tacticalIntraday.signals[symbol].candidate={kind:'MOMENTUM_FAST',model:MODEL};
+ splitSignals(s,now);
+ const tick=ctx=>{executePaper(s,ctx);executeScalp(s,ctx);};
+ tick(context());
+ const l=s.scalpLedger;
+ assert.equal(l.positions.length,1);assert.ok(s.positions.some(p=>p.symbol===symbol));
+ s.adaptiveStrategy.assets[symbol].indicators={...bar};
+ tick(context(now+5000,10155,1e6,true));
+ assert.equal(l.positions.length,0);assert.match(l.trades.at(-1).reason,/1%/);
+ const held=s.positions.find(p=>p.symbol===symbol);
+ assert.ok(held.tacticalIntraday.profitGuard.floor>=100);
+ tick(context(now+10000,10250,1e6,true));
+ assert.ok(s.positions.includes(held));
+ tick(context(now+15000,10230,1e6,true));
+ assert.equal(s.positions.includes(held),false);
+ assert.match(s.trades.at(-1).reason,/보호선/);
+ assert.ok(s.trades.at(-1).realized>0);
+});

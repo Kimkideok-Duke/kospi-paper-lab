@@ -1,6 +1,7 @@
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
+import {syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
@@ -176,6 +177,7 @@ async function runMarketCheck(env, slot) {
   if (!(await record(env))?.secrets) return { status: "waiting", message: "토스증권 API 연결을 기다리고 있습니다.", trades: [] };
   return locked(env, async (row, write) => {
     const state = JSON.parse(row.state);
+    if(state.scalpLedger)syncPeer(state,JSON.parse((await usRecord(env)).state));
     upgradePaper(state, "KR", Date.now());
     enableIntradayPolicy(state,"KR",Date.now());enableRotation(state,Date.now());enableStagedEntry(state,Date.now());
     enableDomesticReversal(state,'KR',Date.now());
@@ -263,6 +265,7 @@ async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null
     const domestic = JSON.parse(credentials.state);
     const row = await usRecord(env);
     const state = row ? JSON.parse(row.state) : initialUsState();
+    syncPeer(state,domestic);
     upgradePaper(state, "US", Date.now());
     enableIntradayPolicy(state,"US",Date.now());enableRotation(state,Date.now());enableStagedEntry(state,Date.now());
     enableUsReversal(state,'US',Date.now());
@@ -500,8 +503,10 @@ async function runMonitor(env, now = Date.now()) {
           const freshEvents = ingestEvents(draft, snapshot, market, Date.now());
           for (const item of freshEvents) alertPaper(draft, "event:" + item.fingerprint, item.source + " · " + item.title, now, item.direction < 0 ? "warning" : "info");
           if (draft.eventWatch.sources.some(s => s.status !== "ok")) alertPaper(draft, "event-feed-error", "일부 뉴스·공시 피드를 확인하지 못했습니다. 장중 뉴스·공시 상태를 확인해 주세요.", now);
+          const secondary=!nxtSession&&!usExtended&&draft.scalpLedger?scalpSymbols(draft):[];
+          if(secondary.length)syncPeer(draft,JSON.parse(market==='US'?credentials.state:(await usRecord(env)).state));
           const auxiliary = !draft.operations.lastAuxiliary || now - draft.operations.lastAuxiliary >= 60000;
-          const symbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[]),
+          const symbols = [...new Set([...secondary,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[]),
             ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now),...(allocationEnabled(draft)?ALLOCATION_ASSETS.map(a=>a.symbol):[])])] : [])])];
           const quotes = market === "US" ? await loadUsPrices(reads, symbols) : await loadPrices(reads, symbols);
           if(date>=END){
@@ -511,7 +516,7 @@ async function runMonitor(env, now = Date.now()) {
           const fx = market === "US" ? validFx(await reads.get("exchange-rate", { baseCurrency: "USD", quoteCurrency: "KRW" }), Date.now()) : { rate: 1, from: now, until: Date.now() + 60000 };
           await refreshLeverageInfo(draft,reads,[],market,Date.now());
           const books = new Map();
-          let tradingSymbols = [...new Set([...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];
+          let tradingSymbols = [...new Set([...secondary,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[])])];
           const allowedSymbols=nxtSession?new Set(await nxtEligibleSymbols(draft,reads,tradingSymbols,Date.now())):usExtended?new Set(await usExtendedEligibleSymbols(draft,reads,tradingSymbols,Date.now())):null;
           if(allowedSymbols)tradingSymbols=tradingSymbols.filter(symbol=>allowedSymbols.has(symbol));
           for (const symbol of tradingSymbols) {
@@ -528,6 +533,7 @@ async function runMonitor(env, now = Date.now()) {
           const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,sessionKind:activeWindow?.kind??"REGULAR" }, quotes, fx, books, monitor: true, openingExit,allowedSymbols })
             : execute(draft, { now: finish, regularStart: start, regularEnd: end, riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,
               allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,quotes, books, candidates: [], monitor: true, openingExit });
+          if(secondary.length)executeScalp(draft,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,fx,monitor:true});
           if (market === "US") draft.fx = fx;
           const benchmarks = (market === "US" ? ["SPY", "QQQ"] : ["069500"]).flatMap(symbol => {
             const q = quotes.get(symbol); return q && q.time >= start ? [{ symbol, name: symbol === "069500" ? "KODEX 200" : symbol, price: q.price, time: q.time, fx: fx.rate }] : [];
@@ -688,6 +694,10 @@ async function handler(request, env) {
     }
     if (pathname === "/api/health" && request.method === "GET") return json({ now: Date.now(), batchEnabled: env.MARKETLAB_BATCH === true, api: marketTransport.status(),
       ...(typeof env.runtimeStatus === "function" ? env.runtimeStatus() : { startedAt: null, lastMonitorTick: null }) });
+    if(pathname==='/api/scalp'&&request.method==='GET'){
+      const row=await env.DB.prepare("SELECT json_extract(c.state,'$.scalpLedger') AS kr,json_extract(u.state,'$.scalpLedger') AS us FROM campaign c JOIN us_campaign u ON u.id=c.id WHERE c.id=1").first();
+      return json(scalpView(JSON.parse(row?.kr??'null'),JSON.parse(row?.us??'null')));
+    }
     if (pathname === "/api/us/state" && request.method === "GET") return json(usView(await usRecord(env), await record(env), env));
     if (pathname === "/api/us/quotes" && request.method === "GET") {
       const paper = await usRecord(env), state = paper ? JSON.parse(paper.state) : initialUsState();
@@ -772,7 +782,7 @@ async function handler(request, env) {
     return new Response(content, { headers: { ...protect, "content-type": type,
       "cache-control": pathname === "/" ? "no-store" : "public, max-age=300" } });
   }
-  if (request.method === "GET" && ["/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(pathname)) {
+  if (request.method === "GET" && ["/scalp", "/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(pathname)) {
     return new Response(assets["/"][1], { headers: { ...protect, "content-type": assets["/"][0], "cache-control": "no-store" } });
   }
   return new Response("페이지를 찾을 수 없습니다.", { status: 404, headers: protect });
