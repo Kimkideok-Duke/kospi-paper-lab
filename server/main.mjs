@@ -2,7 +2,7 @@ import {tradeQuoteFresh} from './quote-valuation.mjs';
 import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
-import {syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
+import {minuteScalp,syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
 import {enableRotation} from './rotation.mjs';
@@ -536,6 +536,9 @@ async function runMonitor(env, now = Date.now()) {
           const trades = market === "US" ? executeUs(draft, { now: finish, slot: { date, regularStart: start, regularEnd: end,riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,sessionKind:activeWindow?.kind??"REGULAR" }, quotes, fx, books, monitor: true, openingExit,allowedSymbols })
             : execute(draft, { now: finish, regularStart: start, regularEnd: end, riskSessionStart:activeWindow?.riskStart,riskRegularStart:activeWindow?.anchorStart,
               allowedSymbols,sessionKind:nxtSession?activeWindow.kind:null,quotes, books, candidates: [], monitor: true, openingExit });
+          if(!secondary.length&&!nxtSession&&!usExtended&&draft.scalpLedger)
+            await minuteScalp(draft,reads,{market,start,end,date,now:finish,fx,load:market==='US'?loadUsPrices:loadPrices,
+              peer:async()=>JSON.parse(market==='US'?credentials.state:(await usRecord(env)).state)});
           if(secondary.length)executeScalp(draft,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books,fx,monitor:true});
           if (market === "US") draft.fx = fx;
           const benchmarks = (market === "US" ? ["SPY", "QQQ"] : ["069500"]).flatMap(symbol => {

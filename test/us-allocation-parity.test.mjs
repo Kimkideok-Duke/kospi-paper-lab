@@ -106,3 +106,36 @@ test('US delayed allocation uses the stored won mark once and permits fresh stoc
  assert.ok(fills.some(x=>x.symbol===symbol&&x.side==='BUY'&&x.cashAmount<=budget));
  assert.ok(!fills.some(x=>x.symbol==='SPY'));
 });
+
+import {minuteScalp} from '../server/scalp-ledger.mjs';
+for(const mode of ['flat','expired FX','loss'])test('minute scalp '+mode,async t=>{
+ const {s,symbol}=tactical();activatePair(s,now);const l=s.scalpLedger;
+ splitSignals(s,now);
+ const at=now+20000;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const ctx=context(symbol,at,100);
+ l.tacticalIntraday.market={start,confirmed:false,direction:null,time:at};
+ s.liquiditySnapshot.start=start;
+ s.universe={date,stocks:[{symbol,name:'test',type:'주식'}]};
+ s.adaptiveStrategy.readBudget={bucket:Math.floor(at/300000),used:7};
+ if(mode==='loss')l.trades.push({symbol,side:'SELL',realized:-1,time:at-180000});
+ const before=structuredClone([s.positions,s.trades,s.cash,s.tacticalIntraday]);
+ let reads=0;
+ const client={async get(path){
+  if(path==='candles'){
+   reads++;
+   return {candles:Array.from({length:60},(_,i)=>{
+    const c=10000-(59-i)*4-(i%2?0:12);
+    return {currency:'USD',timestamp:new Date(start+(i+1)*60000).toISOString(),openPrice:(c-10)/100,highPrice:(c+5)/100,lowPrice:(c-30)/100,closePrice:c/100,volume:200000};
+   })};
+  }
+  if(path.endsWith('warnings'))return [];
+  if(path==='orderbook')return ctx.books.get(symbol);
+  throw Error(path);
+ }};
+ const run=()=>minuteScalp(s,client,{date,market:'US',start,end,now:at,fx:mode==='expired FX'?{...ctx.fx,until:at}:ctx.fx,load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ await run();await run();
+ assert.equal(reads,1);
+ assert.equal(l.trades.some(x=>x.side==='BUY'&&x.fxRate===1400),mode==='flat',JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
+ assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
+});

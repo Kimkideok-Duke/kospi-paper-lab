@@ -1,5 +1,9 @@
 import {activeOrder,executePaper} from './paper-model.mjs';
-import {isTactical,tacticalEnabled} from './tactical-intraday.mjs';
+import {technicalIndicators} from './technical-indicators.mjs';
+import {scalpEntry} from './scalp-entry.mjs';
+import {liquidityDecision} from './liquidity-policy.mjs';
+import {tradeQuoteFresh} from './quote-valuation.mjs';
+import {rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
 import {MODEL,RUNNER} from './momentum-entry.mjs';
 
 const principal=10_000_000;
@@ -38,16 +42,74 @@ export function executeScalp(s,ctx){
  const cash=principal+l.peer+l.delta;
  if(!Number.isSafeInteger(cash)||cash<0)throw Error('통합 단타 현금 불일치');
  const market=ctx.market,a=s.regimeAllocation,t=l.tacticalIntraday;
- const state={...l,cash,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
+ const state={...l,cash,minuteScalp:true,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
   liquidityPolicy:s.liquidityPolicy,liquiditySnapshot:s.liquiditySnapshot,adaptiveStrategy:s.adaptiveStrategy,
   eventWatch:s.eventWatch,stagedEntryPolicy:s.stagedEntryPolicy,leverageInfo:s.leverageInfo,
   regimeAllocation:{enabled:true,version:a.version,market,signal:{ready:true},signalDate:s.calendar.result.today.date,weights:{},assets:{}}};
+ if(t.minuteMetric&&t.signals[t.minuteMetric.symbol]?.kind==='MINUTE_TREND')
+  state.runnerMetrics={[t.minuteMetric.symbol]:t.minuteMetric.metrics};
  const fills=executePaper(state,{...ctx,monitor:ctx.monitor||l.peerBusy});
  if(!Number.isSafeInteger(state.cash)||state.cash<0||fills.some(f=>!isTactical(f)))throw Error('단타 모의 체결 검증 실패');
  for(const f of fills){f.total+=l.peerValue;f.totalPnl=f.total-principal;}
  l.delta+=state.cash-cash;l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
  l.paperOrders=state.paperOrders.filter(o=>activeOrder(o));l.updatedAt=ctx.now;
  l.status=t.status;
+}
+export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer}){
+ const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000),budget=s.adaptiveStrategy?.readBudget;
+ // Use only spare reads after the main five-minute scan. Never delay an existing scalp exit.
+ if(!l||!t||s.tacticalIntraday?.model!==MODEL||!tacticalEnabled(s)||t.date!==date||t.minuteChecked===minute||
+    now<start+35*60000||now>=end-30*60000||now%300000<15000||now%60000<5000||now%60000>50000||
+    l.positions.length||l.paperOrders.some(activeOrder)||budget?.bucket!==Math.floor(now/300000)||budget.used>=12||
+    s.liquiditySnapshot?.start!==start||s.liquiditySnapshot.status!=='ready'||s.universe?.date!==date||
+    !s.liquidityPolicy?.enabled||s.adaptiveStrategy.start!==start||t.market?.start!==start||
+    !Number.isFinite(t.market.time)||now<t.market.time||now-t.market.time>300000)return;
+ t.minuteChecked=minute;
+ const ranked=s.liquiditySnapshot.entries;
+ const pool=(s.universe.stocks??[]).filter(x=>x.type==='주식'&&ranked[x.symbol]?.rank<=30)
+  .sort((a,b)=>ranked[a.symbol].rank-ranked[b.symbol].rank);
+ if(!pool.length)return;
+ const stock=pool[(t.minuteCursor??0)%pool.length],{symbol}=stock;
+ t.minuteCursor=((t.minuteCursor??0)+1)%pool.length;
+ const note=reason=>{
+  t.checkedAt=now;t.status='1분 추가 탐색 · '+reason;
+  t.decisions=[...(t.decisions??[]),{time:now,symbol,phase:'minute',reason}].slice(-12);
+ };
+ const currency=market==='US'?'USD':'KRW';
+ let g,quotes,book;
+ try{
+  budget.used++;
+  const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false},true);
+  const m=technicalIndicators(series,{now,start,currency}),rows=rowsOf(series,start,now,currency);
+  if(m.status!=='ready'||m.barTime!==minute*60000)return note('최신 완료봉 대기');
+  const setup=tacticalSetup(m,rows,{start,now}),scalp=scalpEntry(m,rows);
+  if(!setup.signal||!(setup.return5>=.1&&scalp?.firm&&scalp.rvol>=.8))
+   return note(setup.reasons[0]??'5분 상승률·거래량·양봉 상단 마감 대기');
+  const liq=liquidityDecision({...s,runnerMetrics:{[symbol]:m}},stock,now);
+  if(!liq.allowed)return note(liq.reason);
+  const warnings=await client.get('stocks/'+symbol+'/warnings',{},true);
+  if(!Array.isArray(warnings)||warnings.length)return note('종목 경고 확인 필요');
+  const limits=market==='US'?{lowerLimitPrice:1e-9,upperLimitPrice:Number.MAX_VALUE,timestamp:new Date(now).toISOString()}:await client.get('price-limits',{symbol},true);
+  const lower=Number(limits?.lowerLimitPrice),upper=Number(limits?.upperLimitPrice),eligibilityAt=Date.parse(limits?.timestamp);
+  if(!(lower>0&&upper>lower&&Number.isFinite(eligibilityAt)))return note('가격 제한 확인 필요');
+  syncPeer(s,await peer(),now);
+  if(l.peerBusy)return note('다른 시장 매수 대기');
+  quotes=await load(client,[symbol]);
+  if(!tradeQuoteFresh(quotes.get(symbol),Date.now(),start))return note('최신 시세 대기');
+  book=await client.get('orderbook',{symbol},true);
+  g={...stock,...setup.signal,kind:'MINUTE_TREND',direction:'UP',independent:true,return5:setup.return5,scalp,start,lower,upper,eligibilityAt};
+ }catch(e){
+  if(e.status===401)throw e;
+  return note('추가 자료 조회 지연');
+ }
+ const finish=Date.now();
+ if(finish>=g.barTime+60000||!(fx?.until>finish))return note('분봉 또는 환율 갱신 대기');
+ note('개별 추세 확인 · 비용과 호가 검토');
+ t.market={...t.market,confirmed:false};
+ t.minuteMetric={symbol,metrics:g.metrics};
+ t.signals={[symbol]:g};
+ executeScalp(s,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes,books:new Map([[symbol,book]]),fx});
+ t.status='1분 추가 탐색 · '+(l.positions.length?'모의 매수 체결':l.paperOrders.length?'모의 주문 대기':t.decisions.at(-1)?.reason);
 }
 function scalpStatus(t){
  if(t.status?.includes('레버리지 ETF'))return t.market?.reason??'기존 초단타 신호 확인 대기';

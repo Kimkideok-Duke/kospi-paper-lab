@@ -429,3 +429,39 @@ test('delayed stock cannot buy or sell on old price and resumes on current quote
  assert.ok(!executePaper(s,late).some(t=>t.symbol===symbol));
  assert.ok(executePaper(s,context(now+10000,9700,1e6,true)).some(t=>t.symbol===symbol&&t.side==='SELL'));
 });
+
+import {minuteScalp} from '../server/scalp-ledger.mjs';
+for(const mode of ['flat','loss','profit','warning','budget','old','book','close','occupied','429'])test('minute scalp '+mode,async t=>{
+ const {s,symbol,context}=paired(),l=s.scalpLedger;
+ splitSignals(s,now);
+ const at=mode==='close'?end-10*60000:now+20000;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const ctx=context(at,10000);
+ Object.assign(l.tacticalIntraday.market,{confirmed:false,direction:null,time:at});
+ s.liquiditySnapshot.start=start;
+ s.universe={date,stocks:[{symbol,name:'test',type:'주식'}]};
+ s.adaptiveStrategy.readBudget={bucket:Math.floor(at/300000),used:mode==='budget'?12:7};
+ if(['loss','profit'].includes(mode))l.trades.push({symbol,side:'SELL',realized:mode==='loss'?-1:1,time:at-180000});
+ if(mode==='occupied')l.positions.push({symbol:'other'});
+ const before=structuredClone([s.positions,s.trades,s.cash,s.tacticalIntraday]);
+ let reads=0;
+ const client={async get(path){
+  if(path==='candles'){
+   reads++;
+   if(mode==='429')throw Object.assign(Error('limit'),{status:429});
+   return {candles:Array.from({length:60},(_,i)=>{
+    const c=10000-(59-i)*4-(i%2?0:12);
+    return {currency:'KRW',timestamp:new Date(start+(i+(mode==='old'?0:1))*60000).toISOString(),openPrice:c-10,highPrice:c+5,lowPrice:c-30,closePrice:c,volume:200000};
+   })};
+  }
+  if(path.endsWith('warnings'))return mode==='warning'?[{}]:[];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:new Date(at).toISOString()};
+  if(path==='orderbook')return mode==='book'?null:ctx.books.get(symbol);
+  throw Error(path);
+ }};
+ const run=()=>minuteScalp(s,client,{date,market:'KR',start,end,now:at,fx:{rate:1,from:at,until:at+60000},load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ await run();await run();
+ assert.equal(reads,['budget','close','occupied'].includes(mode)?0:1);
+ assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
+ assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
+});

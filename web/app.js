@@ -212,7 +212,7 @@ function renderScalp(){
  const pnl=x=>'<td class="'+tone(x)+'">'+signed(Math.round(x))+'</td>';
  const stats=[['총 평가자산',money(s.total)],['원금 대비 손익',signed(s.total-s.principal)+' · '+pct(100*(s.total/s.principal-1))],['통합 현금',money(s.cash)],['순실현손익',signed(s.realized)]];
  root.innerHTML='<div class="metrics">'+stats.map(([label,v])=>'<article class="metric card"><div><span>'+label+'</span><strong>'+safe(v)+'</strong></div></article>').join('')+'</div>'+
- panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p>'+
+ panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">5분 정기 분석 사이에 보유·대기 주문이 없으면 남은 조회 한도 내에서 매분 상위 30개 주식을 한 종목씩 추가 점검합니다. 수익 매도 후 2분, 그 외에는 10분 뒤부터 재진입을 검토합니다. 순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p>'+
  s.markets.map((m,i)=>'<p><strong>'+(i?'미국':'국내')+'</strong> · '+safe(m.status)+(m.checkedAt?' · '+stamp(m.checkedAt):'')+'</p>'+(m.decision?'<p class="small">'+safe(m.decision.symbol)+' · '+safe(m.decision.reason)+'</p>':'')).join(''))+
  panel('보유 종목 · '+s.positions.length,(s.positions.length?table(['종목','수량','평가액','평가손익'],s.positions.map(p=>'<tr>'+asset(p)+'<td>'+p.quantity+'주</td><td>'+money(p.value)+'</td>'+pnl(p.value-p.costKrw)+'</tr>')):'<p>보유 종목이 없습니다.</p>')+
  s.orders.map(o=>'<p>'+safe(o.name)+' · '+(o.side==='BUY'?'매수':'매도')+' 대기 '+(o.quantity-o.filledQuantity)+'주</p>').join(''))+
@@ -357,7 +357,7 @@ function selectPage(url, push = false) {
     else link.removeAttribute("aria-current");
   });
   const titles = {
-    "/scalp":["단타","국내와 미국의 기존 초단타 전략을 하나의 독립 모의계좌로 확인합니다."],
+    "/scalp":["단타","국내와 미국의 초단타 전략을 하나의 독립 모의계좌로 확인합니다."],
     "/closing-study":["종가 베팅 관측","국내장 후보를 실제 매매와 분리해 저장하고 다음 거래일 가격을 비교합니다."],
     "/patterns": ["차트패턴 분석", "국내장 거래에 패턴 조건을 적용한 가상 결과를 비교하세요."],
     "/us/patterns": ["미국장 차트패턴 분석", "미국장 거래의 수량·비용·환율을 유지한 가상 비교입니다."],
