@@ -7,11 +7,13 @@ const days=cache.days.filter(d=>d!=='2026-11-19'),results={};
 import {barStrength as policy,exitLevels,profitGuard} from '../server/tactical-exit.mjs';
 import {scalpEntry,scalpCheck,relativeBreakout,confirmedBreakout} from '../server/scalp-entry.mjs';
 import {momentumEntry} from '../server/momentum-entry.mjs';
-const hybrid=process.argv.includes('--momentum');
+const diagnose=process.argv.includes('--diagnose'),offsetMinute=Number(process.argv.find(x=>x.startsWith('--offset='))?.slice(9)??0);
+if(!Number.isInteger(offsetMinute)||offsetMinute<0||offsetMinute>4)throw Error('Use --offset=0 through 4');
+const hybrid=diagnose||process.argv.includes('--momentum');
 const breakout=process.argv.includes('--breakout');
 const costs=hybrid||breakout||process.argv.includes('--costs'),stress=process.argv.includes('--stress');
 const guards=costs||process.argv.includes('--guard');
-const modes=hybrid?['baseline','cap','runner','calmCap','calmRun','bothCap','bothRun']:breakout?['30','60','1','2']:costs?['old','1.25','2','2.5','3']:guards?['100','50','trail10','trail15','trail25']:['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
+const modes=diagnose?['baseline','baseRun','baseDip','baseDipRun','baseRelative','bothCap','bothRun','bothImmediate','bothDip','bothSlow','bothEarly','bothLate','bothFive','bothRetest','bothRelative']:hybrid?['baseline','cap','runner','calmCap','calmRun','bothCap','bothRun']:breakout?['30','60','1','2']:costs?['old','1.25','2','2.5','3']:guards?['100','50','trail10','trail15','trail25']:['deployed','current','rank','impulse','firm','movement','combined','volume','quiet','hold','cool','calm','base'];
 const rotate=costs||process.argv.includes('--rotate');
 for(const day of days){
 const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),previous=prior('069500',day)[0]?.close;
@@ -21,7 +23,7 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
 
  let prev,cursor=0,other=0;
  const next={};
- for(let minute=35;minute<350;minute+=5){
+ for(let minute=35+offsetMinute;minute<350;minute+=5){
  const dir=tacticalMarketAssessment(frame('069500',minute).m,previous).direction,ok=dir&&dir===prev;prev=dir;if(!dir&&!breakout)continue;
  const offset=dir==='UP'?cursor:other;
  const pool=!breakout&&dir==='DOWN'?['114800']:rotate?Array.from({length:Math.min(4,liquid.length)},(_,i)=>liquid[(offset+i)%liquid.length]):liquid;
@@ -33,7 +35,20 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(!(m.turnover5>=5e8&&m.turnover15>=2e9&&m.activeBars5>=4&&m.activeBars15>=12&&m.largestBarShare15<=.6))continue;
  if(hybrid){
   const profile=scalpEntry(m,rows),now=start+minute*60000;
-  for(const mode of modes){const g=mode==='baseline'?tacticalSetup(m,rows,{start,now,opening}).signal:momentumEntry(m,rows,now);if(g&&profile){if(mode.startsWith('calm')&&profile.active)continue;if(mode.startsWith('both')&&(scalpCheck(dir,profile)||!tacticalSetup(m,rows,{start,now,opening}).signal))continue;candidates.push({symbol,profile,g,m,mode});}}
+  const base=tacticalSetup(m,rows,{start,now,opening}).signal,mom=momentumEntry(m,rows,now);
+  for(const mode of modes){
+   let g=mode.startsWith('base')?base:mom;
+   if(!g||!profile)continue;
+   if(mode.startsWith('calm')&&profile.active)continue;
+   if(mode.startsWith('both')&&(scalpCheck(dir,profile)||!base))continue;
+   if(mode==='bothEarly'&&minute>120||mode==='bothLate'&&minute<=120)continue;
+   if(mode==='bothRelative'||mode==='baseRelative'){
+    const idx=frame('069500',minute).rows;
+    if(!(100*(m.close/rows.at(-6).close-1)>=100*(idx.at(-1).close/idx.at(-6).close-1)+.3))continue;
+   }
+   if(mode==='bothImmediate'||mode==='bothDip'||mode.startsWith('baseDip'))g={...g,kind:mode!=='bothImmediate'?'MOMENTUM_DIP':'MOMENTUM_FAST'};
+   candidates.push({symbol,profile,g,m,mode});
+  }
   continue;
  }
  if(breakout){
@@ -51,14 +66,14 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  const sorted=mode==='current'?[...candidates].sort((a,b)=>liquid.indexOf(a.symbol)-liquid.indexOf(b.symbol)):candidates.filter(c=>c.profile).sort((a,b)=>b.profile.score-a.profile.score);
  for(const {symbol,profile,g,m,mode:window} of sorted){
  if((breakout||hybrid)&&mode!==window)continue;
- if((!hybrid||mode==='baseline')&&!breakout&&(guards||mode==='deployed')&&scalpCheck(dir,profile))continue;
+ if((!hybrid||mode.startsWith('base'))&&!breakout&&(guards||mode==='deployed')&&scalpCheck(dir,profile))continue;
  if(mode==='combined'&&!(profile.movement&&profile.firm)||mode==='volume'&&!profile.active||['movement','impulse','firm'].includes(mode)&&!profile[mode])continue;
  if(mode==='quiet'&&profile.active||mode==='hold'&&(profile.active||!profile.firm)||mode==='cool'&&(profile.active||!profile.movement)||mode==='calm'&&(profile.rvol>1.5||profile.body>1||profile.location<.5)||mode==='base'&&(profile.active||profile.body>1||profile.location<.5))continue;
  const key=mode+symbol;if(next[key]>minute)continue;
  const slip=costs && stress ? .001 : .0005;
  if(costs){
   const dip=g.kind==='MOMENTUM_DIP';
-  const limit=g.reference*(dip?.998:1.002),bid=(dip?limit:g.reference)*(1-slip);
+  const limit=g.reference*(dip ? .998 : 1.002),bid=(dip?limit:g.reference)*(1-slip);
   const ratio=2*(limit-g.stop)/limit/(limit/bid-1+.0023);
   if(ratio<(hybrid||breakout?2:mode==='old'?1.25:Number(mode)))continue;
  }
@@ -70,32 +85,37 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  if(dip){
   const i=bars.slice(0,2).findIndex(b=>b.low*(1+slip)<=g.reference*.998);
   if(i<0)break;
+  if(mode==='bothRetest'){
+   const b=bars[i];if(b.close<g.reference||b.close<=b.open||!bars[i+1])break;
+   bars=bars.slice(i+1);buy=bars[0].open*(1+slip);
+  }else{
   bars=bars.slice(i);buy=g.reference*.998;
   if(bars[0].open<=g.stop)break;
+  }
  }
  const r=buy-g.stop;
  if(!(r>0&&r/buy<=.025&&2*r/buy>(fee+.001)*1.25&&Math.abs(buy/g.reference-1)<=.003))break;
  if(breakout&&bars[0].open<g.breakout.triggerClose)break;
  const dynamic=breakout||dir==='UP';
  let strength=policy(m);
- let guard=null,held=false;
+ let guard=null,held=false,extended=false;
  let peak=buy,stop=g.stop,below=0;
  for(let i=0;i<bars.length-1;i++){
  const b=bars[i],q=b.close;peak=Math.max(peak,q);
- if(b.minute%5===0)strength=policy(frame(symbol,b.minute).m);
+ if(b.minute%5===offsetMinute)strength=policy(frame(symbol,b.minute).m);
  if(peak>=buy+r){stop=Math.max(stop,peak*(1-r/buy));}
- if(b.minute%5===0){let a=frame(symbol,b.minute).m;if(a.status==='ready')below=a.close<a.vwap?below+1:0;}
+ if(b.minute%5===offsetMinute){let a=frame(symbol,b.minute).m;if(a.status==='ready')below=a.close<a.vwap?below+1:0;}
  const levels=exitLevels(buy,r,peak,fee+.003,strength);
  if(dynamic)stop=Math.max(stop,levels.floor);
  const standard=dynamic?levels.target:buy+2*r;
  const goal=buy*(1+fee+.01)/(1-slip);
  const bps=(q*(1-slip)/buy-1-fee)*10000;
- if(costs||mode.startsWith('trail')){
-   guard=profitGuard(guard,bps,strength,costs?10:Number(mode.slice(5)),mode==='runner'||mode.endsWith('Run'));
-   if(guard&&!guard.reason)held=true;
+ if(mode!=='bothFive'&&(costs||mode.startsWith('trail'))){
+   guard=profitGuard(guard,bps,strength,costs?10:Number(mode.slice(5)),mode==='runner'||mode.endsWith('Run')||diagnose&&mode.startsWith('both')&&mode!=='bothCap');
+   if(guard&&!guard.reason){held=true;if(guard.peak>=100)extended=true;}
  }
- const target=mode==='50'?Math.min(standard,buy*(1+fee+.005)/(1-slip)):guard?Infinity:Math.min(goal,standard);
- const stalled=costs&&mode!=='old'&&i+1>=5&&peak<buy*1.001;
+ const target=mode==='bothFive'?buy*1.05:mode==='50'?Math.min(standard,buy*(1+fee+.005)/(1-slip)):guard?Infinity:Math.min(goal,standard);
+ const stalled=costs&&mode!=='old'&&i+1>=(mode==='bothSlow'?10:5)&&peak<buy*1.001;
  if(stalled||guard?.reason||q<=stop||q>=target||below>=2||b.minute>=375){
  const net=(bars[i+1].open*(1-slip)/buy-1-fee)*10000;
  const k=(day<'2026-10-01'?'first':'last')+(breakout?(dir??'MIXED'):dir)+mode;
@@ -103,7 +123,14 @@ const grouped=await loadDay(cache,day),start=Date.parse(day+'T09:00:00+09:00'),p
  {z.hits=(z.hits??0)+Number(net>=100);z.hitMinutes=(z.hitMinutes??0)+(net>=100?i+1:0);}
  if(guards){z.half=(z.half??0)+Number(net>=50);z.held=(z.held??0)+Number(held);z.slip=(z.slip??0)+Number(!!guard&&net<50);}
  if(costs)z.lossCount=(z.lossCount??0)+Number(net<0);
- if(hybrid){z.extended=(z.extended??0)+Number(guard?.peak>=100&&!guard?.reason||guard?.peak>=100&&(mode==='runner'||mode.endsWith('Run')));z.dips=(z.dips??0)+Number(dip);}
+ if(hybrid){z.extended=(z.extended??0)+Number(extended);z.dips=(z.dips??0)+Number(dip);}
+ if(diagnose){
+   const why=stalled?'stall':q<=stop?'stop':below>=2?'vwap':guard?.reason?'guard':'other';
+   for(const group of [dip?'dip':'fast',why]){
+    const v=z[group]??={n:0,sum:0};v.n++;v.sum+=net;
+   }
+   z.gross=(z.gross??0)+net+fee*10000;
+ }
  z.n++;z.sum+=net;z.wins+=+(net>0);z.minutes+=b.minute-minute;z.repeat+=+(key in next);z.loss+=Math.min(0,net);
  next[key]=b.minute+10;break;
  }

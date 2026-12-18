@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261207-indicators">
-  <script type="module" src="/app.js?v=20261218-runner"></script>
+  <script type="module" src="/app.js?v=20261218-scalp-tab"></script>
 </head>
 <body>
   <header class="topbar">
@@ -19,7 +19,6 @@
         <a href="/trades" data-page data-icon="list">거래내역</a>
         <a href="/reviews" data-page data-icon="calendar">매매 복기</a>
         <a href="/patterns" data-page data-icon="chart">차트패턴 분석</a>
-        <a href="/scalp" data-page data-icon="timer" hidden>단타</a>
         <a href="/closing-study" data-page data-icon="eye">종가 베팅 관측</a>
         <a href="/settings" data-page data-icon="settings">설정</a>
       </nav>
@@ -30,6 +29,7 @@
     <nav class="market-tabs" aria-label="모의투자 시장">
       <a href="/" data-page data-market="KR">국내장 <span>코스피 · 코스닥 · ETF</span></a>
       <a href="/us" data-page data-market="US">미국장 <span>NASDAQ · NYSE · AMEX</span></a>
+      <a href="/scalp" data-page data-market="SCALP" hidden>단타 <span>국내·미국 통합</span></a>
       <a href="/mirror" id="mirror-link" hidden>실계좌 시뮬레이션</a>
     </nav>
     <div id="us-session" class="market-session" hidden></div>

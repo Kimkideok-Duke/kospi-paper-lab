@@ -232,7 +232,7 @@ function renderContent() {
   const s = current();
   const us = isUs();
   $$("[data-market]").forEach(link => {
-    if (link.dataset.market === selectedMarket) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (link.dataset.market === (page === "/scalp" ? "SCALP" : selectedMarket)) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
   setText("#market-scope", us ? "미국 주식 · ETF · 별도 1,000만 원" : "코스피 · 코스닥 · ETF");
   setText("#benchmark-label", us ? "SPY (S&P 500 ETF)" : "코스피 지수");
@@ -243,7 +243,7 @@ function renderContent() {
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·코스닥·ETF");
   setText("#conditions-schedule", us ? "프리·정규·애프터 · 5분 분석 / 5초 감시" : "정규장·NXT 지원종목 프리/애프터 · 5분 분석 / 5초 감시");
   $("#us-session").hidden = !us;
-  $("#kr-session").hidden = us;
+  $("#kr-session").hidden = us || page === "/scalp";
   if(!us){const a=s.krSession?.afterMarket,p=s.krSession?.preMarket;setText("#kr-session", "국내 모의매매 · "+(s.krSession?.kind==="NXT_AFTER"?"애프터마켓 운영 중 · ":s.krSession?.kind==="NXT_PRE"?"프리마켓 운영 중 · ":"")+(p?.singlePriceAuctionStartTime?"NXT 프리 "+stamp(Date.parse(p.startTime))+"–"+stamp(Date.parse(p.singlePriceAuctionStartTime))+" · ":"NXT 프리 일정 확인 대기 · ")+(a?.singlePriceAuctionEndTime?"NXT 지원종목 애프터 "+stamp(Date.parse(a.singlePriceAuctionEndTime))+"–"+stamp(Date.parse(a.endTime)):"NXT 애프터 일정 확인 대기")+" · 통합 시세 기반 · 시간외 단일가 아님");}
   if (us) {
     const regular = s.session?.regularMarket;
@@ -333,7 +333,7 @@ function renderContent() {
     emptyImage("timer", "분석 기록이 없습니다", "API를 연결한 뒤 시간별 결과를 확인할 수 있습니다.");
   renderAnalytics(s);
   renderReviewCalendar(s);
-  $('.nav a[href="/scalp"]').hidden=!data.tacticalIntraday?.model;
+  $('.market-tabs a[href="/scalp"]').hidden=!data.tacticalIntraday?.model;
   if(page==='/scalp')renderScalp();
   renderClosingStudy(data.closingStudy);
   patternPanel.update(page, selectedMarket, data.trades);
@@ -377,7 +377,7 @@ function selectPage(url, push = false) {
     $("#api-form").reset();
     $("#form-result").hidden = true;
   }
-  if(page==="/scalp"&&push)Promise.resolve(refreshTask).finally(()=>refresh());
+  if(page==="/scalp"&&loaded)Promise.resolve(refreshTask).finally(()=>refresh());
   if (push) window.scrollTo(0, 0);
   render();
 }
