@@ -461,7 +461,41 @@ for(const mode of ['flat','loss','profit','warning','budget','old','book','close
  }};
  const run=()=>minuteScalp(s,client,{date,market:'KR',start,end,now:at,fx:{rate:1,from:at,until:at+60000},load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();await run();
- assert.equal(reads,['budget','close','occupied'].includes(mode)?0:1);
+ assert.equal(reads,['budget','close','occupied','loss'].includes(mode)?0:1);
  assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
  assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
+});
+
+test('idle minute compares 30 in one call, skips a stale leader and reuses only matching completed bars',async t=>{
+ const {s}=paired(),a=s.scalpLedger.tacticalIntraday,at=now+20000,minute=Math.floor(at/60000);
+ t.mock.timers.enable({apis:['Date'],now:at});
+ splitSignals(s,now);
+ const stocks=Array.from({length:31},(_,i)=>({symbol:String(100000+i),type:'주식'}));
+ s.universe={date,stocks};
+ s.liquiditySnapshot.start=start;
+ s.liquiditySnapshot.entries=Object.fromEntries(stocks.map(({symbol},i)=>[symbol,{rank:i+1}]));
+ s.adaptiveStrategy.readBudget={bucket:Math.floor(at/300000),used:7};
+ a.batchPrices=Object.fromEntries(stocks.map(({symbol})=>[symbol,{minute:minute-1,price:10000,time:at-60000}]));
+ const cached=barTime=>({m:{status:'ready',barTime},setup:{signal:null,reasons:['대기']}});
+ a.batchBars={'100001':cached(now),'100029':cached(now-60000)};
+ const calls=[],reads=[];
+ const load=async(_,symbols)=>{
+  calls.push(symbols);
+  return new Map(symbols.map((symbol,i)=>[symbol,{price:10000+i,time:i===28?at-95000:at}]));
+ };
+ const client={async get(path,{symbol}){reads.push([path,symbol]);return {candles:[]};}};
+ const ctx={market:'KR',date,start,end,now:at,load};
+ await minuteScalp(s,client,ctx);await minuteScalp(s,client,ctx);
+ assert.deepEqual(calls,[stocks.slice(0,30).map(x=>x.symbol)]);
+ assert.deepEqual(reads,[['candles','100029']]);
+ assert.deepEqual(a.batch,{time:at,total:30,fresh:29,checked:1,reused:1});
+ assert.equal(s.adaptiveStrategy.readBudget.used,8);
+ const later=at+60000;
+ t.mock.timers.setTime(later);
+ a.market.time=later;
+ s.adaptiveStrategy.readBudget.used=12;
+ await minuteScalp(s,client,{...ctx,now:later});
+ assert.equal(calls.length,2);
+ assert.equal(reads.length,1);
+ assert.equal(a.batch.checked,0);
 });

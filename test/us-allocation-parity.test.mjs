@@ -135,7 +135,7 @@ for(const mode of ['flat','expired FX','loss'])test('minute scalp '+mode,async t
  }};
  const run=()=>minuteScalp(s,client,{date,market:'US',start,end,now:at,fx:mode==='expired FX'?{...ctx.fx,until:at}:ctx.fx,load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();await run();
- assert.equal(reads,1);
+ assert.equal(reads,mode==='loss'?0:1);
  assert.equal(l.trades.some(x=>x.side==='BUY'&&x.fxRate===1400),mode==='flat',JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
  assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
 });

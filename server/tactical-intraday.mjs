@@ -145,6 +145,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
  const early=runner&&now<start+35*MIN;
  if(runner){
   a.runnerVersion=RUNNER;
+  s.scalpLedger.tacticalIntraday.batchBars={};
   s.runnerMetrics={};
   s.runnerRank=null;
  }
@@ -208,6 +209,9 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
   if(chosen.length){const prices=await client.get('prices',{symbols:chosen.map(x=>x.symbol).join(',')},true);for(const q of prices??[]){const stamp=Date.parse(q.timestamp),price=Number(q.lastPrice);if(q.currency===currency&&Number.isFinite(price)&&(market==='US'||Number.isSafeInteger(price))&&price>0&&Number.isFinite(stamp))quotes.set(q.symbol,{price,time:stamp});}}
   for(const stock of chosen){const series=await read(stock.symbol);if(!series){delete a.signals[stock.symbol];decision(s,stock.symbol,'data','분봉 조회 예산/자료 부족',Date.now());continue;}const now=Date.now(),rows=rowsOf(series,start,now,currency),opening=rows.filter(r=>r.time<=start+15*MIN);if(opening.length===15&&opening.every((r,i)=>r.time===start+(i+1)*MIN))a.opening[stock.symbol]={start,high:Math.max(...opening.map(r=>r.high)),low:Math.min(...opening.map(r=>r.low)),open:opening[0].open,close:opening.at(-1).close};
    const indicators=early?(s.runnerMetrics[stock.symbol]??{status:'insufficient'}):technicalIndicators(series,{start,now,currency}),setup=early?{reasons:['장 초반 상승 동력 대기']}:tacticalSetup(indicators,rows,{start,now,opening:a.opening[stock.symbol]});
+   if(runner&&!early&&stock.type==='주식'&&indicators.status==='ready'){
+    s.scalpLedger.tacticalIntraday.batchBars[stock.symbol]={m:indicators,setup,scalp:scalpEntry(indicators,rows)};
+   }
    const canBreak=independent&&stock.type==='주식';
    const breakout=canBreak?confirmedBreakout(indicators,rows,indexRows,now,2):null;
    const onlyBreak=canBreak&&direction!=='UP';
