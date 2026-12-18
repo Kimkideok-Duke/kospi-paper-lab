@@ -461,8 +461,8 @@ for(const mode of ['flat','loss','profit','warning','budget','old','book','close
  }};
  const run=()=>minuteScalp(s,client,{date,market:'KR',start,end,now:at,fx:{rate:1,from:at,until:at+60000},load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();await run();
- assert.equal(reads,['budget','close','occupied','loss'].includes(mode)?0:1);
- assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
+ assert.equal(reads,['close','occupied','loss'].includes(mode)?0:1);
+ assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit','budget'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
  assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
 });
 
@@ -487,15 +487,60 @@ test('idle minute compares 30 in one call, skips a stale leader and reuses only 
  const ctx={market:'KR',date,start,end,now:at,load};
  await minuteScalp(s,client,ctx);await minuteScalp(s,client,ctx);
  assert.deepEqual(calls,[stocks.slice(0,30).map(x=>x.symbol)]);
- assert.deepEqual(reads,[['candles','100029']]);
- assert.deepEqual(a.batch,{time:at,total:30,fresh:29,checked:1,reused:1});
- assert.equal(s.adaptiveStrategy.readBudget.used,8);
+ assert.deepEqual(reads[0],['candles','100029']);
+ assert.equal(reads.length,6);
+ const tick=async time=>{t.mock.timers.setTime(time);await minuteScalp(s,client,{...ctx,now:time});};
+ for(let i=1;i<=5;i++)await tick(at+i*5000);
+ assert.equal(reads.length,28);
+ assert.equal(new Set(reads.map(x=>x[1])).size,28);
+ assert.ok(!reads.some(x=>x[1]==='100028'));
+ assert.equal(a.batch.checked,1);
+ assert.equal(a.batch.reused,1);
+ assert.equal(a.batch.fresh,29);
+ assert.equal(s.adaptiveStrategy.readBudget.used,7);
  const later=at+60000;
  t.mock.timers.setTime(later);
  a.market.time=later;
  s.adaptiveStrategy.readBudget.used=12;
  await minuteScalp(s,client,{...ctx,now:later});
  assert.equal(calls.length,2);
- assert.equal(reads.length,1);
+ assert.equal(reads.length,34);
+ for(let i=1;i<=5;i++)await tick(later+i*5000);
+ assert.equal(a.batch.requested,29);
+ assert.equal(a.batch.reused,0);
+ assert.equal(s.adaptiveStrategy.readBudget.used,12);
  assert.equal(a.batch.checked,0);
+});
+
+for(const limited of [false,true])test('30-stock minute sweep respects supplier throttling '+limited,async t=>{
+ const {s}=paired(),at=now+20000;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ splitSignals(s,now);
+ const a=s.scalpLedger.tacticalIntraday;
+ const stocks=Array.from({length:30},(_,i)=>({symbol:String(100000+i),type:'주식'}));
+ s.universe={date,stocks};
+ s.liquiditySnapshot.start=start;
+ s.liquiditySnapshot.entries=Object.fromEntries(stocks.map(({symbol},i)=>[symbol,{rank:i+1}]));
+ s.adaptiveStrategy.readBudget={bucket:Math.floor(at/300000),used:12};
+ const series={candles:Array.from({length:60},(_,i)=>({timestamp:new Date(start+(i+1)*60000).toISOString(),currency:'KRW',
+  openPrice:10000,highPrice:10025,lowPrice:9970,closePrice:10000+i%2*5,volume:100000}))};
+ const seen=new Set();
+ const client={async get(path,{symbol}){
+  seen.add(symbol);
+  if(limited)throw Object.assign(Error('limited'),{status:429});
+  return series;
+ }};
+ let loads=0;
+ const load=async(_,symbols)=>{loads++;return new Map(symbols.map(x=>[x,{price:10000,time:at}]))};
+ for(let i=0;i<6;i++){
+  const time=at+i*5000;
+  t.mock.timers.setTime(time);
+  await minuteScalp(s,client,{date,market:'KR',start,end,now:time,load});
+ }
+ assert.equal(loads,1);
+ assert.equal(seen.size,limited?1:30);
+ assert.equal(a.batch.requested,limited?1:30);
+ assert.equal(a.batch.checked,limited?0:30);
+ assert.equal(a.minuteQueue.length,0);
+ assert.equal(s.scalpLedger.trades.length,0);
 });

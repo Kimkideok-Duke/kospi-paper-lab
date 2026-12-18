@@ -56,53 +56,59 @@ export function executeScalp(s,ctx){
  l.status=t.status;
 }
 export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer}){
- const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000),budget=s.adaptiveStrategy?.readBudget;
- // Use only spare reads after the main five-minute scan. Never delay an existing scalp exit.
- if(!l||!t||s.tacticalIntraday?.model!==MODEL||!tacticalEnabled(s)||t.date!==date||t.minuteChecked===minute||
+ const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000);
+ // Spread a single ranked sweep across monitor ticks. The main five-minute budget stays independent.
+ if(!l||!t||s.tacticalIntraday?.model!==MODEL||!tacticalEnabled(s)||t.date!==date||(t.minuteChecked===minute&&!t.minuteQueue?.length)||
     now<start+35*60000||now>=end-30*60000||now%300000<15000||now%60000<5000||now%60000>50000||
-    l.positions.length||l.paperOrders.some(activeOrder)||budget?.bucket!==Math.floor(now/300000)||
+    l.positions.length||l.paperOrders.some(activeOrder)||
     s.liquiditySnapshot?.start!==start||s.liquiditySnapshot.status!=='ready'||s.universe?.date!==date||
-    !s.liquidityPolicy?.enabled||s.adaptiveStrategy.start!==start||t.market?.start!==start||
+    !s.liquidityPolicy?.enabled||s.adaptiveStrategy?.start!==start||t.market?.start!==start||
     !Number.isFinite(t.market.time)||now<t.market.time||now-t.market.time>300000)return;
- t.minuteChecked=minute;
  const ranked=s.liquiditySnapshot.entries;
  const pool=(s.universe.stocks??[]).filter(x=>x.type==='주식'&&ranked[x.symbol]?.rank<=30)
-  .sort((a,b)=>ranked[a.symbol].rank-ranked[b.symbol].rank);
+  .sort((a,b)=>ranked[a.symbol].rank-ranked[b.symbol].rank).slice(0,30);
  if(!pool.length||!(now-s.liquiditySnapshot.rankedAt<=s.liquidityPolicy.rankTtlMs&&s.liquiditySnapshot.rankedAt<=now+3000))return;
- const scan=t.batch={time:now,total:pool.length,fresh:0,checked:0,reused:0};
- t.checkedAt=now;
- let quotes;
- try{quotes=await load(client,pool.map(x=>x.symbol));}
- catch(e){if(e.status===401)throw e;t.status='일괄 시세 조회 지연';return;}
- const previous=t.batchPrices??{},prices=t.batchPrices={},candidates=[];
- for(const stock of pool){
-  const {symbol}=stock,q=quotes.get(symbol);
-  if(!tradeQuoteFresh(q,Date.now(),start))continue;
-  scan.fresh++;
-  prices[symbol]={price:q.price,time:q.time,minute};
-  const last=l.trades.findLast(x=>x.side==='SELL'&&x.symbol===symbol);
-  if(last&&now-last.time<(last.realized>0?2:10)*60000)continue;
-  const prior=previous[symbol];
-  const change=prior?.minute===minute-1&&prior.time>=start&&q.time>prior.time&&q.time-prior.time<=120000?q.price/prior.price-1:0;
-  candidates.push({stock,change});
+ if(t.minuteChecked!==minute){
+  t.minuteChecked=minute;t.minuteQueue=[];
+  t.batch={time:now,total:pool.length,fresh:0,checked:0,reused:0,requested:0};
+  t.checkedAt=now;
+  let quotes;
+  try{quotes=await load(client,pool.map(x=>x.symbol));}
+  catch(e){if(e.status===401)throw e;t.status='일괄 시세 조회 지연';return;}
+  const previous=t.batchPrices??{},prices=t.batchPrices={},candidates=[];
+  for(const stock of pool){
+   const {symbol}=stock,q=quotes.get(symbol);
+   if(!tradeQuoteFresh(q,Date.now(),start))continue;
+   t.batch.fresh++;
+   prices[symbol]={price:q.price,time:q.time,minute};
+   const last=l.trades.findLast(x=>x.side==='SELL'&&x.symbol===symbol);
+   if(last&&now-last.time<(last.realized>0?2:10)*60000)continue;
+   const prior=previous[symbol];
+   const change=prior?.minute===minute-1&&prior.time>=start&&q.time>prior.time&&q.time-prior.time<=120000?q.price/prior.price-1:0;
+   candidates.push({stock,change});
+  }
+  // Stable ties retain turnover rank. Snapshot changes prioritize reads only, never authorize entry.
+  candidates.sort((a,b)=>b.change-a.change);
+  t.status=!t.batch.fresh?'최신 시세 대기':!candidates.length?'재진입 대기':'분봉 확인 중';
+  t.minuteQueue=candidates.map(x=>x.stock.symbol);
  }
- // Stable ties retain turnover rank. Snapshot changes prioritize reads only, never authorize entry.
- candidates.sort((a,b)=>b.change-a.change);
- t.status=!scan.fresh?'최신 시세 대기':!candidates.length?'재진입 대기':'분봉 조회 한도 대기';
- const remaining=5-minute%5;
- let reads=Math.min(3,Math.ceil((12-budget.used)/remaining));
- for(const {stock} of candidates){
-  const cached=t.batchBars?.[stock.symbol];
-  const reuse=cached?.m?.barTime===minute*60000;
-  if(!reuse&&(reads<=0||budget.used>=12))continue;
-  if(Date.now()>=minute*60000+55000||Date.now()-now>3000)break;
-  if(reuse)scan.reused++;else{reads--;budget.used++;}
-  const stop=await checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,cached:reuse?cached:null});
-  if(stop||l.positions.length||l.paperOrders.length)break;
+ const scan=t.batch;
+ if(!scan||!t.minuteQueue.length||now-(scan.lastTick??0)<3500)return;
+ scan.lastTick=now;
+ const quotes=new Map(Object.entries(t.batchPrices));
+ // At most one pass per symbol per minute; abandon unfinished work at the next bar.
+ for(let n=0;n<6&&t.minuteQueue.length;n++){
+  if(Date.now()>=minute*60000+55000||Date.now()-now>=1800)break;
+  const symbol=t.minuteQueue.shift(),stock=pool.find(x=>x.symbol===symbol);
+  if(!stock)continue;
+  const cached=t.batchBars?.[symbol],reuse=cached?.m?.barTime===minute*60000;
+  if(reuse)scan.reused++;else scan.requested++;
+  const stop=await checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,cached:reuse?cached:null});
+  if(stop||l.positions.length||l.paperOrders.length){t.minuteQueue=[];break;}
  }
 }
 
-async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,cached}){
+async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,cached}){
  const l=s.scalpLedger,t=l.tacticalIntraday,{symbol}=stock;
  const note=reason=>{
   t.checkedAt=now;t.status='1분 추가 탐색 · '+reason;
@@ -113,7 +119,7 @@ async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,st
  try{
   let snapshot=cached;
   if(!snapshot){
-   const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false},true);
+   const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
    const m=technicalIndicators(series,{now,start,currency}),rows=rowsOf(series,start,now,currency);
    snapshot={m,setup:tacticalSetup(m,rows,{start,now}),scalp:scalpEntry(m,rows)};
   }
@@ -132,12 +138,13 @@ async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,st
   syncPeer(s,await peer(),now);
   if(l.peerBusy){note('다른 시장 매수 대기');return true;}
 
+  if(Date.now()-t.batch.time>5000)quotes=await load(client,[symbol]);
   if(!tradeQuoteFresh(quotes.get(symbol),Date.now(),start))return note('최신 시세 대기');
   book=await client.get('orderbook',{symbol},true);
   g={...stock,...setup.signal,kind:'MINUTE_TREND',direction:'UP',independent:true,return5:setup.return5,scalp,start,lower,upper,eligibilityAt};
  }catch(e){
   if(e.status===401)throw e;
-  note('추가 자료 조회 지연');return true;
+  note(e.status===429?'토스 차트 호출 제한 · 다음 분 재검토':'추가 자료 조회 지연');return true;
  }
  const finish=Date.now();
  if(finish>=g.barTime+60000||!(fx?.until>finish))return note('분봉 또는 환율 갱신 대기');
