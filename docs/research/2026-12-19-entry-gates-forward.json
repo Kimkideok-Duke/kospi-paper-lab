@@ -1,0 +1,527 @@
+{
+  "checkedAt": "2026-12-18T23:43:20.103Z",
+  "sourceCommit": "97c876e",
+  "scope": "Frozen target/cost threshold on main-ledger completed paper trips; policy and asset strata are separate. Isolated scalp results are descriptive, with no archived original buy orders or independent close audits.",
+  "forwardObservation": {
+    "name": "targetCost2",
+    "minPlannedTargetToEstimatedCost": 2,
+    "startsAtMarketDate": "2026-12-17",
+    "nextCompletedTradingDays": 5,
+    "freezeThreshold": true,
+    "newOrders": false,
+    "newQuotes": false,
+    "accountReplay": false,
+    "doesNotReplaceIndependentExecutionValidation": true
+  },
+  "promote": false,
+  "chosen": false,
+  "accountReplay": false,
+  "independentExecutionValidation": false,
+  "drawdown": null,
+  "opportunityCost": null,
+  "thresholdRetuned": false,
+  "policyInterventionConfound": true,
+  "markets": {
+    "KR": {
+      "completedDates": [
+        "2026-12-17",
+        "2026-12-18"
+      ],
+      "completedDayCount": 2,
+      "remainingCompletedDays": 3,
+      "dates": {
+        "2026-12-16": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -40748,
+            "observedCostsKrw": 38163,
+            "wins": 2,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -40748,
+            "observedCostsKrw": 38163,
+            "wins": 2,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "pre-net-protect": {
+              "completedTrips": 6,
+              "observedRealizedKrw": -40748,
+              "observedCostsKrw": 38163,
+              "wins": 2,
+              "losses": 4,
+              "manualExits": 0
+            }
+          },
+          "assetStrata": {
+            "주식": {
+              "completedTrips": 6,
+              "observedRealizedKrw": -40748,
+              "observedCostsKrw": 38163,
+              "wins": 2,
+              "losses": 4,
+              "manualExits": 0
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 6,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.097645,
+            "maximum": 5.196769
+          }
+        },
+        "2026-12-17": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": true,
+          "baseline": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -160915,
+            "observedCostsKrw": 74115,
+            "wins": 1,
+            "losses": 5,
+            "manualExits": 1
+          },
+          "retained": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -160915,
+            "observedCostsKrw": 74115,
+            "wins": 1,
+            "losses": 5,
+            "manualExits": 1
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "pre-net-protect": {
+              "completedTrips": 6,
+              "observedRealizedKrw": -160915,
+              "observedCostsKrw": 74115,
+              "wins": 1,
+              "losses": 5,
+              "manualExits": 1
+            }
+          },
+          "assetStrata": {
+            "주식": {
+              "completedTrips": 6,
+              "observedRealizedKrw": -160915,
+              "observedCostsKrw": 74115,
+              "wins": 1,
+              "losses": 5,
+              "manualExits": 1
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 6,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.142108,
+            "maximum": 2.740096
+          }
+        },
+        "2026-12-18": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": true,
+          "baseline": {
+            "completedTrips": 1,
+            "observedRealizedKrw": 28499,
+            "observedCostsKrw": 1626,
+            "wins": 1,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 1,
+            "observedRealizedKrw": 28499,
+            "observedCostsKrw": 1626,
+            "wins": 1,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "momentum-open-v2": {
+              "completedTrips": 1,
+              "observedRealizedKrw": 28499,
+              "observedCostsKrw": 1626,
+              "wins": 1,
+              "losses": 0,
+              "manualExits": 0
+            }
+          },
+          "assetStrata": {
+            "ETF": {
+              "completedTrips": 1,
+              "observedRealizedKrw": 28499,
+              "observedCostsKrw": 1626,
+              "wins": 1,
+              "losses": 0,
+              "manualExits": 0
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 1,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 1,
+          "plannedTargetToCostRange": {
+            "minimum": 6.870515,
+            "maximum": 6.870515
+          }
+        }
+      },
+      "isolatedScalp": {
+        "tradeDate": "2026-12-18",
+        "independentCloseAudit": false,
+        "excludeFromFrozenMainDayCount": true,
+        "startedAt": 1797553911842,
+        "baseline": {
+          "completedTrips": 1,
+          "observedRealizedKrw": 60883,
+          "observedCostsKrw": 23117,
+          "wins": 1,
+          "losses": 0,
+          "manualExits": 0
+        },
+        "entryKindStrata": {
+          "TREND_CONTINUATION": {
+            "completedTrips": 1,
+            "observedRealizedKrw": 60883,
+            "observedCostsKrw": 23117,
+            "wins": 1,
+            "losses": 0,
+            "manualExits": 0
+          }
+        },
+        "missingOriginalBuyOrderEvidence": 1,
+        "policy": "separate paper ledger; no target/cost gate reconstruction from missing original orders"
+      }
+    },
+    "US": {
+      "completedDates": [
+        "2026-12-17"
+      ],
+      "completedDayCount": 1,
+      "remainingCompletedDays": 4,
+      "dates": {
+        "2026-12-16": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 9,
+            "observedRealizedKrw": -36462,
+            "observedCostsKrw": 63696,
+            "wins": 3,
+            "losses": 6,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 4,
+            "observedRealizedKrw": 19127,
+            "observedCostsKrw": 25958,
+            "wins": 2,
+            "losses": 2,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 5,
+            "observedRealizedKrw": -55589,
+            "observedCostsKrw": 37738,
+            "wins": 1,
+            "losses": 4,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "pre-net-protect": {
+              "completedTrips": 9,
+              "observedRealizedKrw": -36462,
+              "observedCostsKrw": 63696,
+              "wins": 3,
+              "losses": 6,
+              "manualExits": 0
+            }
+          },
+          "assetStrata": {
+            "주식": {
+              "completedTrips": 9,
+              "observedRealizedKrw": -36462,
+              "observedCostsKrw": 63696,
+              "wins": 3,
+              "losses": 6,
+              "manualExits": 0
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 9,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 1.779059,
+            "maximum": 2.134747
+          }
+        },
+        "2026-12-17": {
+          "completedDay": true,
+          "countsTowardFrozenFiveDays": true,
+          "baseline": {
+            "completedTrips": 7,
+            "observedRealizedKrw": -180798,
+            "observedCostsKrw": 119312,
+            "wins": 0,
+            "losses": 7,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 7,
+            "observedRealizedKrw": -180798,
+            "observedCostsKrw": 119312,
+            "wins": 0,
+            "losses": 7,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "net-protect-v1": {
+              "completedTrips": 7,
+              "observedRealizedKrw": -180798,
+              "observedCostsKrw": 119312,
+              "wins": 0,
+              "losses": 7,
+              "manualExits": 0
+            }
+          },
+          "assetStrata": {
+            "주식": {
+              "completedTrips": 7,
+              "observedRealizedKrw": -180798,
+              "observedCostsKrw": 119312,
+              "wins": 0,
+              "losses": 7,
+              "manualExits": 0
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 5,
+            "observedRealizedKrw": -97762,
+            "observedCostsKrw": 78572,
+            "wins": 0,
+            "losses": 5,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 7,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 0,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 0,
+          "plannedTargetToCostRange": {
+            "minimum": 2.018122,
+            "maximum": 2.5603
+          }
+        },
+        "2026-12-18": {
+          "completedDay": false,
+          "countsTowardFrozenFiveDays": false,
+          "baseline": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -5610,
+            "observedCostsKrw": 42024,
+            "wins": 4,
+            "losses": 2,
+            "manualExits": 0
+          },
+          "retained": {
+            "completedTrips": 6,
+            "observedRealizedKrw": -5610,
+            "observedCostsKrw": 42024,
+            "wins": 4,
+            "losses": 2,
+            "manualExits": 0
+          },
+          "excluded": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "invalidFeatures": 0,
+          "policyStrata": {
+            "momentum-open-v2": {
+              "completedTrips": 6,
+              "observedRealizedKrw": -5610,
+              "observedCostsKrw": 42024,
+              "wins": 4,
+              "losses": 2,
+              "manualExits": 0
+            }
+          },
+          "assetStrata": {
+            "주식": {
+              "completedTrips": 2,
+              "observedRealizedKrw": 4078,
+              "observedCostsKrw": 6926,
+              "wins": 1,
+              "losses": 1,
+              "manualExits": 0
+            },
+            "ETF": {
+              "completedTrips": 4,
+              "observedRealizedKrw": -9688,
+              "observedCostsKrw": 35098,
+              "wins": 3,
+              "losses": 1,
+              "manualExits": 0
+            }
+          },
+          "fiveMinuteExit": {
+            "completedTrips": 0,
+            "observedRealizedKrw": null,
+            "observedCostsKrw": null,
+            "wins": 0,
+            "losses": 0,
+            "manualExits": 0
+          },
+          "orderOutcomes": {
+            "FILLED": 6,
+            "PARTIAL_FILLED": 0,
+            "PENDING": 0,
+            "CANCELED": 11,
+            "EXPIRED": 0
+          },
+          "halfPercentExitTrips": 2,
+          "plannedTargetToCostRange": {
+            "minimum": 2.530946,
+            "maximum": 3.651215
+          }
+        }
+      },
+      "isolatedScalp": {
+        "tradeDate": "2026-12-18",
+        "independentCloseAudit": false,
+        "excludeFromFrozenMainDayCount": true,
+        "startedAt": 1797553911842,
+        "baseline": {
+          "completedTrips": 27,
+          "observedRealizedKrw": -176912,
+          "observedCostsKrw": 287424,
+          "wins": 5,
+          "losses": 22,
+          "manualExits": 0
+        },
+        "entryKindStrata": {
+          "MINUTE_TREND": {
+            "completedTrips": 17,
+            "observedRealizedKrw": -123595,
+            "observedCostsKrw": 192382,
+            "wins": 3,
+            "losses": 14,
+            "manualExits": 0
+          },
+          "TREND_CONTINUATION": {
+            "completedTrips": 10,
+            "observedRealizedKrw": -53317,
+            "observedCostsKrw": 95042,
+            "wins": 2,
+            "losses": 8,
+            "manualExits": 0
+          }
+        },
+        "missingOriginalBuyOrderEvidence": 27,
+        "policy": "separate paper ledger; no target/cost gate reconstruction from missing original orders"
+      }
+    }
+  }
+}
