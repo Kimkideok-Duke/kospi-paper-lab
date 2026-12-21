@@ -17,15 +17,27 @@ function liquid(rows){
  return v.every(x=>x>0)&&sum(v)>=2e9&&sum(v.slice(-5))>=5e8&&Math.max(...v)<=sum(v)*.6;
 }
 const cost=(price,bps,buy)=>price+(buy?1:-1)*Math.ceil(price*bps/10000);
-function best(book,now,start,buy){
+// A single simulated order walks displayed prices, then rounds its fee up once.
+export function gapFill(book,now,start,{buy,bps,budget=0,remaining=0,entry,after=0}){
  const stamp=Date.parse(book?.timestamp);
- if(book?.currency!=='KRW'||!(stamp>=start&&now-stamp<=30000&&stamp<=now+3000))return;
- const levels=side=>(book[side]??[]).filter(l=>+l.volume>=1&&+l.price>0&&Number.isSafeInteger(+l.price));
- const bid=Math.max(...levels('bids').map(l=>+l.price)),ask=Math.min(...levels('asks').map(l=>+l.price));
- if(!(ask>=bid&&bid>0&&Number.isFinite(ask))||(buy&&ask/bid>1.002000001))return;
- return buy?ask:bid;
+ if(book?.currency!=='KRW'||!(stamp>=start&&stamp>after&&now-stamp<=30000&&stamp<=now+3000))return;
+ const levels=side=>(book[side]??[]).map(l=>({price:+l.price,volume:+l.volume}))
+  .filter(l=>Number.isSafeInteger(l.volume)&&l.volume>0&&Number.isSafeInteger(l.price)&&l.price>0);
+ const bids=levels('bids').sort((a,b)=>b.price-a.price),asks=levels('asks').sort((a,b)=>a.price-b.price);
+ if(!bids.length||!asks.length||asks[0].price<bids[0].price||buy&&asks[0].price/bids[0].price>1.002000001)return;
+ let gross=0,quantity=0;
+ const cap=buy?Math.floor(budget*10000/(10000+bps)):0;
+ for(const {price,volume} of buy?asks:bids){
+  if(buy&&entry&&!(price>entry.lower&&price<entry.upper&&Math.abs(price/entry.reference-1)<=.003000001))break;
+  const n=Math.min(volume,buy?Math.floor((cap-gross)/price):remaining-quantity);
+  if(!(n>0))break;
+  gross+=n*price;quantity+=n;
+ }
+ if(!quantity)return;
+ const settlement=cost(gross,bps,buy);
+ if(buy&&settlement>budget)return;
+ return {stamp,gross,quantity,settlement};
 }
-// A paired one-share observation, entirely separate from both account order books.
 export async function monitorGap(s,client,{start,end,date,now,load}){
  const l=s.scalpLedger;
  if(!l||!s.paperModel?.enabled||s.calendar?.result?.today?.date!==date||!(now>=start&&now<end))return;
@@ -39,7 +51,8 @@ export async function monitorGap(s,client,{start,end,date,now,load}){
   g.history.push({date,reason:g.attemptDate===date?g.lastReason??g.status:g.status});return;
  }
  const selling=!!p&&(date!==p.date||now>=p.exitAt);
- if(now-(g.checked??0)<(p&&!selling?60000:10000)&&g.selling===selling&&g.attemptDate===date)return;
+ const adding=p?.fillMore&&!selling&&now<enter+MIN;
+ if(now-(g.checked??0)<(p&&!selling&&!adding?60000:10000)&&g.selling===selling&&g.attemptDate===date)return;
  g.checked=now;g.selling=selling;g.attemptDate=date;
  function wait(reason){g.lastReason=reason;g.status=reason;}
  try{
@@ -68,26 +81,48 @@ export async function monitorGap(s,client,{start,end,date,now,load}){
   }
   const symbols=[...new Set([entry.symbol,BULL])];
   const quotes=await load(client,symbols),books=new Map();
-  if(!p||selling)for(const symbol of symbols)books.set(symbol,await client.get('orderbook',{symbol},true));
+  if(!p||selling||adding)for(const symbol of symbols){
+   try{books.set(symbol,await client.get('orderbook',{symbol},true));}
+   catch(e){if(!selling||symbol===entry.symbol)throw e;}
+  }
   const at=Date.now();
-  if(at>=end||(!p&&at>=enter+MIN))return wait('호가 조회 중 거래 시간 종료');
+  if(at>=end||((!p||adding)&&at>=enter+MIN))return wait('호가 조회 중 거래 시간 종료');
   const quote=quotes.get(entry.symbol);
   if(!tradeQuoteFresh(quote,at,start))return wait('신선한 시세 대기');
-  if(p&&!selling){p.mark=quote.price;p.markAt=quote.time;g.status='보유 중 · 시간 청산 대기';return;}
-  const price=best(books.get(entry.symbol),at,start,!p),indexPrice=best(books.get(BULL),at,start,!p);
-  if(!price)return wait(selling?'매도 호가 재확인 중':'매수 호가 재확인 중');
-  if(!p){
-   if(!indexPrice||!tradeQuoteFresh(quotes.get(BULL),at,start))return wait('비교 지수 호가 대기');
-   if(!(entry.lower>0&&price>entry.lower&&price<entry.upper&&Math.abs(price/entry.reference-1)<=.003))return wait('가격 이탈 · 매수 보류');
-   const paid=cost(price,entry.bps,true);
-   if(paid>seed+(g.realized??0))return wait('별도 원장 잔고 부족');
-   g.position={...entry,price,paid,indexPaid:cost(indexPrice,entry.bps,true),time:at,mark:quote.price,markAt:quote.time};
-   g.done=date;g.status='1주 모의 매수 · 시간 청산 대기';return;
+  if(p&&!selling&&!adding){p.mark=quote.price;p.markAt=quote.time;g.status='보유 중 · 시간 청산 대기';return;}
+  const book=books.get(entry.symbol),indexBook=books.get(BULL);
+  if(!selling){
+   if(s.eventWatch?.blocks?.[entry.symbol]?.until>at)return wait('종목 이벤트 · 추가 매수 보류');
+   const budget=p?.budget??Math.min(seed,seed+(g.realized??0));
+   const buy=gapFill(book,at,start,{buy:true,bps:entry.bps,budget:budget-(p?.paid??0),entry,after:p?.lastBuy??enter-1});
+   if(!buy)return wait(p?'매수 잔량 확인 중':'호가·가격 제한 또는 별도 잔고 확인 대기');
+   if(!p){
+    const index=gapFill(indexBook,at,start,{buy:true,bps:entry.bps,budget:seed});
+    if(!index||!tradeQuoteFresh(quotes.get(BULL),at,start))return wait('비교 지수 호가 대기');
+    g.position={...entry,budget,quantity:0,gross:0,paid:0,time:at,indexPaid:index.settlement,indexQuantity:index.quantity};
+   }
+   const lot=g.position;
+   lot.quantity+=buy.quantity;lot.gross+=buy.gross;lot.paid+=buy.settlement;
+   lot.price=lot.gross/lot.quantity;lot.lastBuy=buy.stamp;
+   lot.mark=quote.price;lot.markAt=quote.time;
+   lot.fillMore=lot.budget-lot.paid>=cost(Math.ceil(lot.reference*.997),lot.bps,true);
+   g.done=date;g.status=lot.quantity+'주 모의 매수 · '+(lot.fillMore?'잔량 확인 중':'시간 청산 대기');return;
   }
-  const pnl=cost(price,p.bps,false)-p.paid;
-  const benchmark=indexPrice?100*(cost(indexPrice,p.bps,false)-p.indexPaid)/p.indexPaid:null;
-  g.history.push({...p,soldAt:at,sold:price,pnl,ret:100*pnl/p.paid,benchmark});
-  g.realized=(g.realized??0)+pnl;g.position=null;g.done=date;g.status='모의 청산 완료';
+  const quantity=p.quantity??1;
+  const sell=gapFill(book,at,start,{buy:false,bps:p.bps,remaining:quantity-(p.soldQty??0),after:p.lastSale??p.exitAt-1});
+  if(!sell)return wait('매도 호가 재확인 중');
+  p.lastSale=sell.stamp;p.mark=quote.price;p.markAt=quote.time;
+  p.soldQty=(p.soldQty??0)+sell.quantity;
+  p.soldGross=(p.soldGross??0)+sell.gross;p.received=(p.received??0)+sell.settlement;
+  if(p.symbol!==BULL&&p.indexReceived==null){
+   const index=gapFill(indexBook,at,start,{buy:false,bps:p.bps,remaining:p.indexQuantity??1});
+   if(index?.quantity===(p.indexQuantity??1))p.indexReceived=index.settlement;
+  }
+  if(p.soldQty<quantity)return wait('부분 청산 · '+(quantity-p.soldQty)+'주 매도 대기');
+  const pnl=p.received-p.paid,benchmark=p.symbol===BULL?100*pnl/p.paid:
+   p.indexReceived!=null?100*(p.indexReceived-p.indexPaid)/p.indexPaid:null;
+  g.history.push({...p,quantity,soldAt:at,sold:p.soldGross/quantity,pnl,ret:100*pnl/p.paid,benchmark});
+  g.realized=(g.realized??0)+pnl;g.position=null;g.done=date;g.status=quantity+'주 모의 청산 완료';
  }catch{wait(selling?'청산 시세 조회 재시도':'갭 전략 자료 조회 재시도');}
 }
 export function gapView(g){
@@ -95,8 +130,9 @@ export function gapView(g){
  const mean=(list,f)=>list.length?list.reduce((n,x)=>n+f(x),0)/list.length:null;
  let realized=0,high=0,dd=0;
  for(const x of trades){realized+=x.pnl;high=Math.max(high,realized);dd=Math.min(dd,realized-high);}
- const p=g?.position,unrealized=p?cost(p.mark,p.bps,false)-p.paid:0;
- return {seed,realized,dd,unrealized,total:seed+realized+unrealized,position:p,status:g?.status??'정규장 대기',
+ const p=g?.position,remaining=p?(p.quantity??1)-(p.soldQty??0):0;
+ const unrealized=p?(p.received??0)+cost(p.mark*remaining,p.bps,false)-p.paid:0;
+ return {seed,remaining,realized,dd,unrealized,total:seed+realized+unrealized,position:p,status:g?.status??'정규장 대기',
   count:trades.length,wins:trades.filter(x=>x.pnl>0).length,average:mean(trades,x=>x.ret),
   excess:mean(paired,x=>x.ret-x.benchmark),paired:paired.length,history:history.slice(-100).reverse()};
 }

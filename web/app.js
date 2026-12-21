@@ -230,6 +230,7 @@ function gapResults(g,panel){
  const p=g.position;
  const rows=g.history.map(t=>'<tr><td>'+safe(t.date)+'</td><td>'+rate(t.gap)+'</td><td>'+rate(t.move)+'</td>'+
   '<td>'+(t.symbol==='069500'?'코스피200':t.symbol==='114800'?'인버스':'—')+'</td>'+
+  '<td>'+(t.price?(t.quantity??1)+'주':'—')+'</td><td>'+(t.paid?money(t.paid):'—')+'</td>'+
   '<td>'+(t.price?stamp(t.time)+' · '+money(t.price):'—')+'</td><td>'+(t.sold?stamp(t.soldAt)+' · '+money(t.sold):safe(t.reason))+'</td>'+
   '<td class="'+tone(t.pnl??0)+'">'+cash(t.pnl)+'</td><td>'+rate(t.ret)+'</td><td>'+rate(t.benchmark)+'</td><td>'+
   rate(Number.isFinite(t.benchmark)?t.ret-t.benchmark:null).replace('%','%p')+'</td></tr>');
@@ -237,9 +238,9 @@ function gapResults(g,panel){
   '<p><strong>'+safe(g.status)+'</strong> · 가상 원금 '+money(g.seed)+' · 단타 통합 잔고와 별도 집계</p>'+
   '<div class="metrics">'+[['평가자산',money(g.total)],['누적 실현손익',cash(g.realized)],['청산 / 승률',g.count+'건 · '+(g.count?fixed.format(100*g.wins/g.count)+'%':'—')],
    ['거래당 평균',rate(g.average)],['지수 대비 평균 ('+g.paired+'건)',rate(g.excess).replace('%','%p')],['최대 낙폭',g.count?cash(g.dd):'—']].map(([l,v])=>'<div class="metric card"><div><span>'+l+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'+
-  (p?'<p>'+safe(p.symbol)+' 1주 · 매수 '+money(p.price)+' · 현재 '+money(p.mark)+' ('+stamp(p.markAt)+') · 평가손익 '+cash(g.unrealized)+' · 청산 예정 '+stamp(p.exitAt)+'</p>':'')+
-  '<p class="rules">코스피200 ETF 시가가 전일 종가 대비 ±0.5% 이상이고 첫 60분 동안 반대로 0.25% 이상 움직이면, 최초 갭 방향으로 1주 매수합니다. 정규장 기준 10시 진입, 15시 10분 청산을 시도합니다. 호가와 수수료를 반영해 같은 시각의 코스피200 ETF와 비교합니다. 낙폭은 청산 후 누적 손익 기준입니다.</p>'+
-  (rows.length?'<div style="max-height:320px;overflow:auto">'+table(['거래일','시가 갭','첫 60분','ETF','진입','청산 / 미진입 사유','손익','수익률','지수 ETF','초과'],rows)+'</div>':'<p>첫 판단을 기다리고 있습니다.</p>'));
+  (p?'<p>'+safe(p.symbol)+' '+(g.remaining??1)+'주 보유 · 총 매입 '+money(p.paid)+' · 평균단가 '+money(p.price)+' · 현재 '+money(p.mark)+' ('+stamp(p.markAt)+') · 평가손익 '+cash(g.unrealized)+' · 청산 예정 '+stamp(p.exitAt)+'</p>':'')+
+  '<p class="rules">코스피200 ETF 시가가 전일 종가 대비 ±0.5% 이상이고 첫 60분 동안 반대로 0.25% 이상 움직이면, 최초 갭 방향의 정방향 또는 인버스 ETF를 매수합니다. 수수료 포함 100만 원과 별도 잔고 중 적은 금액으로 호가 잔량 내에서 최대 수량을 매수합니다. 정규장 기준 10시 진입, 15시 10분 청산을 시도합니다. 호가와 수수료를 반영해 같은 시각의 코스피200 ETF와 비교합니다. 낙폭은 청산 후 누적 손익 기준입니다.</p>'+
+  (rows.length?'<div style="max-height:320px;overflow:auto">'+table(['거래일','시가 갭','첫 60분','ETF','매수 수량','총 매입액','진입 / 평균단가','청산 / 미진입 사유','손익','수익률','지수 ETF','초과'],rows)+'</div>':'<p>첫 판단을 기다리고 있습니다.</p>'));
 }
 function renderScalp(){
  const s=scalpAccount,root=$('#scalp');
