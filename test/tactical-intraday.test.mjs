@@ -460,7 +460,7 @@ test('delayed stock cannot buy or sell on old price and resumes on current quote
 
 import {execute as executeKr} from '../server/engine.mjs';
 import {minuteScalp,prepareMainMinute} from '../server/scalp-ledger.mjs';
-for(const mode of ['flat','loss','profit','warning','budget','old','book','close','occupied','429'])test('minute scalp '+mode,async t=>{
+for(const mode of ['flat','loss','profit','warning','budget','old','book','close','occupied','429','rangeWeak','rangeStrong','holdingETF'])test('minute scalp '+mode,async t=>{
  const {s,symbol,context}=paired(),l=s.scalpLedger;
  splitSignals(s,now);
  const at=mode==='close'?end-10*60000:now+20000;
@@ -471,6 +471,11 @@ for(const mode of ['flat','loss','profit','warning','budget','old','book','close
  s.universe={date,stocks:[{symbol,name:'test',type:'주식'}]};
  s.adaptiveStrategy.readBudget={bucket:Math.floor(at/300000),used:mode==='budget'?12:7};
  if(['loss','profit'].includes(mode))l.trades.push({symbol,side:'SELL',realized:mode==='loss'?-1:1,time:at-180000});
+ if(mode.startsWith('range')){
+  l.tacticalIntraday.market.dayDirection='RANGE';
+  Object.assign(s.tacticalIntraday.market,{barTime:now,return5:mode==='rangeWeak'?2:0});
+ }
+ if(mode==='holdingETF')l.positions.push({symbol:'229200',quantity:1,price:10000,tacticalIntraday:{kind:'KOSDAQ_OPEN_30',version:TACTICAL_VERSION}});
  if(mode==='occupied')l.positions.push({symbol:'other'});
  const before=structuredClone([s.positions,s.trades,s.cash,s.tacticalIntraday]);
  let reads=0;
@@ -491,7 +496,7 @@ for(const mode of ['flat','loss','profit','warning','budget','old','book','close
  const run=()=>minuteScalp(s,client,{date,market:'KR',start,end,now:at,fx:{rate:1,from:at,until:at+60000},load:async()=>ctx.quotes,peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();await run();
  assert.equal(reads,['close','occupied','loss'].includes(mode)?0:1);
- assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit','budget'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
+ assert.equal(l.trades.some(x=>x.side==='BUY'),['flat','profit','budget','rangeStrong','holdingETF'].includes(mode),JSON.stringify(l.tacticalIntraday.decisions.at(-1)));
  assert.deepEqual([s.positions,s.trades,s.cash,s.tacticalIntraday],before);
 });
 
@@ -722,11 +727,51 @@ test('scalp only: lower volume halves quantity, losing re-entry and expensive sp
  function run(rvol,mode){
   const {s,symbol,context}=paired(),ctx=context();splitSignals(s,now);
   s.scalpLedger.tacticalIntraday.signals[symbol].scalp.rvol=rvol;
+  if(mode==='lowRange')s.scalpLedger.tacticalIntraday.signals[symbol].scalp.atrPct=.1;
   if(mode==='cost')ctx.books.get(symbol).bids[0].price=9990;
   if(mode==='loss')s.scalpLedger.trades.push({side:'SELL',symbol,realized:-100,time:now-25*60000,quantity:2});
   executeScalp(s,ctx);
   return s.scalpLedger.trades.find(x=>x.side==='BUY')?.quantity??0;
  }
  const full=run(1);assert.ok(full>0);assert.equal(run(.9),Math.floor(full/2));
+ assert.equal(run(1,'lowRange'),Math.floor(full/2));
+ assert.equal(run(.9,'lowRange'),Math.floor(full/2));
  assert.equal(run(1,'cost'),0);assert.equal(run(1,'loss'),0);
+});
+
+for(const mode of ['up','down','flat','stale','missing','spread','warning','factor','late','US','cash','thin'])test('scalp opening ETF '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger,at=start+30*60000+(mode==='late'?61000:16000);
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const down=mode==='down',symbol=down?'251340':'229200',stamp=new Date(at).toISOString();
+ const before=structuredClone([s.trades,s.positions,s.cash,s.tacticalIntraday]);
+ let reads=0;
+ const client={async get(path,args){
+  reads++;
+  if(path==='candles')return {candles:Array.from({length:mode==='missing'?29:30},(_,i)=>({
+   timestamp:new Date(start+(i+1)*60000).toISOString(),currency:'KRW',volume:mode==='thin'?10:200000,
+   openPrice:i===0&&args.symbol==='229200'&&mode!=='flat'?(down?10200:9800):10000,
+   highPrice:10200,lowPrice:9800,closePrice:10000}))};
+  if(path==='stocks')return [{symbol,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:mode==='factor'?2:down?-1:1}];
+  if(path.endsWith('warnings'))return mode==='warning'?[{}]:[];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:stamp};
+  if(path==='orderbook')return {timestamp:stamp,currency:'KRW',asks:[{price:10005,volume:5000}],bids:[{price:mode==='spread'?9900:9995,volume:5000}]};
+  throw Error(path);
+ }};
+ const run=()=>minuteScalp(s,client,{market:mode==='US'?'US':'KR',date,start,end,now:at,fx:{rate:1,from:at,until:at+60000},
+  load:async()=>new Map([[symbol,{price:10000,time:mode==='stale'?at-100000:at}]]),
+  peer:async()=>({scalpLedger:{started:now,delta:mode==='cash'?-10000000:0,positions:[],paperOrders:[]}})});
+ await run();const count=reads;await run();assert.equal(count,reads);
+ assert.deepEqual([s.trades,s.positions,s.cash,s.tacticalIntraday],before);
+ assert.equal(l.paperOrders.length,0);
+ if(!['up','down'].includes(mode)){assert.equal(l.trades.length,0);return;}
+ assert.equal(l.positions[0]?.symbol,symbol,JSON.stringify(l.tacticalIntraday.opening));
+ assert.ok(-l.delta<=1e6&&l.delta<0);
+ function tick(time,price){
+  executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:time,sessionKind:'REGULAR',monitor:true,
+   quotes:new Map([[symbol,{time,price}]]),books:new Map([[symbol,{currency:'KRW',timestamp:new Date(time).toISOString(),
+     bids:[{price:price-5,volume:5000}],asks:[{price:price+5,volume:5000}]}]])});
+ }
+ tick(at+60000,10500);assert.equal(l.positions.length,1);
+ tick(down?at+120000:start+150*60000,down?9700:10400);
+ assert.equal(l.positions.length,0);assert.match(l.trades.at(-1).reason,down?/손절/:/시간 청산/);
 });

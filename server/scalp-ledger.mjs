@@ -1,9 +1,10 @@
+import {OPENING,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
 import {activeOrder,executePaper} from './paper-model.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
 import {scalpEntry} from './scalp-entry.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
-import {prepareTacticalScan,rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
+import {tacticalCash,syncTacticalEntryPolicy,prepareTacticalScan,rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
 import {MODEL,RUNNER} from './momentum-entry.mjs';
 
 const principal=10_000_000;
@@ -48,17 +49,30 @@ export function executeScalp(s,ctx){
   regimeAllocation:{enabled:true,version:a.version,market,signal:{ready:true},signalDate:s.calendar.result.today.date,weights:{},assets:{}}};
  if(t.minuteMetric&&t.signals[t.minuteMetric.symbol]?.kind==='MINUTE_TREND')
   state.runnerMetrics={[t.minuteMetric.symbol]:t.minuteMetric.metrics};
+ if(ctx.openingETF&&!l.peerBusy&&market==='KR'&&tacticalEnabled(state)&&!l.positions.length&&!l.paperOrders.some(activeOrder)){
+  syncTacticalEntryPolicy(state,ctx.now);
+  state.openingETF=ctx.openingETF;
+  state.runnerMetrics={[ctx.openingETF.symbol]:ctx.openingETF.metrics};
+  openingOrder(state,ctx,t.version,tacticalCash(state,ctx.quotes,ctx.now));
+ }
  const fills=executePaper(state,{...ctx,monitor:ctx.monitor||l.peerBusy});
  if(!Number.isSafeInteger(state.cash)||state.cash<0||fills.some(f=>!isTactical(f)))throw Error('단타 모의 체결 검증 실패');
  for(const f of fills){f.total+=l.peerValue;f.totalPnl=f.total-principal;}
  l.delta+=state.cash-cash;l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
- l.paperOrders=state.paperOrders.filter(o=>activeOrder(o));l.updatedAt=ctx.now;
+ l.paperOrders=state.paperOrders.filter(o=>activeOrder(o)&&!(o.side==='BUY'&&o.tacticalIntraday?.kind===OPENING));l.updatedAt=ctx.now;
  l.status=t.status;
 }
 export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer,observeOnly=false}){
  const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000);
  const shared=!!s.tacticalIntraday?.barScan;
- const busy=now>=end-30*60000||observeOnly||l?.positions.length||l?.paperOrders.some(activeOrder);
+ const occupied=l?.positions.some(p=>p.tacticalIntraday?.kind!==OPENING)||l?.paperOrders.some(activeOrder);
+ const busy=now>=end-30*60000||occupied||(observeOnly&&!l?.positions.length);
+ if(market==='KR'&&t&&s.tacticalIntraday?.model===MODEL&&tacticalEnabled(s)&&s.paperModel?.enabled&&s.liquidityPolicy?.enabled&&
+    !busy&&!observeOnly&&!l.positions.length&&now>=start+30*60000+5000&&now<start+31*60000&&end>start+150*60000&&
+    date===s.calendar?.result?.today?.date&&t.opening?.done!==date&&now-(t.opening?.time??0)>=12000){
+  await checkOpening(s,client,{date,start,end,now,fx,load,peer});
+  return;
+ }
  // Spread a single ranked sweep across monitor ticks. The main five-minute budget stays independent.
  if(!l||!t||s.tacticalIntraday?.model!==MODEL||!tacticalEnabled(s)||t.date!==date||(t.minuteChecked===minute&&!t.minuteQueue?.length)||
     now<start+35*60000||now>=end-(shared?5:30)*60000||now%300000<15000||now%60000<5000||now%60000>50000||
@@ -108,8 +122,9 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
   const last=l.trades.findLast(x=>x.side==='SELL'&&x.symbol===symbol);
   const blocked=busy||last&&now-last.time<(last.realized>0?2:10)*60000;
   const stop=await checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,stock,minute,load,blocked,cached:reuse?cached:null});
-  if(stop||(!shared&&(l.positions.length||l.paperOrders.length))){t.minuteQueue=[];break;}
-  if(!busy&&(l.positions.length||l.paperOrders.length))break;
+  const entered=l.positions.some(p=>p.tacticalIntraday?.kind!==OPENING)||l.paperOrders.length;
+  if(stop||(!shared&&entered)){t.minuteQueue=[];break;}
+  if(!busy&&entered)break;
  }
 }
 
@@ -140,6 +155,10 @@ async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,st
   if(blocked)return note(now>=end-30*60000?'신규 진입 종료 · 마감 전 분봉 감시':'기본 모델 분봉 갱신 · 단타 보유·주문 또는 재진입 대기');
   if(!setup.signal||!(setup.return5>=.1&&scalp?.firm&&scalp.rvol>=.8&&scalp.advances>=2))
    return note(setup.reasons[0]??'5분 상승률·거래량·양봉 상단 마감·3분 중 2회 상승 대기');
+  const benchmark=s.tacticalIntraday.market;
+  if(t.market.dayDirection==='RANGE'&&!(scalp.rvol>=1&&benchmark?.barTime===m.barTime&&
+     Number.isFinite(benchmark.return5)&&setup.return5>benchmark.return5))
+   return note('보합장 · 거래량 및 같은 5분 지수 대비 초과 상승 확인 대기');
   const liq=liquidityDecision({...s,runnerMetrics:{[symbol]:m}},stock,now);
   if(!liq.allowed)return note(liq.reason);
   const warnings=await client.get('stocks/'+symbol+'/warnings',{},true);
@@ -180,7 +199,7 @@ export function scalpView(kr,us){
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
  return {enabled:true,principal,started:kr.started,cash,total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
-  trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
+  trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({opening:l.tacticalIntraday.opening,batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
 
 // Share observations only. Positions, fills, signal consumption and budgets are independent.
@@ -239,4 +258,47 @@ export function splitSignals(s,now,mainOnly=false){
   t.decisions=t.decisions.filter(d=>!d.reason?.includes('레버리지 ETF')&&!d.runnerOnly);
  }
  a.decisions=a.decisions.slice(-100);
+}
+
+async function checkOpening(s,client,{date,start,end,now,fx,load,peer}){
+ const l=s.scalpLedger,t=l.tacticalIntraday,log=t.opening={date,time:now};
+ const note=reason=>{log.reason=reason;t.status=reason;};
+ const read=async symbol=>{
+  const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
+  const rows=rowsOf(series,start,start+30*60000);
+  return rows.length===30&&rows.every((r,i)=>r.time===start+(i+1)*60000)?rows:null;
+ };
+ let setup,quotes,book;
+ try{
+  const index=await read('229200');
+  if(!index)return note('코스닥150 개장 30분 완료봉 대기');
+  const direction=openingDirection(index);
+  if(!direction){log.done=date;return note('코스닥150 개장 30분 ±1% 미달');}
+  const {symbol,factor}=direction;
+  Object.assign(log,direction);
+  const rows=factor===1?index:await read(symbol);
+  if(!rows)return note('인버스 개장 30분 완료봉 대기');
+  const metrics=openingMetrics(rows,now);
+  const info=(await client.get('stocks',{symbols:symbol},true))?.find(x=>x.symbol===symbol);
+  if(info?.status!=='ACTIVE'||info.currency!=='KRW'||!String(info.securityType).includes('ETF')||Number(info.leverageFactor)!==factor)
+   return note('방향성 ETF 거래 상태·배율 확인 필요');
+  const warnings=await client.get('stocks/'+symbol+'/warnings',{},true);
+  if(!Array.isArray(warnings)||warnings.length)return note('방향성 ETF 경고 확인 필요');
+  const limits=await client.get('price-limits',{symbol},true);
+  const lower=+limits?.lowerLimitPrice,upper=+limits?.upperLimitPrice;
+  if(!(upper>lower&&lower>0&&Math.abs(Date.parse(limits.timestamp)-now)<=90000))return note('방향성 ETF 가격제한 확인 필요');
+  setup={...direction,metrics,start,lower,upper,name:info.name};
+  quotes=await load(client,[symbol]);
+  book=await client.get('orderbook',{symbol},true);
+ }catch(e){
+  if(e.status===401)throw e;
+  return note('방향성 ETF 시세 조회 지연');
+ }
+ syncPeer(s,await peer(),Date.now());
+ const finish=Date.now();
+ if(l.peerBusy||finish>=start+31*60000||!(fx?.until>finish))return note('방향성 ETF 계좌·시간 확인 대기');
+ executeScalp(s,{market:'KR',now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',monitor:true,
+  quotes,books:new Map([[setup.symbol,book]]),fx,openingETF:setup});
+ log.done=date;
+ note(l.positions.some(p=>p.tacticalIntraday?.kind===OPENING)?'코스닥150 방향성 ETF 모의 체결':'방향성 ETF 시세·잔량·비용·가용 현금 조건 미충족');
 }

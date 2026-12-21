@@ -18,7 +18,8 @@ export function updateLiquidityRankings(s,rankings,{market,now,start}){
 export function liquidityRankDecision(s,stock,now){
  if(!s.liquidityPolicy?.enabled)return {allowed:true,enabled:false};
  const a=(stock.leveraged||stock.tacticalIntraday?.leveraged)?s.runnerRank:s.liquiditySnapshot,market=s.liquidityPolicy.market,f=fixed[market];
- const special=stock.type==='ETF'&&((stock.symbol===f?.bull&&!!stock.directional)||(stock.symbol===f?.bear&&!!stock.inverse));
+ const opening=s.minuteScalp&&market==='KR'&&s.openingETF?.symbol===stock.symbol&&stock.tacticalIntraday?.kind==='KOSDAQ_OPEN_30'&&['229200','251340'].includes(stock.symbol);
+ const special=opening||stock.type==='ETF'&&((stock.symbol===f?.bull&&!!stock.directional)||(stock.symbol===f?.bear&&!!stock.inverse));
  const fresh=a?.status==='ready'&&a.rankedAt<=now+3000&&now-a.rankedAt<=s.liquidityPolicy.rankTtlMs;
  const rawRank=fresh?a.entries?.[stock.symbol]?.rank:null;
  const rank=Number.isInteger(rawRank)&&rawRank>=1&&rawRank<=30?rawRank:null;
