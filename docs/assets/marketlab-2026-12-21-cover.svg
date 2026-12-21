@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
+<rect width="1280" height="720" fill="#0b1424"/>
+<text x="76" y="90" font-size="24" fill="#69d6c1" font-weight="700">MARKETLAB / DEVELOPMENT 20</text>
+<text x="76" y="221" font-size="48" fill="#f3f6ff">달러는 남겨 두고,</text>
+<text x="76" y="289" font-size="46" fill="#f3f6ff">새 전략은 다른 원장에서 검증하다</text>
+<text x="76" y="361" font-size="23" fill="#f3f6ff">재진입과 비용 · 원화·달러 예수금 · 개장 ETF · 별도 갭 실험</text>
+<rect x="76" y="426" width="1128" height="140" rx="22" fill="#192740"/>
+<text x="106" y="476" font-size="24" fill="#69d6c1" font-weight="700">통합 단타    달러 우선 재사용 · 부족분만 환전</text>
+<text x="106" y="526" font-size="24" fill="#f3f6ff">별도 갭       자금·체결·평가를 통합 원장과 구분</text>
+<text x="76" y="649" font-size="21" fill="#a8bad4">2026.12.21 소스 변경 · 모의 동작 설명 / 지수 초과성과 미검증</text>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1260">
+<rect width="1280" height="1260" fill="#0b1424"/>
+<text x="60" y="66" font-size="35" fill="#f3f6ff" font-weight="700">같은 화면에서도 자금과 주문의 경계는 다르다</text>
+<text x="60" y="109" font-size="20" fill="#a8bad4">최종 소스 050a2d9의 모의 동작 / 개인 화면·거래·성과 자료 없음</text>
+<rect x="60" y="145" width="1160" height="120" rx="22" fill="#192740"/>
+<text x="90" y="191" font-size="27" fill="#69d6c1" font-weight="700">기본 국내·미국 모델</text>
+<text x="90" y="236" font-size="23" fill="#f3f6ff">기존 원장 유지 / 아래 단타·갭 실험의 자금과 결과를 합치지 않음</text>
+<rect x="60" y="300" width="1160" height="430" rx="22" fill="#123c3c"/>
+<text x="90" y="350" font-size="29" fill="#69d6c1" font-weight="700">한미 통합 단타 원장</text>
+<text x="90" y="393" font-size="23" fill="#f3f6ff">미국은 달러 우선 / 국내는 원화 우선 / 부족분만 환전</text>
+<text x="90" y="433" font-size="21" fill="#f3f6ff">유효 환율·양시장 순흐름·공통 잠금 / 실제 환전 금액에만 비용</text>
+<rect x="90" y="465" width="505" height="220" rx="18" fill="#192740"/>
+<rect x="635" y="465" width="555" height="220" rx="18" fill="#192740"/>
+<text x="115" y="511" font-size="25" fill="#69d6c1" font-weight="700">일반주식 1분 탐색</text>
+<text x="115" y="554" font-size="21" fill="#f3f6ff">손실 청산 뒤 당일 같은 종목 보류</text>
+<text x="115" y="593" font-size="21" fill="#f3f6ff">종가 상승 지속·비용 상한 확인</text>
+<text x="115" y="632" font-size="21" fill="#f3f6ff">거래량·변동폭 조건에 수량 절반</text>
+<text x="660" y="511" font-size="25" fill="#69d6c1" font-weight="700">개장 30분 방향성 ETF 시험</text>
+<text x="660" y="554" font-size="21" fill="#f3f6ff">시가 대비 ±1% / 150분 시간 청산</text>
+<text x="660" y="593" font-size="21" fill="#f3f6ff">코스닥150: 비용 포함 최대100만 원</text>
+<text x="660" y="632" font-size="21" fill="#f3f6ff">코스피200·S&amp;P500: 각각1주 시험</text>
+<rect x="60" y="765" width="1160" height="210" rx="22" fill="#192740"/>
+<text x="90" y="814" font-size="28" fill="#69d6c1" font-weight="700">코스피 갭 실험: 별도 100만 원 모의 원장</text>
+<text x="90" y="856" font-size="22" fill="#f3f6ff">시가 갭 ±0.5%와 첫60분 반대 움직임0.25% / 최초 갭 방향 진입</text>
+<text x="90" y="896" font-size="22" fill="#f3f6ff">예산·호가별 잔량으로 수량 계산 / 새 호가·부분 청산 잔량 확인</text>
+<text x="90" y="936" font-size="22" fill="#f3f6ff">통상15:10 청산 시도 / 통합 단타 평가액에 합산하지 않음</text>
+<rect x="60" y="1010" width="1160" height="135" rx="22" fill="#192740"/>
+<text x="90" y="1058" font-size="27" fill="#69d6c1" font-weight="700">소유자 전용 잔고 복사 시뮬레이션: 별도 경로</text>
+<text x="90" y="1103" font-size="22" fill="#f3f6ff">완료 일봉 기준 + 장중 시세·호가 재확인 / 증권사 조회 전용 유지</text>
+<text x="60" y="1204" font-size="21" fill="#a8bad4">147개 관련 기능 검사 통과와 실제 운용 수익성·지수 초과 검증은 구분한다.</text>
+</svg>
