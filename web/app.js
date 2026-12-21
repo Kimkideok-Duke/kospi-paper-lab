@@ -203,7 +203,26 @@ function openingNewsBrief(news) {
     (items.length ? '<ul class="news-items">' + items.join('') + '</ul>' : '');
 }
 
-let scalpAccount=null;
+let scalpAccount=null,mirrorTask=null;
+async function showMirror(){
+ const panel=$('#mirror-panel');
+ try{
+  mirrorTask??=(async()=>{
+   panel.textContent='실계좌 시뮬레이션 불러오는 중…';
+   const response=await fetch('/mirror-panel',{cache:'no-store'});
+   if(response.status===401){location.replace('/login');return;}
+   if(!response.ok)throw Error('소유자 계정에서만 조회할 수 있습니다.');
+   const template=document.createElement('template');
+   template.innerHTML=await response.text();
+   const style=document.createElement('link');
+   style.rel='stylesheet';style.href='/mirror.css';
+   panel.replaceChildren(style,template.content);
+   return import('/mirror.js');
+  })();
+  const mod=await mirrorTask;
+  if(page==='/mirror')await mod?.refreshMirror();
+ }catch(e){mirrorTask=null;panel.textContent='실계좌 화면을 열지 못했습니다. '+e.message;}
+}
 function renderScalp(){
  const s=scalpAccount,root=$('#scalp');
  if(!s?.enabled){root.textContent=s?'통합 계좌가 활성화되지 않았습니다.':'통합 모의 원장을 확인하고 있습니다.';return;}
@@ -212,7 +231,7 @@ function renderScalp(){
  const pnl=x=>'<td class="'+tone(x)+'">'+signed(Math.round(x))+'</td>';
  const stats=[['총 평가자산',money(s.total)],['원금 대비 손익',signed(s.total-s.principal)+' · '+pct(100*(s.total/s.principal-1))],['통합 현금',money(s.cash)],['순실현손익',signed(s.realized)]];
  root.innerHTML='<div class="metrics">'+stats.map(([label,v])=>'<article class="metric card"><div><span>'+label+'</span><strong>'+safe(v)+'</strong></div></article>').join('')+'</div>'+
- panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">5분 정기 분석 사이에 기본 모델과 함께 매분 거래대금 상위 30위 내 일반주식 시세를 함께 조회합니다. 직전 관측 대비 상승률 순으로 매분 최대 30종목의 분봉을 나눠 검사합니다. 보유·주문 중에는 분봉만 갱신합니다. 수익 매도 후 2분, 그 외에는 10분 뒤부터 재진입을 검토합니다. 순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p>'+
+ panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">5분 정기 분석 사이에 기본 모델과 함께 매분 거래대금 상위 30위 내 일반주식 시세를 함께 조회합니다. 직전 관측 대비 상승률 순으로 매분 최대 30종목의 분봉을 나눠 검사합니다. 보유·주문 중에는 분봉만 갱신합니다. 일반주식은 손실 청산 후 같은 거래일 재진입을 보류합니다. 1분 추세는 최근 3분 중 2회 이상 종가 상승을 확인합니다. 국내 최근 5분 거래량이 직전 10분의 절반보다 적으면 수량을 절반으로 줄입니다. 예상 왕복비용은 국내 0.5%, 미국 0.75% 이내로 제한합니다. 순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p>'+
  s.markets.map((m,i)=>'<p><strong>'+(i?'미국':'국내')+'</strong> · '+safe(m.status)+(m.checkedAt?' · '+stamp(m.checkedAt):'')+'</p>'+(m.batch?'<p class="small">'+stamp(m.batch.time)+' · 최신 시세 '+m.batch.fresh+'/'+m.batch.total+'종목 · 분봉 검사 '+m.batch.checked+'종목 (신규 요청 '+(m.batch.requested??0)+' · 재사용 '+m.batch.reused+')</p>':'')+(m.decision?'<p class="small">'+safe(m.decision.symbol)+' · '+safe(m.decision.reason)+'</p>':'')).join(''))+
  panel('보유 종목 · '+s.positions.length,(s.positions.length?table(['종목','수량','평가액','평가손익'],s.positions.map(p=>'<tr>'+asset(p)+'<td>'+p.quantity+'주</td><td>'+money(p.value)+'</td>'+pnl(p.value-p.costKrw)+'</tr>')):'<p>보유 종목이 없습니다.</p>')+
  s.orders.map(o=>'<p>'+safe(o.name)+' · '+(o.side==='BUY'?'매수':'매도')+' 대기 '+(o.quantity-o.filledQuantity)+'주</p>').join(''))+
@@ -232,9 +251,9 @@ function renderContent() {
   const s = current();
   const us = isUs();
   $$("[data-market]").forEach(link => {
-    if (link.dataset.market === (page === "/scalp" ? "SCALP" : selectedMarket)) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+    if (link.dataset.market === (page === "/mirror" ? "MIRROR" : page === "/scalp" ? "SCALP" : selectedMarket)) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
-  setText("#market-scope", us ? "미국 주식 · ETF · 별도 1,000만 원" : "코스피 · 코스닥 · ETF");
+  setText("#market-scope", page==='/mirror'?'토스증권 · 조회 전용':page==='/scalp'?'국내·미국 통합 모의계좌':us ? "미국 주식 · ETF · 별도 1,000만 원" : "코스피 · 코스닥 · ETF");
   setText("#benchmark-label", us ? "SPY (S&P 500 ETF)" : "코스피 지수");
   setText("#news-title", us ? "미국장 개장 전 뉴스" : "09시 미국 뉴스");
   setText("#news-window", us ? "직전 미국 거래일 장 마감부터 당일 정규장 개장까지" : "직전 국내 거래일 장 마감 이후부터 오전 9시까지");
@@ -243,7 +262,7 @@ function renderContent() {
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·코스닥·ETF");
   setText("#conditions-schedule", us ? "프리·정규·애프터 · 5분 분석 / 5초 감시" : "정규장·NXT 지원종목 프리/애프터 · 5분 분석 / 5초 감시");
   $("#us-session").hidden = !us;
-  $("#kr-session").hidden = us || page === "/scalp";
+  $("#kr-session").hidden = us || page === "/scalp" || page === "/mirror";
   if(!us){const a=s.krSession?.afterMarket,p=s.krSession?.preMarket;setText("#kr-session", "국내 모의매매 · "+(s.krSession?.kind==="NXT_AFTER"?"애프터마켓 운영 중 · ":s.krSession?.kind==="NXT_PRE"?"프리마켓 운영 중 · ":"")+(p?.singlePriceAuctionStartTime?"NXT 프리 "+stamp(Date.parse(p.startTime))+"–"+stamp(Date.parse(p.singlePriceAuctionStartTime))+" · ":"NXT 프리 일정 확인 대기 · ")+(a?.singlePriceAuctionEndTime?"NXT 지원종목 애프터 "+stamp(Date.parse(a.singlePriceAuctionEndTime))+"–"+stamp(Date.parse(a.endTime)):"NXT 애프터 일정 확인 대기")+" · 통합 시세 기반 · 시간외 단일가 아님");}
   if (us) {
     const regular = s.session?.regularMarket;
@@ -333,7 +352,7 @@ function renderContent() {
     emptyImage("timer", "분석 기록이 없습니다", "API를 연결한 뒤 시간별 결과를 확인할 수 있습니다.");
   renderAnalytics(s);
   renderReviewCalendar(s);
-  $('.market-tabs a[href="/scalp"]').hidden=!data.tacticalIntraday?.model;
+  $('.market-tabs a[href="/scalp"]').hidden=page!=='/scalp'&&!data.tacticalIntraday?.model&&$('#mirror-link').hidden;
   if(page==='/scalp')renderScalp();
   renderClosingStudy(data.closingStudy);
   patternPanel.update(page, selectedMarket, data.trades);
@@ -348,15 +367,16 @@ function selectPage(url, push = false) {
     preview = false; announced = null; manualRequestId = null; modelFormVersion = null; lastAlertId = null; setText("#manual-message", "");
     Promise.resolve(refreshTask).finally(() => refresh());
   }
-  page = ["/scalp", "/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
+  page = ["/mirror", "/scalp", "/closing-study", "/trades", "/settings", "/us", "/us/trades", "/reviews", "/us/reviews", "/patterns", "/us/patterns"].includes(url) ? url : "/";
   if (push && location.pathname !== page) history.pushState({}, "", page);
-  const views = { "/scalp":"scalp", "/closing-study":"closing-study", "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
+  const views = { "/mirror":"mirror-panel", "/scalp":"scalp", "/closing-study":"closing-study", "/": "dashboard", "/us": "dashboard", "/trades": "trades", "/us/trades": "trades", "/settings": "settings", "/reviews": "reviews", "/us/reviews": "reviews", "/patterns": "patterns", "/us/patterns": "patterns" };
   for (const name of new Set(Object.values(views))) $("#" + name).hidden = name !== views[page];
   $$(".nav a").forEach(link => {
     if (link.getAttribute("href") === page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   const titles = {
+    "/mirror":["실계좌 시뮬레이션","실제 잔고를 바탕으로 모의매매합니다. 증권사에 주문을 보내지 않습니다."],
     "/scalp":["단타","국내와 미국의 초단타 전략을 하나의 독립 모의계좌로 확인합니다."],
     "/closing-study":["종가 베팅 관측","국내장 후보를 실제 매매와 분리해 저장하고 다음 거래일 가격을 비교합니다."],
     "/patterns": ["차트패턴 분석", "국내장 거래에 패턴 조건을 적용한 가상 결과를 비교하세요."],
@@ -371,7 +391,10 @@ function selectPage(url, push = false) {
   };
   setText("#title", titles[page][0]);
   setText("#subtitle", titles[page][1]);
-  $("#dashboard-actions").hidden = page === "/scalp" || page === "/closing-study" || page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
+  document.title=titles[page][0]+' | 마켓랩';
+  document.body.classList.toggle('special-market',page==='/mirror'||page==='/scalp');
+  if(page==='/mirror')void showMirror();
+  $("#dashboard-actions").hidden = page === "/mirror" || page === "/scalp" || page === "/closing-study" || page === "/settings" || page.endsWith("/reviews") || page.endsWith("/patterns");
   if (page === "/settings") {
     preview = false;
     $("#api-form").reset();

@@ -10,9 +10,28 @@ export function scalpEntry(m,rows){
  const impulse=firm&&active;
  const movement=m.atrPct>=.25;
  const score=Number(firm)*2+Number(rising)+Math.min(m.rvol,2)+Math.min(m.atrPct/.25,2)+location;
- return {score,rvol:m.rvol,atrPct:m.atrPct,location,body,firm,active,impulse,movement};
+ const advances=rows.length>=4?rows.slice(-3).filter((b,i)=>b.close>rows.at(i-4).close).length:null;
+ return {advances,score,rvol:m.rvol,atrPct:m.atrPct,location,body,firm,active,impulse,movement};
 }
 
+// A completed position can have multiple sell fills. Count the whole round trip.
+export function losingScalpToday(trades,symbol,start){
+ let realized=0,quantity=0;
+ for(let i=trades.length-1;i>=0;i--){
+  const t=trades[i];
+  if(t.time<start)break;
+  if(t.symbol!==symbol)continue;
+  if(t.side==='SELL'){
+   if(!Number.isFinite(t.quantity))return t.realized<0;
+   realized+=t.realized;quantity+=t.quantity;
+  }else if(t.side==='BUY'){
+   quantity-=t.quantity;
+   if(quantity<=0)return realized<0;
+  }
+ }
+ return realized<0;
+}
+export const scalpCostAllowed=(market,cost)=>Number.isFinite(cost)&&cost<=(market==='KR' ? .005 : .0075)+1e-10;
 export function scalpCheck(direction,profile){
  if(!profile)return '거래량·완료봉 자료 부족';
  if(direction==='DOWN')return profile.movement?null:'인버스 1분 ATR 비율 0.25% 미만';

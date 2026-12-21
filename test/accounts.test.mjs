@@ -43,7 +43,11 @@ test('owner data survives migration; invited users have separate KR/US balances,
   const owner = await login(), member = await register(owner);
   assert.equal((await call('/api/mirror')).status,401);
   assert.equal((await call('/api/mirror',undefined,member.cookie,{'oai-authenticated-user-id':'owner'})).status,403);
-  assert.equal((await call('/mirror',undefined,owner)).status,200);
+  const shell=await call('/mirror',undefined,owner);
+  assert.equal(shell.status,200);
+  assert.match(await shell.text(),/data-market="MIRROR"/);
+  assert.equal((await call('/mirror-panel',undefined,member.cookie)).status,403);
+  assert.match(await (await call('/mirror-panel',undefined,owner)).text(),/mirror-sync/);
   assert.equal((await call('/api/mirror',{action:'sync'},owner,{origin:'https://evil.example'})).status,403);
   assert.equal((await call('/api/mirror',{action:'order'},owner)).status,400);
   const publicJoin=await call('/watch/join',{}),viewer=publicJoin.headers.get('set-cookie').split(';')[0];

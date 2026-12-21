@@ -1,6 +1,7 @@
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
+import {scalpCostAllowed} from './scalp-entry.mjs';
 import {allowsCarry,isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
@@ -388,6 +389,9 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
     if(order.side==='BUY'&&isTactical(order)&&(order.type==='주식'||order.tacticalIntraday.leveraged)&&bestAsk<=order.limitPrice){
       const check=tacticalExecutionPlan({type:order.type,leveraged:order.tacticalIntraday.leveraged,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
+      if(order.tacticalIntraday.qualityVersion===1&&check.allowed&&!scalpCostAllowed(market,check.estimatedCostPct)){
+        order.status='CANCELED';order.note='체결 직전 단타 왕복비용 상한 초과';continue;
+      }
       if(!check.allowed){
         order.status='CANCELED';
         order.note='체결 직전 '+check.reason;

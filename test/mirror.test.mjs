@@ -142,3 +142,34 @@ test('encrypted owner mirror preserves baseline on resync and incomplete reads',
   assert.ok(!readFileSync(join(root,'mirror.enc')).includes('private-name'));
   assert.ok(!JSON.stringify(mirror.view()).includes('private-number'));
 });
+
+import {intradaySignal} from '../server/mirror.mjs';
+test('live quotes override the daily direction and live bid must reach the rebound threshold',()=>{
+ const s=portfolio(),m=frame(0,11000,9900);
+ const symbols=['091160','396500','0167A0'];
+ const daily={...m.sector,low10:10000,rows:symbols.map(()=>({close:9900,ma5:9900,ma20:10000}))};
+ const q=symbols.map(symbol=>({symbol,currency:'KRW',price:11000,time:now}));
+ const sector=intradaySignal(daily,q,m.open,now);
+ assert.equal(sector.direction,'혼조');
+ assert.equal(daily.close,9900);
+ assert.equal(intradaySignal(daily,q,m.open,now-3000).direction,'혼조');
+ assert.equal(intradaySignal(daily,q,m.open,now-3001),null);
+ assert.equal(intradaySignal(daily,q.slice(1),m.open,now),null);
+ assert.equal(intradaySignal(daily,q,m.open,now+91000),null);
+ assert.match(step(s,{...m,sector,requireLive:true},now),/호가 대기/);
+ const next={...frame(0,11005,9900),sector,requireLive:true};
+ step(s,next,now);
+ assert.equal(s.legs[1].qty,0);
+ assert.equal(s.legs[0].qty,16);
+ assert.equal(s.log.length,1);
+ step(s,next,now+1000);assert.equal(s.log.length,1);
+});
+test('live rebuy and subsequent profit stages use executable prices and preserve the core',()=>{
+ const s=portfolio();
+ for(const [i,price,expected] of [[0,10005,87],[1,9405,87],[2,9400,103],[3,9780,103],[4,9785,95],[7,10160,87]]){
+  const m=frame(i,price,10500);
+  m.sector={...m.sector,intraday:true,close:price,low10:10000};
+  step(s,{...m,requireLive:true},m.time);
+  assert.equal(s.qty,expected,'day '+i);
+ }
+});

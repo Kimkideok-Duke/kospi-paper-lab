@@ -1,4 +1,4 @@
-const el=id=>document.getElementById(id);
+const el=id=>document.getElementById("mirror-"+id);
 const num=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:8});
 const money=(n,c='KRW')=>Number.isFinite(n)?(c==='USD'?'$'+num(+n.toFixed(4)):num(+n.toFixed(2))+'원'):'—';
 const date=t=>t?new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}):'—';
@@ -47,8 +47,8 @@ function render({real,market:m={},sim:s,status,allocation:a}){
   el('weights').textContent='솔탑투 비중 '+(a.weight==null?'—':a.weight.toFixed(1)+'%')+' (솔탑투 + 원화 현금) · 시작 '+num(s.initialQty)+'주 중 기본 보유 '+num(a.core)+'주 / 조절 '+num(a.target)+'주';
   el('basis').textContent='시작 평단 '+money(s.initialAvg??s.avg)+' → 현재 평단 '+money(s.avg)+' · 비용 포함 손익분기 '+money(a.breakEven)+' · 총손익 '+money(s.qty*m.price-a.netCost);
   el('tiers').replaceChildren();
-  const signal=m.sector;
-  el('signal').textContent=signal?signal.prev+' · '+signal.direction+' · SOL은 반등 및 재매매 기준':'일봉 확인 대기';
+  const signal=m.live??m.sector;
+  el('signal').textContent=signal?(m.live?'장중 현재가 · 이동평균 기준일 ':'전 거래일 종가 ')+signal.prev+' · '+signal.direction+' · SOL은 반등 및 재매매 기준':'일봉 확인 대기';
   for(const r of signal?.rows??[])row('tiers',[r.name,money(r.close),money(r.ma5),money(r.ma20),r.direction]);
   el('plan').replaceChildren();
   function line(value){
@@ -59,10 +59,10 @@ function render({real,market:m={},sim:s,status,allocation:a}){
   line('현재가 '+money(m.price)+' · 10거래일 최저 종가 '+money(signal?.low10));
   for(const [i,leg] of (s.legs??[]).entries()){
     const next={
-      ready:i?'종가 '+money(signal?.low10*1.1)+' 이상 반등 시 매도':'두 ETF 동반 약세 시 매도',
-      cash:'종가 '+money(leg.sale*.94)+' 이하 재매수',
-      first:'종가 '+money(leg.entry*1.04)+' 이상 절반 매도',
-      second:'종가 '+money(leg.entry*1.08)+' 이상 잔여 매도'
+      ready:i?'매도 가능 가격 '+money(signal?.low10*1.1)+' 이상 반등 시 매도':'두 ETF 동반 약세 시 매도',
+      cash:'매수 가능 가격 '+money(leg.sale*.94)+' 이하 재매수',
+      first:'매도 가능 가격 '+money(leg.entry*1.04)+' 이상 절반 매도',
+      second:'매도 가능 가격 '+money(leg.entry*1.08)+' 이상 잔여 매도'
     };
     const plan=signal?.direction==='강세'?(leg.qty<leg.size?'강세 복귀 매수 대기':'수량 유지'):
       leg.pending?leg.pending.reason+' 잔여 '+num(Math.abs(leg.pending.remaining))+'주':next[leg.phase];
@@ -88,6 +88,6 @@ async function load(action){
   finally{pending=false;el('sync').disabled=el('toggle').disabled=false;}
 }
 el('sync').onclick=()=>load('sync');
-load();
-setInterval(()=>{if(!document.hidden)load();},15000);
+export const refreshMirror=()=>load();
+setInterval(()=>{if(!document.hidden&&location.pathname==='/mirror')load();},15000);
 

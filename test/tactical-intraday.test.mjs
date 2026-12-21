@@ -706,3 +706,27 @@ test('KR allocation addition needs consecutive minutes and 10 minutes from last 
  await check(15);await check(16);
  assert.equal(a.stageApprovals[symbol],null);
 });
+
+import {losingScalpToday,scalpCostAllowed} from '../server/scalp-entry.mjs';
+test('round-trip loss uses all fills, not just the last partial sale',()=>{
+ const fills=[['BUY',2,0],['SELL',1,-100],['SELL',1,20]].map(([side,quantity,realized])=>({side,quantity,realized,symbol:'A',time:now}));
+ assert.ok(losingScalpToday(fills,'A',start));
+ assert.ok(!losingScalpToday(fills,'A',now+1));
+ assert.ok(!losingScalpToday(fills,'B',start));
+ fills[2].realized=120;
+ assert.ok(!losingScalpToday(fills,'A',start));
+ assert.ok(scalpCostAllowed('KR',.005));assert.ok(!scalpCostAllowed('KR',.00501));
+ assert.ok(scalpCostAllowed('US',.0075));assert.ok(!scalpCostAllowed('US',.00751));
+});
+test('scalp only: lower volume halves quantity, losing re-entry and expensive spread blocked',()=>{
+ function run(rvol,mode){
+  const {s,symbol,context}=paired(),ctx=context();splitSignals(s,now);
+  s.scalpLedger.tacticalIntraday.signals[symbol].scalp.rvol=rvol;
+  if(mode==='cost')ctx.books.get(symbol).bids[0].price=9990;
+  if(mode==='loss')s.scalpLedger.trades.push({side:'SELL',symbol,realized:-100,time:now-25*60000,quantity:2});
+  executeScalp(s,ctx);
+  return s.scalpLedger.trades.find(x=>x.side==='BUY')?.quantity??0;
+ }
+ const full=run(1);assert.ok(full>0);assert.equal(run(.9),Math.floor(full/2));
+ assert.equal(run(1,'cost'),0);assert.equal(run(1,'loss'),0);
+});

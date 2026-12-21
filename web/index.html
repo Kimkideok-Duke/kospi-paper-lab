@@ -8,7 +8,7 @@
   <title>마켓랩 | 국내·미국장 모의투자</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/app.css?v=20261207-indicators">
-  <script type="module" src="/app.js?v=20261218-symbol-quotes"></script>
+  <script type="module" src="/app.js?v=20261221-tabs"></script>
 </head>
 <body>
   <header class="topbar">
@@ -30,7 +30,7 @@
       <a href="/" data-page data-market="KR">국내장 <span>코스피 · 코스닥 · ETF</span></a>
       <a href="/us" data-page data-market="US">미국장 <span>NASDAQ · NYSE · AMEX</span></a>
       <a href="/scalp" data-page data-market="SCALP" hidden>단타 <span>국내·미국 통합</span></a>
-      <a href="/mirror" id="mirror-link" hidden>실계좌 시뮬레이션</a>
+      <a href="/mirror" data-page data-market="MIRROR" id="mirror-link" hidden>실계좌 <span>조회 · 모의매매</span></a>
     </nav>
     <div id="us-session" class="market-session" hidden></div>
     <div id="kr-session" class="market-session" hidden></div>
@@ -168,6 +168,7 @@
       <article class="card data-card" id="review-detail" aria-live="polite"><h2>날짜를 선택하세요</h2></article>
     </section>
 
+    <section id="mirror-panel" class="view" hidden aria-label="실계좌 시뮬레이션"></section>
     <section id="scalp" class="view" hidden aria-label="통합 단타"></section>
     <section id="closing-study" class="view" hidden aria-label="종가 베팅 관측">
       <article class="card data-card"><h2>샀다면 다음 거래일에는?</h2><p>국내 주식의 마감 전 가격 강세·거래대금 증가 후보만 기록합니다. 주문·잔고·기존 매매 손익에는 포함하지 않습니다.</p><p class="rules">연속매매 종료 전 10~2분 사이 첫 정기 분석에서 거래대금 순위 상위 5개 주식을 검사합니다. 최근 30분 +0.5% 이상, 최근 45분 고점 대비 1% 이내, 최근 15분 추정 거래대금 2억원 이상·직전 15분의 1.5배 이상이 초기 관측 기준입니다. 최적화되거나 수익성이 검증된 기준은 아닙니다.</p><p class="rules">선정 시 관측가와 다음 거래일 개장 +5분·+30분·연속매매 종료 5분 전 관측가를 비교합니다. 종가 동시호가 체결·시가 매도를 재현하지 않습니다. 비용 반영 참고수익률은 수수료·주식 거래세만 반영하며 호가·미끄러짐·체결 가능성은 제외합니다.</p></article>

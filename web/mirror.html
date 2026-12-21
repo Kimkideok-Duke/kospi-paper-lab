@@ -1,25 +1,18 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>실계좌 시뮬레이션 | 마켓랩</title><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/mirror.css"><script type="module" src="/mirror.js"></script></head>
-<body><main class="frame">
-<nav class="market-tabs"><a href="/">국내장</a><a href="/us">미국장</a><a href="/mirror" aria-current="page">실계좌 시뮬레이션</a></nav>
-<section class="intro"><div><b>토스증권 · 조회 전용</b><h1>실계좌 시뮬레이션</h1><p>실제 잔고를 복사해 모의매매합니다. 증권사에 주문을 보내지 않습니다.</p></div>
-<button id="sync" class="button primary">잔고 동기화</button></section>
-<p id="notice" role="status">잔고 확인 중…</p>
-<div id="content" hidden>
-<section class="card"><h2>실제 보유 잔고</h2><p id="stamp"></p><h3 id="cash"></h3>
-<div class="scroll"><table><thead><tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>평가금액</th><th>평가손익</th><th>시세 시각</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div class="pattern-controls"><label>가상 거래<select id="stock"></select></label><label>방향<select id="side"><option>매수</option><option>매도</option></select></label><label>수량 (주)<input id="qty" type="number" min="1" step="1" value="1"></label></div>
-<p id="preview"></p><small>동기화한 잔고와 표시 가격 기준의 일회성 계산입니다. 수수료·세금은 제외하며 기록에 반영되지 않습니다.</small></section>
-<section class="card"><div class="card-heading"><div><b>90일 자동 모의매매</b><h2>SOL AI반도체TOP2플러스</h2></div><button id="toggle" class="button secondary">일시 정지</button></div>
-<p id="status"></p><div class="pattern-metrics" id="metrics"></div>
-<h3>트레이딩 바이</h3><p id="weights"></p><p id="basis"></p>
-<h3>전 거래일 반도체 신호</h3><p id="signal"></p>
-<div class="scroll"><table><thead><tr><th>종목</th><th>종가</th><th>5일선</th><th>20일선</th><th>판정</th></tr></thead><tbody id="tiers"></tbody></table></div>
-<p id="plan"></p><p id="compare"></p>
+<button id="mirror-sync" class="button primary">잔고 동기화</button>
+<p id="mirror-notice" role="status">잔고 확인 중…</p>
+<div id="mirror-content" hidden>
+<section class="card"><h2>실제 보유 잔고</h2><p id="mirror-stamp"></p><h3 id="mirror-cash"></h3>
+<div class="scroll"><table><thead><tr><th>종목</th><th>수량</th><th>평단</th><th>현재가</th><th>평가금액</th><th>평가손익</th><th>시세 시각</th></tr></thead><tbody id="mirror-rows"></tbody></table></div>
+<div class="pattern-controls"><label>가상 거래<select id="mirror-stock"></select></label><label>방향<select id="mirror-side"><option>매수</option><option>매도</option></select></label><label>수량 (주)<input id="mirror-qty" type="number" min="1" step="1" value="1"></label></div>
+<p id="mirror-preview"></p><small>동기화한 잔고와 표시 가격 기준의 일회성 계산입니다. 수수료·세금은 제외하며 기록에 반영되지 않습니다.</small></section>
+<section class="card"><div class="card-heading"><div><b>90일 자동 모의매매</b><h2>SOL AI반도체TOP2플러스</h2></div><button id="mirror-toggle" class="button secondary">일시 정지</button></div>
+<p id="mirror-status"></p><div class="pattern-metrics" id="mirror-metrics"></div>
+<h3>트레이딩 바이</h3><p id="mirror-weights"></p><p id="mirror-basis"></p>
+<h3>반도체 장중 신호</h3><p id="mirror-signal"></p>
+<div class="scroll"><table><thead><tr><th>종목</th><th>판단 가격</th><th>5일선</th><th>20일선</th><th>판정</th></tr></thead><tbody id="mirror-tiers"></tbody></table></div>
+<p id="mirror-plan"></p><p id="mirror-compare"></p>
 <details><summary>매수·매도 규칙 보기</summary>
-<p>KODEX와 TIGER 각각 종가와 5일선이 모두 20일선 아래면 약세, 모두 위면 강세입니다. 약세 대응분은 두 ETF가 모두 약세일 때, 반등 대응분은 동반 강세가 아니면서 SOL 전일 종가가 최근 10거래일 최저 종가보다 10% 이상 높을 때 처음 매도합니다. 함께 강세면 다른 단계보다 시작 수량 복귀를 우선하며 모의 현금 한도 내에서 매수합니다.</p>
-<p>두 물량은 각각 직전 매도 단계 평균가에서 6% 하락 시 재매수하고 재매수가에서 4% 상승 시 절반(올림), 8% 상승 시 나머지를 매도합니다. 전일 종가로 판단합니다. 강세 복귀 외에는 진행 중인 부분 체결, 재매수, 분할매도, 약세 매도, 반등 매도 순으로 한 단계만 진행합니다.</p>
+<p>KODEX와 TIGER 각각 현재가와 전 거래일 5일선이 모두 20일선 아래면 약세, 모두 위면 강세입니다. 약세 대응분은 두 ETF가 모두 약세일 때, 반등 대응분은 동반 강세가 아니면서 SOL 현재가가 최근 10거래일 최저 종가보다 10% 이상 높을 때 처음 매도합니다. 함께 강세면 다른 단계보다 시작 수량 복귀를 우선하며 모의 현금 한도 내에서 매수합니다.</p>
+<p>두 물량은 각각 직전 매도 단계 평균가에서 6% 하락 시 재매수하고 재매수가에서 4% 상승 시 절반(올림), 8% 상승 시 나머지를 매도합니다. 정규장에는 현재가와 체결 가능한 최우선 호가 모두 가격 기준을 충족해야 합니다. 이동평균과 10일 저점은 전 거래일까지의 종가로 계산합니다. 강세 복귀 외에는 진행 중인 부분 체결, 재매수, 분할매도, 약세 매도, 반등 매도 순으로 한 단계만 진행합니다.</p>
 <p>하루 한 단계씩 정규장 연속매매 중 1분마다 관측한 최우선 호가와 잔량을 사용합니다. 실제 모의 체결가는 신호 가격과 다를 수 있습니다. 매수·매도 각각 수수료 0.015%를 가정합니다. 평단이 낮아져도 손실은 남을 수 있습니다. 손익분기는 실현손익과 예상 매도 수수료를 반영합니다. 동기화해도 모의 기록은 유지됩니다.</p></details>
-<h3>모의 체결 내역</h3><div class="scroll"><table><thead><tr><th>체결 시각</th><th>사유</th><th>수량</th><th>체결가</th><th>수수료</th></tr></thead><tbody id="log"></tbody></table></div></section></div>
-</main></body></html>
+<h3>모의 체결 내역</h3><div class="scroll"><table><thead><tr><th>체결 시각</th><th>사유</th><th>수량</th><th>체결가</th><th>수수료</th></tr></thead><tbody id="mirror-log"></tbody></table></div></section></div>

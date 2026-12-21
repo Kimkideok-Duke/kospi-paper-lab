@@ -138,8 +138,8 @@ async function checkMinuteStock(s,client,{market,start,end,now,fx,peer,quotes,st
     assets[symbol]={...assets[symbol],indicators:m,indicatorStatus:'ready',indicatorReason:null};
   }
   if(blocked)return note(now>=end-30*60000?'신규 진입 종료 · 마감 전 분봉 감시':'기본 모델 분봉 갱신 · 단타 보유·주문 또는 재진입 대기');
-  if(!setup.signal||!(setup.return5>=.1&&scalp?.firm&&scalp.rvol>=.8))
-   return note(setup.reasons[0]??'5분 상승률·거래량·양봉 상단 마감 대기');
+  if(!setup.signal||!(setup.return5>=.1&&scalp?.firm&&scalp.rvol>=.8&&scalp.advances>=2))
+   return note(setup.reasons[0]??'5분 상승률·거래량·양봉 상단 마감·3분 중 2회 상승 대기');
   const liq=liquidityDecision({...s,runnerMetrics:{[symbol]:m}},stock,now);
   if(!liq.allowed)return note(liq.reason);
   const warnings=await client.get('stocks/'+symbol+'/warnings',{},true);

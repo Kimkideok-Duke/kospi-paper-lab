@@ -63,6 +63,21 @@ export function sectorSignal(pages,prev){
   return {prev,low10,rows,direction:rows[0].direction===rows[1].direction?rows[0].direction:'혼조',close:rows[2].close};
 }
 
+// Compare live prices with completed moving averages; never feed provisional
+// prices back into the cached daily reference.
+export function intradaySignal(daily,quotes,open,now){
+ if(!daily||daily.rows?.length!==3||!(daily.prev<day(now))||day(open)!==day(now))return null;
+ const rows=[];
+ for(const [i,symbol] of ['091160','396500',sol].entries()){
+  const q=quotes.find(x=>x.symbol===symbol&&x.currency==='KRW');
+  const r=daily.rows[i];
+  if(!valid(q?.price)||!(q.time>=open&&q.time<=now+3000&&now-q.time<=90000)||!valid(r.ma5)||!valid(r.ma20))return null;
+  const direction=Math.min(q.price,r.ma5)>r.ma20?'강세':Math.max(q.price,r.ma5)<r.ma20?'약세':'혼조';
+  rows.push({...r,close:q.price,time:q.time,direction});
+ }
+ return {...daily,intraday:true,rows,close:rows[2].close,direction:rows[0].direction===rows[1].direction?rows[0].direction:'혼조'};
+}
+
 function initLegs(s){
   if(s.legs)return;
   if(s.qty!==s.initialQty||s.pending||s.log.length)return;
@@ -117,19 +132,31 @@ export function step(s,m,now){
   if(s.paused)return '일시 정지';
   if(!s.initialQty||!valid(s.avg))return '시작 잔고 확인 필요';
   if(date>=day(s.time+90*86400000))return '90일 종료 · 전략 재검토';
+  if(m.requireLive&&now>=open&&now<end&&!sector?.intraday)return '반도체 ETF 3종 최신 시세·기준 일봉 대기';
   if(!sector||sector.prev!==prev||!(prev<date))return '전 거래일 일봉 확인 대기';
   if(!(now>=open&&now<end&&day(open)===date))return sector.direction+' · 정규장 대기';
   if(s.done===date)return '오늘 단계 완료 · 다음 거래일 대기';
-  if(sector.direction==='강세')resetForStrength(s);
+  if(!sector.intraday&&sector.direction==='강세')resetForStrength(s);
   const plan=decision(s,sector,+book?.asks?.[0]?.price);
   if(!plan)return sector.direction+' · 조건 대기';
   if(plan.goal===s.qty)return '시작 수량 보유 중';
-  const fresh=t=>t>=open&&t<=now&&now-t<=90000;
+  const fresh=t=>t>=open&&t<=now+3000&&now-t<=90000;
   const stamp=Date.parse(book?.timestamp);
   if(!fresh(time)||!valid(price)||!fresh(stamp)||stamp<=(s.lastBook??0)||book.currency!=='KRW')return '최신 시세·호가 대기';
   const bid=+book.bids?.[0]?.price,ask=+book.asks?.[0]?.price;
   if(!valid(bid)||!valid(ask)||ask<=bid)return '호가 확인 대기';
   const buy=plan.goal>s.qty,px=buy?ask:bid;
+  if(sector.intraday){
+    if(sector.direction==='강세')resetForStrength(s);
+    else{
+      const leg=s.legs[plan.leg];
+      const threshold=leg.phase==='cash'?leg.sale*.94:leg.phase==='first'?leg.entry*1.04:
+        leg.phase==='second'?leg.entry*1.08:plan.leg===1?sector.low10*1.1:null;
+      if(threshold!=null&&(!valid(threshold)||(buy?Math.max(price,ask)>threshold:Math.min(price,bid)<threshold)))
+        return '목표 가격에 맞는 현재가·호가 대기';
+      if(plan.leg===0&&leg.phase==='ready'&&sector.direction!=='약세')return '동반 약세 재확인 대기';
+    }
+  }
   const volume=Math.floor(+(buy?book.asks:book.bids)[0].volume);
   if(!valid(volume))return '호가 잔량 대기';
   const qty=Math.min(volume,Math.abs(plan.goal-s.qty),buy?Math.floor(s.cash/(px*1.00015)):s.qty);
@@ -206,12 +233,12 @@ export function createMirror(root,master,read){
         state.sim??=start(real);
         save(state);
       }
-      const symbols=[...new Set([sol,...state.real.positions.map(p=>p.symbol)])];
+      const symbols=[...new Set([sol,'091160','396500',...state.real.positions.map(p=>p.symbol)])];
       const quotes=[];
       for(let i=0;i<symbols.length;i+=200){
         for(const q of await read('prices',{symbols:symbols.slice(i,i+200)})){
           const time=Date.parse(q.timestamp);
-          if(valid(+q.lastPrice)&&time<=Date.now())quotes.push({symbol:q.symbol,currency:q.currency,price:+q.lastPrice,time});
+          if(valid(+q.lastPrice)&&time<=Date.now()+3000)quotes.push({symbol:q.symbol,currency:q.currency,price:+q.lastPrice,time});
         }
       }
       const cal=await read('calendar'),r=cal.today?.integrated?.regularMarket;
@@ -226,7 +253,10 @@ export function createMirror(root,master,read){
       }
       state.market={quotes,sector,price:q?.price,time:q?.time,kospi:valid(+index?.closePrice)?+index.closePrice:null,prev,checked:Date.now()};
       const book=Date.now()>=open&&Date.now()<end&&!state.sim.paused?await read('book',{symbol:sol}):null;
-      state.status=step(state.sim,{...state.market,open,end,book},Date.now());
+      const at=Date.now(),regular=at>=open&&at<end;
+      const current=regular?intradaySignal(sector,quotes,open,at):null;
+      state.market.live=current;
+      state.status=step(state.sim,{...state.market,sector:regular?current:sector,requireLive:true,open,end,book},at);
       save(state);error='';return true;
     }catch(e){
       error=e.message==='account'?'연결된 종합매매 계좌가 하나인지, 기존 계좌와 같은지 확인하세요.':

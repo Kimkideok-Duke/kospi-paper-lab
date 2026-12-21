@@ -45,11 +45,12 @@ export function createLocalHost({ root, masterKey, baseEnv, app, ownerCredential
     const auth = await accounts.handle(request); if (auth) return auth;
     const user = accounts.user(request);
     if (!user) return path.startsWith('/api/') ? Response.json({ error: '로그인이 필요합니다.' }, { status: 401, headers }) : new Response(null, { status: 303, headers: { ...headers, location: path==='/research'?'/login?next=/research':'/login' } });
-    if(['/mirror','/mirror.js','/mirror.css','/api/mirror'].includes(path)){
+    if(['/mirror','/mirror-panel','/mirror.js','/mirror.css','/api/mirror'].includes(path)){
       const reply=(body,status=200)=>Response.json(body,{status,headers});
       if(user.id!=='owner')return reply({error:'소유자 전용입니다.'},403);
       if(request.method==='GET' && path!=='/api/mirror'){
-        if(path==='/mirror')return file('mirror.html','text/html');
+        if(path==='/mirror')return file('index.html','text/html');
+        if(path==='/mirror-panel')return file('mirror.html','text/html');
         return file(path.slice(1),path.endsWith('.js')?'text/javascript':'text/css');
       }
       try{
