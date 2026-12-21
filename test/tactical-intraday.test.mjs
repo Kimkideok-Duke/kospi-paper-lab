@@ -775,3 +775,52 @@ for(const mode of ['up','down','flat','stale','missing','spread','warning','fact
  tick(down?at+120000:start+150*60000,down?9700:10400);
  assert.equal(l.positions.length,0);assert.match(l.trades.at(-1).reason,down?/손절/:/시간 청산/);
 });
+
+import {US_ALLOCATION_VERSION} from '../server/regime-allocation.mjs';
+import {defaults as feeConfig} from '../server/paper-model.mjs';
+import {US_TACTICAL_VERSION} from '../server/tactical-intraday.mjs';
+for(const mode of ['KR-up','KR-down','US-up','US-down','US-fx','US-limit','US-cost','US-earlyClose'])test('opening pair isolation '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger,us=mode.startsWith('US'),market=us?'US':'KR',down=mode.endsWith('down');
+ const open=us?Date.parse(date+'T14:30Z'):start,close=open+(mode==='US-earlyClose'?140:380)*60000,at=open+30*60000+15000;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const currency=us?'USD':'KRW',stamp=new Date(at).toISOString();
+ if(us){
+  s.calendar.result.today.regularMarket={startTime:new Date(open).toISOString(),endTime:new Date(close).toISOString()};
+  s.regimeAllocation.market=market;s.regimeAllocation.version=US_ALLOCATION_VERSION;
+  s.tacticalIntraday.version=l.tacticalIntraday.version=US_TACTICAL_VERSION;
+  s.liquidityPolicy=null;enableLiquidityPolicy(s,market,at);s.paperModel.config=feeConfig(market);
+ }
+ if(!us)delete s.regimeAllocation.market;
+ const price=symbol=>symbol==='SPY'?700:symbol==='SH'?40:10000;
+ const client={async get(path,{symbol,symbols}){
+  const p=price(symbol);
+  if(path==='candles')return {candles:Array.from({length:30},(_,i)=>({
+   timestamp:new Date(open+(i+1)*60000).toISOString(),currency,volume:200000,
+   openPrice:i===0?p*(down?1.02:.98):p,highPrice:p*1.02,lowPrice:p*.98,closePrice:p}))};
+  if(path==='stocks')return [{symbol:symbols,status:'ACTIVE',name:symbols,currency,securityType:'ETF',leverageFactor:down?-1:1}];
+  if(path.endsWith('warnings'))return [];
+  if(path==='price-limits'&&!us)return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:stamp};
+  if(path==='orderbook')return {timestamp:stamp,currency,asks:[{price:p*1.0005,volume:5000}],bids:[{price:p*(mode==='US-cost' ? .995 : .9995),volume:5000}]};
+  throw Error(path);
+ }};
+ const fx={rate:us?(mode==='US-limit'?1500:1300):1,from:at,until:mode==='US-fx'?at:at+60000};
+ const run=()=>minuteScalp(s,client,{market,date,start:open,end:close,now:at,fx,
+  load:async(_,symbols)=>new Map(symbols.map(sym=>[sym,{price:price(sym),time:at}])),
+  peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ await run();await run();
+ if(!mode.endsWith('up')&&!down){assert.equal(l.trades.length,0);return;}
+ const expected=us?[down?'SH':'SPY']:down?['251340','114800']:['229200','069500'];
+ assert.deepEqual(l.positions.map(p=>p.symbol),expected,JSON.stringify(l.tacticalIntraday.openings));
+ assert.equal(l.positions.at(-1).quantity,1);
+ assert.equal(l.trades.length,expected.length);assert.equal(l.paperOrders.length,0);
+ if(us){
+  assert.ok(l.trades[0].costs.fxSpread>0&&l.trades[0].fxRate===1300);
+  assert.ok(-l.delta<=1e6);
+ }
+ const time=open+150*60000;
+ executeScalp(s,{market,regularStart:open,regularEnd:close,now:time,sessionKind:'REGULAR',monitor:true,fx:{...fx,from:time,until:time+60000},
+  quotes:new Map(expected.map(sym=>[sym,{time,price:price(sym)}])),
+  books:new Map(expected.map(sym=>[sym,{currency,timestamp:new Date(time).toISOString(),bids:[{price:price(sym),volume:5000}],asks:[{price:price(sym)*1.0005,volume:5000}]}]))});
+ assert.equal(l.positions.length,0);assert.equal(l.trades.length,2*expected.length);
+ assert.equal(l.delta,l.trades.reduce((n,x)=>n+x.realized,0));
+});

@@ -1,12 +1,22 @@
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 
-export const OPENING='KOSDAQ_OPEN_30';
+export const OPENING='KOSDAQ_OPEN_30'; // Persisted opening-lot marker, including legacy KOSDAQ lots.
+export const openingPairs={
+ KOSDAQ:{market:'KR',label:'코스닥150',bull:'229200',bear:'251340',shares:Infinity},
+ KOSPI:{market:'KR',label:'코스피200',bull:'069500',bear:'114800',shares:1},
+ SP500:{market:'US',label:'S&P 500',bull:'SPY',bear:'SH',shares:1}
+};
+export function matchesOpening(g,market){
+ const pair=openingPairs[g?.pair];
+ return !!pair&&pair.market===market&&[1,-1].includes(g.factor)&&
+  g.symbol===(g.factor===1?pair.bull:pair.bear)&&g.factor*g.change>=.01-1e-10;
+}
 const minute=60000;
-export function openingDirection(rows){
+export function openingDirection(rows,pair='KOSDAQ'){
  if(rows.length!==30||!(rows[0].open>0&&rows[29].close>0))return null;
  const change=rows[29].close/rows[0].open-1;
  if(Math.abs(change)<.01-1e-10)return null;
- return {change,symbol:change>0?'229200':'251340',factor:change>0?1:-1};
+ return {pair,change,symbol:change>0?openingPairs[pair].bull:openingPairs[pair].bear,factor:change>0?1:-1};
 }
 export function openingMetrics(rows,now){
  if(rows.length!==30)return null;
@@ -21,8 +31,8 @@ export function openingMetrics(rows,now){
 }
 export function openingAllowed(s,o,q,now,start,end){
  const g=s.openingETF;
- return !!(s.minuteScalp&&s.regimeAllocation?.market==='KR'&&s.liquidityPolicy?.enabled&&g&&
-  g.symbol===o.symbol&&o.type==='ETF'&&g.symbol===(g.factor===1?'229200':'251340')&&
+ return !!(s.minuteScalp&&matchesOpening(g,s.regimeAllocation?.market)&&s.liquidityPolicy?.enabled&&g&&
+  g.symbol===o.symbol&&o.type==='ETF'&&o.tacticalIntraday.pair===g.pair&&
   g.start===start&&now>=start+30*minute&&now<start+31*minute&&end>start+150*minute&&
   g.metrics.barTime===start+30*minute&&tradeQuoteFresh(q,now,start)&&Math.abs(q.price/g.metrics.close-1)<=.003&&
   g.lower<q.price&&q.price<g.upper&&g.lower<o.limitPrice&&o.limitPrice<g.upper&&
@@ -34,18 +44,22 @@ export function openingOrder(s,ctx,version,budget){
  const g=s.openingETF,{now,quotes,books,regularStart:start,regularEnd:end}=ctx;
  const {symbol,name,metrics:m,factor}=g,book=books.get(symbol),q=quotes.get(symbol),config=s.paperModel.config;
  const ask=Math.min(...(book?.asks??[]).map(x=>+x.price)),bid=Math.max(...(book?.bids??[]).map(x=>+x.price));
- const cost=ask/bid-1+2*config.commissionBps/10000;
- if(!(ask>=bid&&bid>0&&cost<=.0023+1e-10&&ask<=q?.price*(1+config.limitBps/10000)))return;
+ const pair=openingPairs[g.pair],us=ctx.market==='US',fx=us?ctx.fx?.rate:1;
+ if(!matchesOpening(g,ctx.market)||!(fx>0&&Number.isFinite(fx))||
+   (us&&!(ctx.fx.from<=now+3000&&ctx.fx.until>now)))return;
+ const fee=(config.commissionBps+(us?config.fxSpreadBps:0))/10000;
+ const cost=ask/bid-1+2*fee;
+ if(!(ask>=bid&&bid>0&&cost<=(us ? .006 : .0023)+1e-10&&ask<=q?.price*(1+config.limitBps/10000)))return;
  const capacity=(rows,px)=>rows.filter(x=>+x.price===px).reduce((n,x)=>n+Math.floor(x.volume*config.participationPct/100),0);
- const quantity=Math.floor(Math.min(Math.min(budget,1e6)/(ask*(1+config.commissionBps/10000)),
+ const quantity=Math.floor(Math.min(pair.shares,(Math.min(budget,1e6)-(us?2:0))/(ask*fx*(1+fee)),
   capacity(book.asks,ask),capacity(book.bids,bid),m.volumeCap,m.turnover5*.01/ask,m.turnover15*.003/ask));
  if(!(quantity>0))return;
  const order={symbol,name,type:'ETF',side:'BUY',quantity,filledQuantity:0,status:'PENDING',reference:q.price,
   limitPrice:ask,createdAt:now,expiresAt:start+31*minute,executionStyle:'MARKETABLE_LIMIT',config:{...config},
-  strategyVersion:version+':'+OPENING,source:'monitor',reason:'코스닥150 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
-  tacticalIntraday:{version,kind:OPENING,barTime:m.barTime,direction:factor===1?'UP':'DOWN',factor,
+  strategyVersion:version+':'+OPENING,source:'monitor',reason:pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
+  tacticalIntraday:{version,kind:OPENING,pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor===1?'UP':'DOWN',factor,
    reference:ask,stop:ask*(1-m.stopPct),riskPct:m.stopPct,high:ask,exitAt:start+150*minute,estimatedCostPct:cost}};
  if(!openingAllowed(s,order,q,now,start,end))return;
- order.id='sim:KR:'+(++s.nextPaperOrder);
+ order.id='sim:'+ctx.market+':'+(++s.nextPaperOrder);
  s.paperOrders.push(order);
 }
