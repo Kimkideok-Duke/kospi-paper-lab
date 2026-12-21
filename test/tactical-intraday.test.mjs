@@ -822,5 +822,10 @@ for(const mode of ['KR-up','KR-down','US-up','US-down','US-fx','US-limit','US-co
   quotes:new Map(expected.map(sym=>[sym,{time,price:price(sym)}])),
   books:new Map(expected.map(sym=>[sym,{currency,timestamp:new Date(time).toISOString(),bids:[{price:price(sym),volume:5000}],asks:[{price:price(sym)*1.0005,volume:5000}]}]))});
  assert.equal(l.positions.length,0);assert.equal(l.trades.length,2*expected.length);
- assert.equal(l.delta,l.trades.reduce((n,x)=>n+x.realized,0));
+ assert.equal(l.delta+Math.round((l.usdFlow??0)*fx.rate),l.trades.reduce((n,x)=>n+x.realized,0));
+ if(us){
+  assert.ok(l.usdFlow>0);
+  assert.equal(l.trades.at(-1).costs.fxSpread,0);
+  assert.equal(l.trades.at(-1).wallet.balance,l.usdFlow);
+ }
 });

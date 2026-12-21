@@ -3,6 +3,8 @@ import { enableLiquidityPolicy } from './liquidity-policy.mjs';
 import { brokerRead } from './broker-reader.mjs';
 import {reviewAllocationMinute} from './regime-scan.mjs';
 import {allocationEnabled,allocationView,refreshAllocationDaily,ALLOCATION_ASSETS} from './regime-allocation.mjs';
+import {monitorGap} from './gap-trial.mjs';
+import {markScalpRate,refreshScalpRate} from './scalp-wallet.mjs';
 import {prepareMainMinute,minuteScalp,syncPeer,scalpSymbols,executeScalp,scalpView} from './scalp-ledger.mjs';
 import {tacticalView} from './tactical-intraday.mjs';
 import {enableStagedEntry} from './staged-entry.mjs';
@@ -515,6 +517,7 @@ async function runMonitor(env, now = Date.now()) {
           if (draft.eventWatch.sources.some(s => s.status !== "ok")) alertPaper(draft, "event-feed-error", "일부 뉴스·공시 피드를 확인하지 못했습니다. 장중 뉴스·공시 상태를 확인해 주세요.", now);
           const secondary=!nxtSession&&!usExtended&&draft.scalpLedger?scalpSymbols(draft):[];
           if(secondary.length)syncPeer(draft,JSON.parse(market==='US'?credentials.state:(await usRecord(env)).state));
+          if(market==='KR'&&!nxtSession)await refreshScalpRate(draft.scalpLedger,reads,Date.now());
           const auxiliary = !draft.operations.lastAuxiliary || now - draft.operations.lastAuxiliary >= 60000;
           const symbols = [...new Set([...secondary,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[]),
             ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now),...(allocationEnabled(draft)?ALLOCATION_ASSETS.map(a=>a.symbol):[])])] : [])])];
@@ -543,6 +546,7 @@ async function runMonitor(env, now = Date.now()) {
           }
           const finish = Date.now();
           if(market==='KR')observeClosingStudy(draft,quotes,finish);
+          if(market==='US')markScalpRate(draft.scalpLedger,fx,finish);
           markPaper(draft, market, quotes, fx, finish);
           const baselineEquity = market === "US" ? usAccount(draft).total : account(draft).total;
           const previous = draft.previous?.date === date ? (draft.previous.prices ?? draft.previous) : null;
@@ -579,6 +583,8 @@ async function runMonitor(env, now = Date.now()) {
           }
           recordReviewEvidence(draft,market,quotes,fx,finish);
           syncDailyReviews(draft,market,finish);
+          if(market==='KR'&&!nxtSession&&draft.scalpLedger)
+            await monitorGap(draft,reads,{start,end,date,now:Date.now(),load:loadPrices});
           const pending = draft.eventWatch.pending;
           const ready = pending && finish - draft.eventWatch.lastAnalysisAttempt >= EVENT_POLICY.reanalysisMs;
           if (ready) draft.eventWatch.lastAnalysisAttempt = finish;

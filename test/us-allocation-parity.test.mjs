@@ -62,7 +62,11 @@ for(const dir of ['UP','DOWN'])test('combined scalp US '+dir+' uses FX, no SPY t
  executeScalp(copy,{...close,...close.slot,market:'US'});
  assert.match(copy.scalpLedger.trades.at(-1).reason,/마감/);
  run(context(symbol,now+5000,103,1400,true));
- assert.equal(l.positions.length,0);assert.equal(l.delta,l.trades.at(-1).realized);
+ assert.equal(l.positions.length,0);
+ assert.equal(l.delta,-l.trades[0].cashAmount);
+ assert.equal(l.trades.at(-1).costs.fxSpread,0);
+ assert.equal(Math.round(l.usdFlow*1400),l.trades.at(-1).cashAmount);
+ assert.equal(l.delta+Math.round(l.usdFlow*1400),l.trades.at(-1).realized);
 });
 
 test('US opening: verified SOXL uses only main USD book with KRW cash and may carry overnight',async t=>{

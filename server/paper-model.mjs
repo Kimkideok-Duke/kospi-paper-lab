@@ -1,3 +1,4 @@
+import {conversionBps,walletCosts,settleWallet} from './scalp-wallet.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
@@ -239,7 +240,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
   const minuteBuy=monitor&&allocationSession&&allowsCarry(state)&&check?.ready&&!check.consumed&&
     minuteEntry===check.bar&&minuteEntry===Math.floor(now/60000)*60000&&now>=check.time&&!manual&&!event&&!review;
   if(minuteBuy)check.consumed=true;
-  if(allocation)planTacticalOrders(state,{now,quotes,books,netSale:(p,price)=>amounts(price,p.quantity,'SELL',p.type,market,fx.rate,config).settlement,monitor:(monitor&&!minuteBuy)||manual||event,sessionKind});
+  if(allocation)planTacticalOrders(state,{now,quotes,books,netSale:(p,price)=>walletCosts(state,amounts(price,p.quantity,'SELL',p.type,market,fx.rate,config),'SELL').settlement,monitor:(monitor&&!minuteBuy)||manual||event,sessionKind});
   if(!allocation){
   for (const o of state.paperOrders.filter(o => activeOrder(o) && o.side === "BUY")) {
     if(!leverageBuyAllowed(state,o,market,now)){o.status='CANCELED';o.note='레버리지 당일매매 시간 또는 ETF 배율 확인 필요';continue;}
@@ -388,7 +389,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       continue;
     }
     if(order.side==='BUY'&&isTactical(order)&&(order.type==='주식'||order.tacticalIntraday.leveraged)&&bestAsk<=order.limitPrice){
-      const check=tacticalExecutionPlan({type:order.type,leveraged:order.tacticalIntraday.leveraged,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid);
+      const check=tacticalExecutionPlan({type:order.type,leveraged:order.tacticalIntraday.leveraged,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid,state.wallet?conversionBps(state,(order.quantity-order.filledQuantity)*order.limitPrice*fx.rate*(1+order.config.commissionBps/10000)):null);
       if(order.tacticalIntraday.qualityVersion===1&&check.allowed&&!scalpCostAllowed(market,check.estimatedCostPct)){
         order.status='CANCELED';order.note='체결 직전 단타 왕복비용 상한 초과';continue;
       }
@@ -420,16 +421,18 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       if(order.side==='BUY'&&order.stagedEntry?.phase==='ADD'&&!stageBuyAllowed(state,order,position,q,{now,market,fx:fx.rate,plan:adaptiveBuyPlan(state,order,now)})){order.status='CANCELED';order.note='추가매수 체결 전 수익/보유 조건 이탈';break;}
       if (order.side === "SELL") quantity = Math.min(quantity, position?.quantity ?? 0);
       if (order.side === "BUY" && sold.has(order.symbol)) continue;
-      let costs = amounts(level.price, quantity, order.side, order.type, market, fx.rate, order.config);
+      const priceFill=n=>walletCosts(state,amounts(level.price,n,order.side,order.type,market,fx.rate,order.config),order.side);
+      let costs = priceFill(quantity);
       const otherReserved = order.side === "BUY" ? state.paperOrders.filter(o => o !== order && activeOrder(o) && o.side === "BUY").reduce((sum, o) => sum + amounts(o.limitPrice, o.quantity - o.filledQuantity, "BUY", o.type, market, fx.rate, o.config).settlement, 0) : 0;
       let available = Math.max(0, state.cash - otherReserved);
       if(isTactical(order)&&order.side==='BUY')available=Math.min(available,tacticalCash({...state,paperOrders:state.paperOrders.filter(o=>o!==order)},quotes,now));
       if(order.stagedEntry)available=Math.min(available,Math.max(0,order.stagedEntry.capKrw-(order.stagedEntry.spentKrw??0)));
       if (order.side === 'BUY' && !position && state.positions.length >= MAX_POSITIONS) continue;
-      while (quantity > 0 && order.side === "BUY" && costs.settlement > available) costs = amounts(level.price, --quantity, order.side, order.type, market, fx.rate, order.config);
+      while (quantity > 0 && order.side === "BUY" && costs.settlement > available) costs = priceFill(--quantity);
       if (quantity < 1) continue;
       const estimatedWithholding=allocation?allocationWithholding(order,position,level.price,quantity):0;
       costs.settlement-=estimatedWithholding;
+      const wallet=settleWallet(state,costs);
       let realized = 0, priceEffectKrw = 0, fxEffectKrw = 0;
       if (order.side === "BUY") {
         if (!position) {
@@ -485,7 +488,7 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
       const total = paperTotal(state, market);
       const trade = { id: String(state.trades.length + 1), market, time: now, quoteTime: q.time, orderId: order.id,
         strategyVersion: order.strategyVersion, source: ['event','manual'].includes(order.source)?order.source:source, symbol: order.symbol, name: order.name, type: order.type, side: order.side,
-        quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage,...(estimatedWithholding?{estimatedWithholding}: {}) },
+        ...(wallet?{wallet}:{}),quantity, price: level.price * fx.rate, amount: costs.gross, cashAmount: costs.settlement, costs: { commission: costs.commission, transactionTax: costs.transactionTax, fxSpread: costs.fxSpread, slippage,...(estimatedWithholding?{estimatedWithholding}: {}) },
         ...((order.regimeAllocation??position.regimeAllocation)?{regimeAllocation:structuredClone(order.regimeAllocation??position.regimeAllocation)}:{}),
         ...((order.tacticalIntraday??position.tacticalIntraday)?{tacticalIntraday:structuredClone(order.tacticalIntraday??position.tacticalIntraday)}:{}),
         executionStyle: order.executionStyle ?? "MARKETABLE_LIMIT", limitPrice: order.limitPrice,

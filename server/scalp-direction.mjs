@@ -1,3 +1,4 @@
+import {conversionBps} from './scalp-wallet.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 
 export const OPENING='KOSDAQ_OPEN_30'; // Persisted opening-lot marker, including legacy KOSDAQ lots.
@@ -48,7 +49,7 @@ export function openingOrder(s,ctx,version,budget){
  if(!matchesOpening(g,ctx.market)||!(fx>0&&Number.isFinite(fx))||
    (us&&!(ctx.fx.from<=now+3000&&ctx.fx.until>now)))return;
  const fee=(config.commissionBps+(us?config.fxSpreadBps:0))/10000;
- const cost=ask/bid-1+2*fee;
+ const cost=ask/bid-1+(2*config.commissionBps+conversionBps(s,Math.min(pair.shares*ask*fx,budget,1e6)))/10000;
  if(!(ask>=bid&&bid>0&&cost<=(us ? .006 : .0023)+1e-10&&ask<=q?.price*(1+config.limitBps/10000)))return;
  const capacity=(rows,px)=>rows.filter(x=>+x.price===px).reduce((n,x)=>n+Math.floor(x.volume*config.participationPct/100),0);
  const quantity=Math.floor(Math.min(pair.shares,(Math.min(budget,1e6)-(us?2:0))/(ask*fx*(1+fee)),

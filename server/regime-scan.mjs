@@ -1,4 +1,5 @@
 import {tradeQuoteFresh} from './quote-valuation.mjs';
+import {refreshScalpRate} from './scalp-wallet.mjs';
 import {executeScalp,scalpSymbols,splitSignals} from './scalp-ledger.mjs';
 import {allocationAssets,allocationMarket,allocationRegular,refreshAllocationDaily,allocationWindow} from './regime-allocation.mjs';
 import {quoteMap,execute,account} from './engine.mjs';
@@ -46,6 +47,7 @@ export async function scanAllocation(state,slot,client,now){
  const market=allocationMarket(state),currency=market==='US'?'USD':'KRW',assets=allocationAssets(state),benchmark=market==='US'?'SPY':'069500',date=slot.date,r=allocationRegular(state),start=Date.parse(r?.startTime),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
  if(state.calendar?.result?.today?.date!==date||!Number.isFinite(start)||!Number.isFinite(end)||now<start||now>=end&&!slot.review||slot.sessionKind&&slot.sessionKind!=='REGULAR')return{status:'outside',message:'대응형 배분 신규 분석은 정규장에서만 실행합니다.',trades:[]};
  await refreshAllocationDaily(state,client,date,now);
+ if(market==='KR')await refreshScalpRate(state.scalpLedger,client,Date.now());
  let fx=market==='US'?validFx(await client.get('exchange-rate',{baseCurrency:'USD',quoteCurrency:'KRW'}),Date.now()):{rate:1,from:now,until:now+60000};if(market==='US')state.fx=fx;
  const a=state.regimeAllocation,symbols=[...new Set([...scalpSymbols(state),...assets.map(x=>x.symbol),...state.positions.map(x=>x.symbol),...state.paperOrders.filter(o=>['PENDING','PARTIAL_FILLED'].includes(o.status)).map(x=>x.symbol)])],raw=await client.get('prices',{symbols:symbols.join(',')}),quotes=market==='US'?usdQuoteMap(raw):quoteMap(raw);
  let index,indexObservedAt=Date.now(),previousIndex;

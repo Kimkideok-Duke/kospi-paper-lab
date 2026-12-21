@@ -1,3 +1,5 @@
+import {gapView} from './gap-trial.mjs';
+import {walletFor,usdMark} from './scalp-wallet.mjs';
 import {OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
 import {allocationMarket} from './regime-allocation.mjs';
 import {activeOrder,executePaper} from './paper-model.mjs';
@@ -27,7 +29,7 @@ export function syncPeer(s,other,now=Date.now()){
  const l=s.scalpLedger,p=other?.scalpLedger;
  if(!l)return;
  if(p?.started!==l.started||!Number.isSafeInteger(p.delta))throw Error('통합 단타 상대 원장 확인 필요');
- l.peer=p.delta;
+ l.peer=p.delta;l.peerUsd=p.usdFlow??0;l.peerBps=p.usdBps??10;
  l.peerValue=p.positions.reduce((n,x)=>n+value(x),0);
  l.peerBusy=p.paperOrders.some(o=>activeOrder(o)&&o.side==='BUY'&&o.expiresAt>now);
 }
@@ -44,7 +46,9 @@ export function executeScalp(s,ctx){
  const cash=principal+l.peer+l.delta;
  if(!Number.isSafeInteger(cash)||cash<0)throw Error('통합 단타 현금 불일치');
  const market=ctx.market,a=s.regimeAllocation,t=l.tacticalIntraday;
- const state={...l,cash,minuteScalp:true,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
+ if(market==='US')l.usdBps=s.paperModel.config.fxSpreadBps;
+ const wallet=walletFor(l,market,ctx.fx,ctx.now);
+ const state={...l,cash:cash+wallet.marked,wallet,minuteScalp:true,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
   liquidityPolicy:s.liquidityPolicy,liquiditySnapshot:s.liquiditySnapshot,adaptiveStrategy:s.adaptiveStrategy,
   eventWatch:s.eventWatch,stagedEntryPolicy:s.stagedEntryPolicy,leverageInfo:s.leverageInfo,
   regimeAllocation:{enabled:true,version:a.version,market,signal:{ready:true},signalDate:s.calendar.result.today.date,weights:{},assets:{}}};
@@ -58,8 +62,11 @@ export function executeScalp(s,ctx){
  }
  const fills=executePaper(state,{...ctx,monitor:ctx.monitor||l.peerBusy});
  if(!Number.isSafeInteger(state.cash)||state.cash<0||fills.some(f=>!isTactical(f)))throw Error('단타 모의 체결 검증 실패');
- for(const f of fills){f.total+=l.peerValue;f.totalPnl=f.total-principal;}
- l.delta+=state.cash-cash;l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
+ for(const f of fills){f.total+=l.peerValue+(wallet.rate?0:usdMark(wallet.usd,l.usdFx));f.totalPnl=f.total-principal;}
+ if(state.cash<wallet.marked)throw Error('단타 원화 정산 불일치');
+ l.delta+=state.cash-wallet.marked-cash;
+ l.usdFlow=wallet.usd-(l.peerUsd??0);
+ l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
  l.paperOrders=state.paperOrders.filter(o=>activeOrder(o)&&!(o.side==='BUY'&&o.tacticalIntraday?.kind===OPENING));l.updatedAt=ctx.now;
  l.status=t.status;
 }
@@ -200,12 +207,15 @@ function scalpStatus(t){
 }
 export function scalpView(kr,us){
  if(!kr||!us||kr.started!==us.started)return {enabled:false};
- const both=[kr,us],cash=principal+kr.delta+us.delta;
+ const both=[kr,us],krw=principal+kr.delta+us.delta;
+ const fx=(kr.usdFx?.checked??0)>(us.usdFx?.checked??0)?kr.usdFx:us.usdFx;
+ const usd=Math.max(0,(kr.usdFlow??0)+(us.usdFlow??0)),usdKrw=usdMark(usd,fx),cash=krw+usdKrw;
  const merged=key=>both.flatMap((l,i)=>l[key].map(x=>({...x,market:i?'US':'KR'})));
  const positions=merged('positions').map(p=>({...p,value:value(p)}));
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
- return {enabled:true,principal,started:kr.started,cash,total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
+ return {enabled:true,principal,started:kr.started,cash,krw,usd,usdKrw,usdFx:fx,
+  gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
   trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({openings:Object.values(l.tacticalIntraday.openings??{}),batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
 
