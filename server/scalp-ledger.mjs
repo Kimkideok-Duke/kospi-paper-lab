@@ -1,6 +1,6 @@
 import {gapView} from './gap-trial.mjs';
 import {walletFor,usdMark} from './scalp-wallet.mjs';
-import {OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
+import {BOX,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
 import {allocationMarket} from './regime-allocation.mjs';
 import {activeOrder,executePaper} from './paper-model.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
@@ -38,7 +38,7 @@ const value=p=>p.valueKrw??Math.floor(p.price*p.quantity);
 export function scalpSymbols(s,scan=false){
  const l=s.scalpLedger;
  if(!l)return [];
- return [...new Set([...l.positions,...l.paperOrders.filter(activeOrder),...(scan?Object.values(l.tacticalIntraday.signals):[])].map(p=>p.symbol))];
+ return [...new Set([...l.positions,...l.paperOrders.filter(activeOrder),...(scan&&l.strategy!==BOX?Object.values(l.tacticalIntraday.signals):[])].map(p=>p.symbol))];
 }
 export function executeScalp(s,ctx){
  const l=s.scalpLedger;
@@ -49,33 +49,83 @@ export function executeScalp(s,ctx){
  const market=ctx.market,a=s.regimeAllocation,t=l.tacticalIntraday;
  if(market==='US')l.usdBps=s.paperModel.config.fxSpreadBps;
  const wallet=walletFor(l,market,ctx.fx,ctx.now);
- const state={...l,cash:cash+wallet.marked,wallet,minuteScalp:true,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
+ const boxEnabled=l.strategy===BOX;
+ if(boxEnabled)l.paperOrders=l.paperOrders.filter(o=>o.side!=='BUY');
+ const state={...l,boxEnabled,cash:cash+wallet.marked,wallet,minuteScalp:true,calendar:s.calendar,paperModel:s.paperModel,fx:ctx.fx,
   liquidityPolicy:s.liquidityPolicy,liquiditySnapshot:s.liquiditySnapshot,adaptiveStrategy:s.adaptiveStrategy,
   eventWatch:s.eventWatch,stagedEntryPolicy:s.stagedEntryPolicy,leverageInfo:s.leverageInfo,
   regimeAllocation:{enabled:true,version:a.version,market,signal:{ready:true},signalDate:s.calendar.result.today.date,weights:{},assets:{}}};
  if(t.minuteMetric&&t.signals[t.minuteMetric.symbol]?.kind==='MINUTE_TREND')
   state.runnerMetrics={[t.minuteMetric.symbol]:t.minuteMetric.metrics};
- if(ctx.openingETF&&!l.peerBusy&&tacticalEnabled(state)&&l.positions.every(p=>p.tacticalIntraday?.kind===OPENING&&p.symbol!==ctx.openingETF.symbol)&&!l.paperOrders.some(activeOrder)){
+ if(ctx.openingETF&&boxEnabled===(ctx.openingETF.kind===BOX)&&(!boxEnabled||!l.positions.length)&&!l.peerBusy&&tacticalEnabled(state)&&l.positions.every(p=>p.tacticalIntraday?.kind===OPENING&&p.symbol!==ctx.openingETF.symbol)&&!l.paperOrders.some(activeOrder)){
   syncTacticalEntryPolicy(state,ctx.now);
   state.openingETF=ctx.openingETF;
   state.runnerMetrics={[ctx.openingETF.symbol]:ctx.openingETF.metrics};
   openingOrder(state,ctx,t.version,tacticalCash(state,ctx.quotes,ctx.now));
  }
- const fills=executePaper(state,{...ctx,monitor:ctx.monitor||l.peerBusy});
+ const fills=executePaper(state,{...ctx,monitor:boxEnabled||ctx.monitor||l.peerBusy});
  if(!Number.isSafeInteger(state.cash)||state.cash<0||fills.some(f=>!isTactical(f)))throw Error('단타 모의 체결 검증 실패');
  for(const f of fills){f.total+=l.peerValue+(wallet.rate?0:usdMark(wallet.usd,l.usdFx));f.totalPnl=f.total-principal;}
  if(state.cash<wallet.marked)throw Error('단타 원화 정산 불일치');
  l.delta+=state.cash-wallet.marked-cash;
  l.usdFlow=wallet.usd-(l.peerUsd??0);
  l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
- l.paperOrders=state.paperOrders.filter(o=>activeOrder(o)&&!(o.side==='BUY'&&o.tacticalIntraday?.kind===OPENING));l.updatedAt=ctx.now;
+ l.paperOrders=state.paperOrders.filter(o=>activeOrder(o)&&!(o.side==='BUY'&&(boxEnabled||o.tacticalIntraday?.kind===OPENING)));l.updatedAt=ctx.now;
  l.status=t.status;
 }
+async function checkBox(s,client,{market,start,end,date,now,fx,load,peer}){
+ const l=s.scalpLedger,bar=Math.floor(now/60000)*60000;
+ if(market!=='KR'||!boxWindow(start,end,bar)||now-bar<5000||now-bar>=50000||
+    l.box?.done===date||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
+    s.calendar?.result?.today?.date!==date||!tacticalEnabled(s)||!s.paperModel?.enabled||!s.liquidityPolicy?.enabled)return;
+ const log=l.box={bar,time:now,date,reason:'박스 돌파 대기',checked:0};
+ let setup,book,quotes;
+ try{
+  for(const [symbol,factor] of Object.entries(boxPair)){
+   const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
+   const rows=rowsOf(series,start,bar,'KRW');
+   if(rows.at(-1)?.time!==bar){log.reason='최신 완료봉 대기';continue;}
+   log.checked++;
+   const candidate=boxSignal(rows,bar);
+   if(!candidate)continue;
+   // First observed breakout only. A rejected or unfilled attempt is not chased.
+   Object.assign(log,{done:date,symbol,high:candidate.high,low:candidate.low});
+   const info=(await client.get('stocks',{symbols:symbol},true))?.find(x=>x.symbol===symbol);
+   if(info?.status!=='ACTIVE'||info.currency!=='KRW'||!String(info.securityType).includes('ETF')||Number(info.leverageFactor)!==factor)
+    return log.reason='ETF 거래 상태·배율 미확인';
+   const warnings=await client.get('stocks/'+symbol+'/warnings',{},true);
+   if(!Array.isArray(warnings)||warnings.length)return log.reason='종목 경고 확인 필요';
+   const limits=await client.get('price-limits',{symbol},true);
+   const lower=+limits?.lowerLimitPrice,upper=+limits?.upperLimitPrice;
+   if(!(upper>lower&&lower>0&&Math.abs(Date.parse(limits.timestamp)-now)<=90000))return log.reason='가격제한 확인 필요';
+   setup={...candidate,symbol,factor,kind:BOX,name:info.name,start,lower,upper};
+   quotes=await load(client,[symbol]);
+   book=await client.get('orderbook',{symbol},true);
+   break;
+  }
+ }catch(e){
+  if(e.status===401)throw e;
+  log.reason='박스 돌파 자료 조회 지연';return;
+ }
+ if(!setup)return;
+ syncPeer(s,await peer(),Date.now());
+ const finish=Date.now();
+ if(l.peerBusy||finish>=bar+60000||!(fx?.until>finish))return log.reason='계좌·진입 시각 확인 실패';
+ executeScalp(s,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',monitor:true,
+  quotes,books:new Map([[setup.symbol,book]]),fx,openingETF:setup});
+ log.reason=l.positions.some(p=>p.tacticalIntraday?.kind===BOX)?'박스 돌파 모의 체결':'돌파 후 가격·비용·잔량·유동성·현금 조건 미충족';
+}
+
 export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer,observeOnly=false}){
  const l=s.scalpLedger,t=l?.tacticalIntraday,minute=Math.floor(now/60000);
  const shared=!!s.tacticalIntraday?.barScan;
+ const replaced=l?.strategy===BOX;
+ if(replaced){
+  await checkBox(s,client,{market,start,end,date,now,fx,load,peer});
+  if(!shared)return;
+ }
  const occupied=l?.positions.some(p=>p.tacticalIntraday?.kind!==OPENING)||l?.paperOrders.some(activeOrder);
- const busy=now>=end-30*60000||occupied||(observeOnly&&!l?.positions.length);
+ const busy=replaced||now>=end-30*60000||occupied||(observeOnly&&!l?.positions.length);
  if(t&&market===allocationMarket(s)&&s.tacticalIntraday?.model===MODEL&&tacticalEnabled(s)&&s.paperModel?.enabled&&s.liquidityPolicy?.enabled&&
     !busy&&now>=start+30*60000+5000&&now<start+31*60000&&end>start+150*60000&&
     date===s.calendar?.result?.today?.date){
@@ -215,7 +265,7 @@ export function scalpView(kr,us){
  const positions=merged('positions').map(p=>({...p,value:value(p)}));
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
- return {enabled:true,principal,started:kr.started,cash,krw,usd,usdKrw,usdFx:fx,
+ return {enabled:true,box:kr.strategy===BOX?{...kr.box,appliedAt:kr.strategyAt}:null,principal,started:kr.started,cash,krw,usd,usdKrw,usdFx:fx,
   gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
   trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({openings:Object.values(l.tacticalIntraday.openings??{}),batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
@@ -263,7 +313,7 @@ export function splitSignals(s,now,mainOnly=false){
   if(g.runner===RUNNER&&g.independent&&g.time>=a.checkedAt&&now-g.time<=120000)continue;
   if(g.model===MODEL||now-g.time>360000){delete a.signals[symbol];continue;}
   const {candidate,...original}=g;
-  t.signals[symbol]=structuredClone(original);
+  if(l.strategy!==BOX)t.signals[symbol]=structuredClone(original);
   if(g.type!=='주식')continue;
   if(g.kind==='RELATIVE_HIGH'){g.model=MODEL;continue;}
   if(!candidate){

@@ -1,6 +1,28 @@
 import {conversionBps} from './scalp-wallet.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 
+export const BOX='KOSPI_BOX_120_V1';
+export const boxPair={'122630':2,'252670':-2};
+export function boxWindow(start,end,time){
+ return time>=start+91*minute&&time<=Math.min(start+253*minute,end-127*minute);
+}
+export function boxSignal(rows,barTime){
+ const a=rows.slice(-31);
+ if(a.length!==31||!a.every((x,i)=>x.time===barTime-(30-i)*minute&&x.volume>0&&
+  [x.low,x.high,x.open,x.close,x.volume].every(Number.isFinite)&&x.low>0&&x.low<=Math.min(x.open,x.close)&&x.high>=Math.max(x.open,x.close)))return null;
+ const last=a[30],past=a.slice(10,30);
+ const high=Math.max(...past.map(x=>x.high)),low=Math.min(...past.map(x=>x.low));
+ const average=a.slice(10,25).reduce((n,x)=>n+x.volume,0)/15;
+ const turnover=a.slice(25,30).reduce((n,x)=>n+x.volume*x.close,0);
+ if(!(high/low<1.012&&last.close>high&&last.close>last.open&&last.close>=last.low+.6*(last.high-last.low)&&
+  last.volume>average&&turnover>=2e8))return null;
+ return {high,low,average,volume:last.volume,turnover,metrics:{...openingMetrics(a.slice(1),barTime),stopPct:.007}};
+}
+export function matchesBox(g,market){
+ return market==='KR'&&g?.kind===BOX&&Object.hasOwn(boxPair,g.symbol)&&boxPair[g.symbol]===g.factor&&
+  g.metrics?.stopPct===.007&&g.metrics.close>g.high&&g.high>=g.low&&g.low>0&&g.high/g.low<1.012&&g.volume>g.average&&g.turnover>=2e8;
+}
+
 export const OPENING='KOSDAQ_OPEN_30'; // Persisted opening-lot marker, including legacy KOSDAQ lots.
 export const openingPairs={
  KOSDAQ:{market:'KR',label:'코스닥150',bull:'229200',bear:'251340',shares:Infinity},
@@ -32,6 +54,14 @@ export function openingMetrics(rows,now){
 }
 export function openingAllowed(s,o,q,now,start,end){
  const g=s.openingETF;
+ if(o.tacticalIntraday.kind===BOX){
+  return !!(s.minuteScalp&&s.boxEnabled&&s.liquidityPolicy?.enabled&&matchesBox(g,s.regimeAllocation?.market)&&
+   g.symbol===o.symbol&&o.type==='ETF'&&g.start===start&&boxWindow(start,end,g.metrics.barTime)&&
+   g.metrics.barTime===Math.floor(now/minute)*minute&&tradeQuoteFresh(q,now,start)&&
+   q.price>g.high&&Math.abs(q.price/g.metrics.close-1)<=.003&&o.limitPrice>g.high&&
+   g.lower<q.price&&q.price<g.upper&&g.lower<o.limitPrice&&o.limitPrice<g.upper&&
+   !(s.eventWatch?.blocks?.[o.symbol]?.until>now)&&!(s.manualSaleBlocks?.[o.symbol]?.until>now));
+ }
  return !!(s.minuteScalp&&matchesOpening(g,s.regimeAllocation?.market)&&s.liquidityPolicy?.enabled&&g&&
   g.symbol===o.symbol&&o.type==='ETF'&&o.tacticalIntraday.pair===g.pair&&
   g.start===start&&now>=start+30*minute&&now<start+31*minute&&end>start+150*minute&&
@@ -45,10 +75,11 @@ export function openingOrder(s,ctx,version,budget){
  const g=s.openingETF,{now,quotes,books,regularStart:start,regularEnd:end}=ctx;
  const {symbol,name,metrics:m,factor}=g,book=books.get(symbol),q=quotes.get(symbol),config=s.paperModel.config;
  const ask=Math.min(...(book?.asks??[]).map(x=>+x.price)),bid=Math.max(...(book?.bids??[]).map(x=>+x.price));
- const pair=openingPairs[g.pair],us=ctx.market==='US',fx=us?ctx.fx?.rate:1;
- if(!matchesOpening(g,ctx.market)||!(fx>0&&Number.isFinite(fx))||
+ const box=g.kind===BOX,kind=box?BOX:OPENING;
+ const pair=box?{label:'코스피200 박스 돌파',shares:Infinity}:openingPairs[g.pair],us=ctx.market==='US',fx=us?ctx.fx?.rate:1;
+ if(!(box?matchesBox(g,ctx.market):matchesOpening(g,ctx.market))||!(fx>0&&Number.isFinite(fx))||
    (us&&!(ctx.fx.from<=now+3000&&ctx.fx.until>now)))return;
- const fee=(config.commissionBps+(us?config.fxSpreadBps:0))/10000;
+ const fee=(config.commissionBps+(box?(s.wallet?.bps??0):us?config.fxSpreadBps:0))/10000;
  const cost=ask/bid-1+(2*config.commissionBps+conversionBps(s,Math.min(pair.shares*ask*fx,budget,1e6)))/10000;
  if(!(ask>=bid&&bid>0&&cost<=(us ? .006 : .0023)+1e-10&&ask<=q?.price*(1+config.limitBps/10000)))return;
  const capacity=(rows,px)=>rows.filter(x=>+x.price===px).reduce((n,x)=>n+Math.floor(x.volume*config.participationPct/100),0);
@@ -56,10 +87,10 @@ export function openingOrder(s,ctx,version,budget){
   capacity(book.asks,ask),capacity(book.bids,bid),m.volumeCap,m.turnover5*.01/ask,m.turnover15*.003/ask));
  if(!(quantity>0))return;
  const order={symbol,name,type:'ETF',side:'BUY',quantity,filledQuantity:0,status:'PENDING',reference:q.price,
-  limitPrice:ask,createdAt:now,expiresAt:start+31*minute,executionStyle:'MARKETABLE_LIMIT',config:{...config},
-  strategyVersion:version+':'+OPENING,source:'monitor',reason:pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
-  tacticalIntraday:{version,kind:OPENING,pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor===1?'UP':'DOWN',factor,
-   reference:ask,stop:ask*(1-m.stopPct),riskPct:m.stopPct,high:ask,exitAt:start+150*minute,estimatedCostPct:cost}};
+  limitPrice:ask,createdAt:now,expiresAt:box?m.barTime+minute:start+31*minute,executionStyle:'MARKETABLE_LIMIT',config:{...config},
+  strategyVersion:version+':'+kind,source:'monitor',reason:box?'코스피200 '+(factor>0?'레버리지':'인버스 2X')+' · 20분 박스 상단 '+g.high+' 돌파 · 0.7% 손절 / 120분 청산':pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
+  tacticalIntraday:{version,kind,...(box?{boxHigh:g.high,boxLow:g.low,volumeRatio:g.volume/g.average}:{}),pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor>0?'UP':'DOWN',factor,
+   reference:ask,stop:ask*(1-m.stopPct),riskPct:m.stopPct,high:ask,exitAt:box?now+120*minute:start+150*minute,estimatedCostPct:cost}};
  if(!openingAllowed(s,order,q,now,start,end))return;
  order.id='sim:'+ctx.market+':'+(++s.nextPaperOrder);
  s.paperOrders.push(order);

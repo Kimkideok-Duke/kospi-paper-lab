@@ -253,8 +253,13 @@ function renderScalp(){
  panel('원화·달러 예수금','<p>원화 <strong>'+money(s.krw??s.cash)+'</strong> · 달러 <strong>'+dollars(s.usd??0)+'</strong> ('+money(s.usdKrw??0)+') · 적용 후 누적 환전비 '+money(s.conversionFees??0)+'</p>'+
   '<p class="rules">미국 매도대금은 달러로 유지합니다. 매수 시 부족분만 환전하며 환율이 만료되면 달러를 국내 매수에 사용하지 않습니다. '+(s.usdFx?'평가 환율 '+fixed.format(s.usdFx.rate)+'원 · '+stamp(s.usdFx.checked):'')+'</p>')+
  gapResults(s.gap,panel)+
+ (s.box?panel('코스피200 · 장중 박스권 돌파',
+ '<p>'+stamp(s.box.appliedAt)+' 전환 · 기존 원금 및 거래 이력 포함</p>'+
+ '<p class="rules">KODEX 레버리지(122630)와 KODEX 200선물인버스2X(252670)를 매분 확인합니다. 통상 10시 31분부터 13시 13분까지 첫 돌파에 하루 한 번, 최대 100만 원으로 모의매수를 시도합니다.</p>'+
+ '<p class="rules">직전 20분 고저 폭 1.2% 미만 · 거래량 증가 · 박스 상단 돌파 후 양봉 상단 40% 마감. 매수가 대비 0.7% 하락 또는 체결 120분 후 청산을 시도합니다. 실제 체결 시점과 손실은 달라질 수 있습니다.</p>'+
+ '<p>'+ (s.box.time?stamp(s.box.time)+' · '+safe(s.box.symbol??'')+' '+safe(s.box.reason)+' · 분봉 확인 '+s.box.checked+'/2':'첫 관측 대기')+'</p>'):
  panel('초단타 · 국내와 미국 통합 운용','<p>'+stamp(s.started)+' 시작 · 원금 '+money(s.principal)+' · 정규장 모의매매 · 미국 체결 시 환율과 비용을 원화로 반영합니다.</p><p class="rules">5분 정기 분석 사이에 기본 모델과 함께 매분 거래대금 상위 30위 내 일반주식 시세를 함께 조회합니다. 직전 관측 대비 상승률 순으로 매분 최대 30종목의 분봉을 나눠 검사합니다. 보유·주문 중에는 분봉만 갱신합니다. 일반주식은 손실 청산 후 같은 거래일 재진입을 보류합니다. 1분 추세는 최근 3분 중 2회 이상 종가 상승을 확인합니다. 국내 일반주는 1분 ATR 비율의 두 배가 예상 왕복비용 이상이고 상대거래량이 1.2배 이하여야 합니다(확인된 신고가 돌파는 거래량 상한 제외). 미국 일반주는 1분 ATR 0.25% 이상을 확인합니다. 일반주 신규 매수는 통합 평가액 기준 종목당 10%, 합계 25% 이내입니다. 손절폭과 예상 비용을 합친 계획 손실은 건당 0.1% 이내로 잡으며 실제 손실은 더 클 수 있습니다. 보합장 1분 추세는 상대거래량 1 이상과 5분 지수 초과 상승을 확인합니다. 예상 왕복비용은 국내 0.5%, 미국 0.75% 이내로 제한합니다. 순수익 0.5%부터 보호하고 거래량과 상승세가 강하면 1%까지 보유합니다. 각 시장 마감 전에 청산을 시도합니다.</p><p class="rules">방향성 ETF 실험 · 정규장 개장 30분 후 각 지수 ETF가 시가 대비 1% 이상 오르면 정방향, 1% 이상 내리면 인버스를 검토합니다. 코스닥150은 최대 100만 원, 코스피200(069500/114800)과 미국 S&P 500(SPY/SH)은 각각 1주만 모의매매합니다. 각 주문은 환전·수수료 포함 100만 원 이내입니다. 코스피200과 S&P 500은 과거 검증에서 수익성이 확인되지 않은 1주 시험 전략입니다. 최근 14분 평균 변동폭의 3배(0.8~2%) 손절 또는 개장 150분 후 청산을 시도합니다. 일반 초단타 익절 기준은 적용하지 않습니다.</p>'+
- s.markets.map((m,i)=>'<p><strong>'+(i?'미국':'국내')+'</strong> · '+safe(m.status)+(m.checkedAt?' · '+stamp(m.checkedAt):'')+'</p>'+(m.openings??[]).map(o=>'<p class="small">'+stamp(o.time)+' · '+safe(o.reason)+'</p>').join('')+(m.batch?'<p class="small">'+stamp(m.batch.time)+' · 최신 시세 '+m.batch.fresh+'/'+m.batch.total+'종목 · 분봉 검사 '+m.batch.checked+'종목 (신규 요청 '+(m.batch.requested??0)+' · 재사용 '+m.batch.reused+')</p>':'')+(m.decision?'<p class="small">'+safe(m.decision.symbol)+' · '+safe(m.decision.reason)+'</p>':'')).join(''))+
+ s.markets.map((m,i)=>'<p><strong>'+(i?'미국':'국내')+'</strong> · '+safe(m.status)+(m.checkedAt?' · '+stamp(m.checkedAt):'')+'</p>'+(m.openings??[]).map(o=>'<p class="small">'+stamp(o.time)+' · '+safe(o.reason)+'</p>').join('')+(m.batch?'<p class="small">'+stamp(m.batch.time)+' · 최신 시세 '+m.batch.fresh+'/'+m.batch.total+'종목 · 분봉 검사 '+m.batch.checked+'종목 (신규 요청 '+(m.batch.requested??0)+' · 재사용 '+m.batch.reused+')</p>':'')+(m.decision?'<p class="small">'+safe(m.decision.symbol)+' · '+safe(m.decision.reason)+'</p>':'')).join('')))+
  panel('보유 종목 · '+s.positions.length,(s.positions.length?table(['종목','수량','평가액','평가손익'],s.positions.map(p=>'<tr>'+asset(p)+'<td>'+p.quantity+'주</td><td>'+money(p.value)+'</td>'+pnl(p.value-p.costKrw)+'</tr>')):'<p>보유 종목이 없습니다.</p>')+
  s.orders.map(o=>'<p>'+safe(o.name)+' · '+(o.side==='BUY'?'매수':'매도')+' 대기 '+(o.quantity-o.filledQuantity)+'주</p>').join(''))+
  panel('통합 체결 내역 · '+s.trades.length+'건',s.trades.length?table(['한국 시간','종목','구분','수량','체결가','원화 환산','환전액 / 비용','실현손익','판단 근거'],s.trades.map(t=>'<tr><td>'+stamp(t.time)+'</td>'+asset(t)+'<td>'+(t.side==='BUY'?'매수':'매도')+'</td><td>'+t.quantity+'주</td><td>'+(t.market==='US'?dollars(t.priceUsd):money(t.price))+'</td><td>'+money(t.cashAmount)+'</td><td>'+(t.wallet?.direction?(t.wallet.direction==='KRW_USD'?'원→달러 ':'달러→원 ')+money(t.wallet.convertedKrw)+' / '+money(t.costs.fxSpread):'—')+'</td>'+pnl(t.realized)+'<td>'+safe(t.reason)+'</td></tr>')):'<p>첫 모의 체결을 기다리고 있습니다.</p>');
@@ -399,7 +404,7 @@ function selectPage(url, push = false) {
   });
   const titles = {
     "/mirror":["실계좌 시뮬레이션","실제 잔고를 바탕으로 모의매매합니다. 증권사에 주문을 보내지 않습니다."],
-    "/scalp":["단타","국내와 미국의 초단타 전략을 하나의 독립 모의계좌로 확인합니다."],
+    "/scalp":["단타","독립 모의계좌의 단타 전략과 누적 체결 내역을 확인합니다."],
     "/closing-study":["종가 베팅 관측","국내장 후보를 실제 매매와 분리해 저장하고 다음 거래일 가격을 비교합니다."],
     "/patterns": ["차트패턴 분석", "국내장 거래에 패턴 조건을 적용한 가상 결과를 비교하세요."],
     "/us/patterns": ["미국장 차트패턴 분석", "미국장 거래의 수량·비용·환율을 유지한 가상 비교입니다."],

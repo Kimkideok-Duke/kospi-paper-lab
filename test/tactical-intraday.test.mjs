@@ -829,3 +829,49 @@ for(const mode of ['KR-up','KR-down','US-up','US-down','US-fx','US-limit','US-co
   assert.equal(l.trades.at(-1).wallet.balance,l.usdFlow);
  }
 });
+
+import {BOX,boxWindow} from '../server/scalp-direction.mjs';
+for(const mode of ['long','inverse','weak','stale','factor','spread','US','early'])test('replacement box '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger,at=start+(mode==='early'?90:91)*60000+12000;
+ l.strategy=BOX;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const symbol=mode==='inverse'?'252670':'122630',stamp=new Date(at).toISOString();
+ let reads=0;
+ const client={async get(path,args){
+  reads++;
+  if(path==='candles')return {candles:Array.from({length:31},(_,i)=>{
+   const cross=i===30&&symbol===args.symbol;
+   return {timestamp:new Date(start+(61+i)*60000).toISOString(),currency:'KRW',volume:cross&&mode!=='weak'?300000:200000,
+    openPrice:9980,lowPrice:9960,highPrice:cross?10005:9990,closePrice:cross?10000:9980};
+  })};
+  if(path==='stocks')return [{symbol,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:mode==='factor'?1:mode==='inverse'?-2:2}];
+  if(path.endsWith('warnings'))return [];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:stamp};
+  if(path==='orderbook')return {timestamp:stamp,currency:'KRW',asks:[{price:10005,volume:5000}],bids:[{price:mode==='spread'?9700:9995,volume:5000}]};
+  throw Error(path);
+ }};
+ const run=()=>minuteScalp(s,client,{market:mode==='US'?'US':'KR',date,start,end,now:at,fx:{rate:1,from:at,until:at+60000},
+  load:async()=>new Map([[symbol,{price:10000,time:mode==='stale'?at-100000:at}]]),
+  peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ await run();const count=reads;await run();assert.equal(reads,count);
+ assert.equal(l.paperOrders.length,0);
+ if(!['long','inverse'].includes(mode)){assert.equal(l.trades.length,0);return;}
+ assert.equal(l.positions[0]?.symbol,symbol,JSON.stringify(l.box));
+ assert.equal(l.positions[0].quantity,99);
+ assert.equal(l.positions[0].tacticalIntraday.stop,10005*.993);
+ assert.ok(-l.delta<=1e6&&l.delta<0);
+ function tick(time,price){
+  executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:time,sessionKind:'REGULAR',monitor:true,
+   quotes:new Map([[symbol,{time,price}]]),books:new Map([[symbol,{timestamp:new Date(time).toISOString(),currency:'KRW',asks:[{price:price+5,volume:5000}],bids:[{price,volume:5000}]}]]),fx:{rate:1,from:time,until:time+60000}});
+ }
+ tick(at+60000,10200);tick(at+600000,10000);assert.equal(l.positions.length,1);
+ tick(at+1200000,mode==='long'?9900:10000);
+ if(mode==='inverse'){assert.equal(l.positions.length,1);tick(at+7200000,10000);}
+ assert.equal(l.positions.length,0);
+ assert.match(l.trades.at(-1).reason,mode==='long'?/0.7% 손절/:/시간 청산/);
+ assert.equal(l.box.done,date);
+});
+test('box clock leaves full holding window before flatten',()=>{
+ assert.ok(boxWindow(start,start+380*60000,start+253*60000));
+ assert.ok(!boxWindow(start,start+380*60000,start+254*60000));
+});
