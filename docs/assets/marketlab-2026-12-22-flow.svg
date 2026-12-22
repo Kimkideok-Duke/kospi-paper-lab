@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1300">
+<rect width="1280" height="1300" fill="#0b1424"/>
+<text x="70" y="80" font-size="36" fill="#f3f6ff" font-weight="700">첫 거래와 추가 선택을 나누는 방법</text>
+<text x="70" y="126" font-size="22" fill="#a8bad4">12월 22일 최종 소스의 모의 원장 경계 · 실거래·성과 그래프 아님</text>
+<rect x="70" y="166" width="1140" height="182" rx="20" fill="#192740"/>
+<text x="100" y="210" font-size="27" fill="#69d6c1" font-weight="700">기본 단타 / 하루 첫 관측 신호 한 번</text>
+<text x="100" y="254" font-size="23" fill="#f3f6ff">122630 · 252670 / 완료 20분 박스 상단 돌파</text>
+<text x="100" y="293" font-size="23" fill="#f3f6ff">최대 100만 원 · 0.7% 손절 · 체결 120분 후 / 마감 전 청산</text>
+<text x="100" y="330" font-size="21" fill="#a8bad4">실제 관측 호가·비용·현금·잔량 검사 / 미체결도 그날의 시도</text>
+<line x1="640" y1="348" x2="640" y2="385" stroke="#69d6c1" stroke-width="3"/>
+<line x1="340" y1="385" x2="940" y2="385" stroke="#69d6c1" stroke-width="3"/>
+<line x1="340" y1="385" x2="340" y2="418" stroke="#69d6c1" stroke-width="3"/>
+<line x1="940" y1="385" x2="940" y2="418" stroke="#69d6c1" stroke-width="3"/>
+<rect x="70" y="418" width="550" height="260" rx="20" fill="#192740"/>
+<text x="100" y="463" font-size="26" fill="#69d6c1" font-weight="700">비교 A / 재진입</text>
+<text x="100" y="511" font-size="22" fill="#f3f6ff">같은 첫 거래 + 별도 원장 추가 거래</text>
+<text x="100" y="554" font-size="22" fill="#f3f6ff">청산 뒤 새 20분 박스 형성 대기</text>
+<text x="100" y="595" font-size="22" fill="#f3f6ff">같은 방향: 직전 고점·거래량 초과</text>
+<text x="100" y="646" font-size="21" fill="#a8bad4">기본 원장의 현금·주문과 분리</text>
+<rect x="650" y="418" width="560" height="260" rx="20" fill="#192740"/>
+<text x="680" y="463" font-size="26" fill="#69d6c1" font-weight="700">비교 B / 하락장 1배 인버스</text>
+<text x="680" y="511" font-size="22" fill="#f3f6ff">114800 신호가 먼저 / 같은 분이면 선택</text>
+<text x="680" y="554" font-size="22" fill="#f3f6ff">미체결은 현금 유지 · 사후 선택 금지</text>
+<text x="680" y="595" font-size="22" fill="#f3f6ff">나머지 날은 기본 첫 거래 공유</text>
+<text x="680" y="646" font-size="21" fill="#a8bad4">양쪽 당일 보유 전량 청산 뒤 일별 비교</text>
+<rect x="70" y="718" width="1140" height="282" rx="20" fill="#183832"/>
+<text x="100" y="766" font-size="27" fill="#69d6c1" font-weight="700">분할 청산 / 국내 122630 기본 단타만</text>
+<text x="100" y="817" font-size="23" fill="#f3f6ff">강한 시장 추세면 보류 → 고점 정체·거래량 감소·순익 확인 시 25%</text>
+<text x="100" y="863" font-size="23" fill="#f3f6ff">첫 체결 이후 → 평균가 2봉 하회·음봉 거래량 증가 시 잔량 50%</text>
+<text x="100" y="909" font-size="23" fill="#f3f6ff">수량은 정수 내림 · 단계별 첫 체결로 소진 · 미체결 잔량 취소</text>
+<text x="100" y="963" font-size="22" fill="#a8bad4">손절·시간 청산 우선 / 재진입·1배 인버스·252670에 확대하지 않음</text>
+<rect x="70" y="1040" width="1140" height="180" rx="20" fill="#192740"/>
+<text x="100" y="1087" font-size="26" fill="#f3f6ff" font-weight="700">비교 화면과 남은 검증</text>
+<text x="100" y="1135" font-size="23" fill="#a8bad4">비용 차감 실현손익 · 원금 / 매입액 대비 수익률 · 승률 · 최대 낙폭</text>
+<text x="100" y="1183" font-size="23" fill="#a8bad4">독립 기간·실제 모의 체결·지수 초과는 추가 확인 필요</text>
+<text x="70" y="1260" font-size="20" fill="#a8bad4">프로젝트 자체 제작 SVG / 구현 설명 · 개인 계좌·거래·가격 기록 미사용</text>
+</svg>
