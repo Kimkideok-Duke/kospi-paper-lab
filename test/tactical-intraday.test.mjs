@@ -831,7 +831,7 @@ for(const mode of ['KR-up','KR-down','US-up','US-down','US-fx','US-limit','US-co
 });
 
 import {BOX,boxWindow} from '../server/scalp-direction.mjs';
-for(const mode of ['long','inverse','weak','stale','factor','spread','US','early'])test('replacement box '+mode,async t=>{
+for(const mode of ['profit','profitThin','profitStop','profitStale','long','inverse','weak','stale','factor','spread','US','early'])test('replacement box '+mode,async t=>{
  const {s}=paired(),l=s.scalpLedger,at=start+(mode==='early'?90:91)*60000+12000;
  l.strategy=BOX;
  t.mock.timers.enable({apis:['Date'],now:at});
@@ -855,14 +855,42 @@ for(const mode of ['long','inverse','weak','stale','factor','spread','US','early
   peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();const count=reads;await run();assert.equal(reads,count);
  assert.equal(l.paperOrders.length,0);
- if(!['long','inverse'].includes(mode)){assert.equal(l.trades.length,0);return;}
+ if(!mode.startsWith('profit')&&!['long','inverse'].includes(mode)){assert.equal(l.trades.length,0);return;}
  assert.equal(l.positions[0]?.symbol,symbol,JSON.stringify(l.box));
  assert.equal(l.positions[0].quantity,99);
  assert.equal(l.positions[0].tacticalIntraday.stop,10005*.993);
  assert.ok(-l.delta<=1e6&&l.delta<0);
- function tick(time,price){
+ function tick(time,price,volume=5000){
   executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:time,sessionKind:'REGULAR',monitor:true,
-   quotes:new Map([[symbol,{time,price}]]),books:new Map([[symbol,{timestamp:new Date(time).toISOString(),currency:'KRW',asks:[{price:price+5,volume:5000}],bids:[{price,volume:5000}]}]]),fx:{rate:1,from:time,until:time+60000}});
+   quotes:new Map([[symbol,{time,price}]]),books:new Map([[symbol,{timestamp:new Date(time).toISOString(),currency:'KRW',asks:[{price:price+5,volume:5000}],bids:[{price,volume}]}]]),fx:{rate:1,from:time,until:time+60000}});
+ }
+ if(mode.startsWith('profit')){
+  const time=at+5*60000,bar=Math.floor(time/60000)*60000;
+  t.mock.timers.tick(5*60000);
+  const feed={async get(path,{symbol}){
+   assert.equal(path,'candles');
+   return {candles:Array.from({length:31},(_,i)=>({
+    timestamp:new Date(bar-(30-i)*60000).toISOString(),currency:'KRW',volume:i>=28?40:100,
+    openPrice:10030,lowPrice:10020,closePrice:10030,highPrice:i===27?10070:10040
+   }))};
+  }};
+  await minuteScalp(s,feed,{market:'KR',date,start,end,now:time,fx:{rate:1,from:time,until:time+60000}});
+  const plan=l.positions[0].tacticalIntraday;
+  assert.deepEqual(plan.profitSignal,{bar,step:1});
+  if(mode==='profitStop'){tick(time,9900);assert.equal(l.positions.length,0);return;}
+  if(mode==='profitStale'){tick(time+60000,10040);assert.equal(l.positions[0].quantity,99);return;}
+  tick(time,10010);assert.equal(l.positions[0].quantity,99);
+  tick(time+1000,10040,mode==='profitThin'?3:5000);
+  const left=mode==='profitThin'?96:75;
+  assert.equal(l.positions[0].quantity,left);
+  assert.equal(l.paperOrders.length,0);
+  tick(time+2000,10040);assert.equal(l.positions[0].quantity,left);
+  assert.equal(plan.profitStage,1);
+  plan.profitSignal={bar:bar+60000,step:2};
+  tick(time+60000,9990);assert.equal(l.positions[0].quantity,Math.ceil(left/2));
+  tick(at+7200000,9990);assert.equal(l.positions.length,0);
+  assert.equal(boxRounds(l.trades,0).length,1);
+  return;
  }
  tick(at+60000,10200);tick(at+600000,10000);assert.equal(l.positions.length,1);
  tick(at+1200000,mode==='long'?9900:10000);
@@ -1012,4 +1040,30 @@ test('1x comparison replaces a same-day primary fill, and carries earlier shared
   since:now-86400000,attempts:{[date]:{bar:now}},positions:[],trades:trade(now,-100,'114800')}});
  assert.equal(view.base.pnl,700);assert.equal(view.combined.pnl,400);assert.equal(view.inverse.pnl,-100);
  assert.equal(view.history[0].delta,-300);assert.equal(view.combined.count,2);
+});
+
+import {boxProfitSignal} from '../server/box-profit.mjs';
+test('box profit keeps aligned momentum, flips direction for inverse and rejects incomplete series',()=>{
+ const rows=Array.from({length:31},(_,i)=>({time:(i+1)*60000,volume:i>=28?40:100,close:10030,open:10030,high:i===27?10070:10040}));
+ const index=rows.map(r=>({...r,close:10000}));
+ const input={rows,index,bar:31*60000,entryBar:26*60000,price:10000,factor:2};
+ index.at(-1).close=10030;
+ assert.equal(boxProfitSignal(input),undefined);
+ assert.equal(boxProfitSignal({...input,factor:-2}).step,1);
+ index.at(-1).close=9970;
+ assert.equal(boxProfitSignal({...input,factor:-2}),undefined);
+ assert.equal(boxProfitSignal(input).step,1);
+ assert.equal(boxProfitSignal({...input,rows:rows.slice(1)}),undefined);
+ rows.at(-1).high=10080;
+ assert.equal(boxProfitSignal(input),undefined);
+});
+test('box reversal requires both VWAP closes and double volume on a red candle after first fill',()=>{
+ const rows=Array.from({length:31},(_,i)=>({time:(i+1)*60000,volume:100,close:i>=29?9980:10000,open:10000,high:10000}));
+ const x={rows,index:rows,bar:31*60000,entryBar:26*60000,price:10000,factor:2,stage:1};
+ assert.equal(boxProfitSignal(x),undefined);
+ rows.at(-1).volume=200;
+ assert.equal(boxProfitSignal(x).step,2);
+ assert.equal(boxProfitSignal({...x,stage:2}),undefined);
+ rows.at(-2).close=10000;
+ assert.equal(boxProfitSignal(x),undefined);
 });

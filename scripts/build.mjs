@@ -45,6 +45,7 @@ await Promise.all([
   copy("server/scalp-direction.mjs", "dist/server/scalp-direction.mjs"),
   copy("server/gap-trial.mjs", "dist/server/gap-trial.mjs"),
   copy("server/scalp-wallet.mjs", "dist/server/scalp-wallet.mjs"),
+  copy("server/box-profit.mjs", "dist/server/box-profit.mjs"),
   copy("server/scalp-ledger.mjs", "dist/server/scalp-ledger.mjs"),
   copy("server/quote-valuation.mjs", "dist/server/quote-valuation.mjs"),
   copy("server/momentum-entry.mjs", "dist/server/momentum-entry.mjs"),

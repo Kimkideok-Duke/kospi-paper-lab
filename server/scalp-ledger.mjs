@@ -1,3 +1,5 @@
+import {boxProfitSignal} from './box-profit.mjs';
+
 import {gapView} from './gap-trial.mjs';
 import {walletFor,usdMark} from './scalp-wallet.mjs';
 import {BOX,fallingMarket,inverseImpulse,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
@@ -9,6 +11,25 @@ import {liquidityDecision} from './liquidity-policy.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {tacticalCash,syncTacticalEntryPolicy,prepareTacticalScan,rowsOf,tacticalSetup,isTactical,tacticalEnabled} from './tactical-intraday.mjs';
 import {MODEL,RUNNER} from './momentum-entry.mjs';
+
+async function reviewBoxProfit(l,client,{market,start,end,now}){
+ const p=l.positions[0],t=p?.tacticalIntraday,bar=Math.floor(now/60000)*60000;
+ if(market!=='KR'||t?.kind!==BOX||t.inverseTrial||p.symbol!=='122630'||boxPair[p.symbol]!==t.factor||
+    !(t.barTime>=start&&bar>=t.barTime+4*60000&&now<t.exitAt&&now<end-300000)||
+    t.stopTriggered||t.profitStage===2||t.profitChecked===bar||now-bar<5000||l.paperOrders.some(activeOrder))return;
+ t.profitChecked=bar;
+ delete t.profitSignal;
+ try{
+  const read=async(symbol,count)=>rowsOf(await client.get('candles',{symbol,interval:'1m',count,adjusted:false}),start,bar);
+  const rows=await read(p.symbol,200),index=await read('069500',61);
+  const signal=boxProfitSignal({rows,index,bar,entryBar:t.barTime,price:t.reference,factor:t.factor,stage:t.profitStage});
+  if(signal&&Date.now()<bar+60000)t.profitSignal=signal;
+ }catch(e){
+  if(e.status===401)throw e;
+  // Missing candles disable this minute's discretionary exit only.
+  t.profitReadFailedAt=bar;
+ }
+}
 
 const principal=10_000_000;
 export function activatePair(s,now){
@@ -67,6 +88,12 @@ export function executeScalp(s,ctx){
  if(!Number.isSafeInteger(state.cash)||state.cash<0||fills.some(f=>!isTactical(f)))throw Error('단타 모의 체결 검증 실패');
  for(const f of fills){f.total+=l.peerValue+(wallet.rate?0:usdMark(wallet.usd,l.usdFx));f.totalPnl=f.total-principal;}
  if(state.cash<wallet.marked)throw Error('단타 원화 정산 불일치');
+ // A discretionary slice gets one book only. Never let an unfilled slice block a stop.
+ for(const o of state.paperOrders.filter(o=>o.boxProfitStep)){
+  if(activeOrder(o))o.status='CANCELED';
+  const t=state.positions.find(p=>p.symbol===o.symbol)?.tacticalIntraday;
+  if(t&&o.filledQuantity>0){t.profitStage=o.boxProfitStep;delete t.profitSignal;}
+ }
  l.delta+=state.cash-wallet.marked-cash;
  l.usdFlow=wallet.usd-(l.peerUsd??0);
  l.positions=state.positions;l.nextPaperOrder=state.nextPaperOrder;
@@ -265,6 +292,7 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
  const shared=!!s.tacticalIntraday?.barScan;
  const replaced=l?.strategy===BOX;
  if(replaced){
+  await reviewBoxProfit(l,client,{market,start,end,now});
   await checkBox(s,client,{market,start,end,date,now,fx,load,peer});
   await monitorReentry(s,client,{market,start,end,date,now:Date.now(),fx,load});
   await monitorInverse(s,client,{market,start,end,date,now:Date.now(),fx,load});
