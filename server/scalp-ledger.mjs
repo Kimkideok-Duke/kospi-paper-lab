@@ -31,6 +31,7 @@ export function syncPeer(s,other,now=Date.now()){
  if(p?.started!==l.started||!Number.isSafeInteger(p.delta))throw Error('통합 단타 상대 원장 확인 필요');
  l.peer=p.delta;l.peerUsd=p.usdFlow??0;l.peerBps=p.usdBps??10;
  l.peerValue=p.positions.reduce((n,x)=>n+value(x),0);
+ l.peerStocks=p.positions.filter(x=>x.type==='주식').reduce((n,x)=>n+value(x),0);
  l.peerBusy=p.paperOrders.some(o=>activeOrder(o)&&o.side==='BUY'&&o.expiresAt>now);
 }
 const value=p=>p.valueKrw??Math.floor(p.price*p.quantity);

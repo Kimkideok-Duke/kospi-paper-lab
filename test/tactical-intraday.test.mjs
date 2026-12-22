@@ -4,7 +4,7 @@ const date='2026-12-11',start=Date.parse(date+'T09:00:00+09:00'),now=start+60*60
 function fixture(direction='UP'){
  const s=upgradePaper(initialState(),'KR',now);enableStagedEntry(s,now);enableLiquidityPolicy(s,'KR',now);enableRegimeAllocation(s,now-86400000);s.calendar={date,result:{today:{date,integrated:{regularMarket:{startTime:new Date(start).toISOString(),singlePriceAuctionStartTime:new Date(end).toISOString()}}},previousBusinessDay:{date:'2026-12-10'}}};const a=s.regimeAllocation;a.signal={ready:true,metrics:{'069500':{volume20:1e8}}};a.signalDate=date;a.weights={'069500':.2};a.metadata={'069500':{date,factor:1}};a.eligibility={'069500':{date,allowed:true,time:now,lower:1000,upper:20000}};
  const symbol=direction==='UP'?'005930':'114800';const context=(time=now,price=10000,volume=1e6,monitor=false)=>({market:'KR',now:time,regularStart:start,regularEnd:end,sessionKind:'REGULAR',quotes:new Map([['069500',{price:10000,time}],[symbol,{price,time}]]),books:new Map(['069500',symbol].map(s=>[s,{currency:'KRW',timestamp:new Date(time).toISOString(),asks:[{price:s==='069500'?10005:price+5,volume}],bids:[{price:s==='069500'?9995:price-5,volume}]}])),candidates:[],monitor,reasonFor:()=>null});
- executePaper(s,context());a.weights={'069500':.4};enableTactical(s,now);s.tacticalIntraday.date=date;s.tacticalIntraday.market={start,time:now,good:true,confirmed:true,direction};s.tacticalIntraday.signals[symbol]={symbol,name:'test',type:direction==='UP'?'주식':'ETF',direction,start,time:now,barTime:now-60000,kind:'TREND_CONTINUATION',scalp:{firm:true,active:false,movement:true,score:4},reference:10000,riskPct:.01,stop:9900,target:10200,lower:1000,upper:20000,eligibilityAt:now,...(direction==='DOWN'?{factor:-1,metadataAt:now,inverse:{version:TACTICAL_VERSION}}:{})};
+ executePaper(s,context());a.weights={'069500':.4};enableTactical(s,now);s.tacticalIntraday.date=date;s.tacticalIntraday.market={start,time:now,good:true,confirmed:true,direction};s.tacticalIntraday.signals[symbol]={symbol,name:'test',type:direction==='UP'?'주식':'ETF',direction,start,time:now,barTime:now-60000,kind:'TREND_CONTINUATION',scalp:{firm:true,active:false,movement:true,score:4,rvol:.9,atrPct:.4},reference:10000,riskPct:.01,stop:9900,target:10200,lower:1000,upper:20000,eligibilityAt:now,...(direction==='DOWN'?{factor:-1,metadataAt:now,inverse:{version:TACTICAL_VERSION}}:{})};
  s.adaptiveStrategy={enabled:true,start,assets:{[symbol]:{indicators:{status:'ready',asOf:now,barTime:now-60000,turnover5:1e11,turnover15:3e11,activeBars5:5,activeBars15:15,largestBarShare15:.1,vwap:9900,close:10000}}}};s.liquiditySnapshot={status:'ready',rankedAt:now,entries:{[symbol]:{rank:1}}};return{s,symbol,context};
 }
 test('explicit opt-in preserves balances, holdings and fills; enabling twice is inert',()=>{const f=fixture(),s=structuredClone(f.s);delete s.tacticalIntraday;const before=structuredClone({cash:s.cash,positions:s.positions,trades:s.trades,paperOrders:s.paperOrders});assert.equal(enableTactical(s,now),true);assert.equal(enableTactical(s,now+1),false);assert.deepEqual({cash:s.cash,positions:s.positions,trades:s.trades,paperOrders:s.paperOrders},before);});
@@ -305,7 +305,7 @@ test('standalone scalp fills against shared KRW balance only and exits in monito
  const copy=structuredClone(s);
  executeScalp(copy,context(end-4*60000,10000,1e6,true));
  assert.match(copy.scalpLedger.trades.at(-1).reason,/마감/);
- assert.equal(l.trades.length,1);assert.ok(-l.delta<=4000000&&-l.delta>3000000);
+ assert.equal(l.trades.length,1);assert.ok(-l.delta<=400000&&-l.delta>200000);
  executeScalp(s,context(now+5000,10200,1e6,true));
  assert.equal(l.positions.length,0);assert.equal(l.trades.length,2);
  assert.equal(l.delta,l.trades[1].realized);
@@ -723,7 +723,7 @@ test('round-trip loss uses all fills, not just the last partial sale',()=>{
  assert.ok(scalpCostAllowed('KR',.005));assert.ok(!scalpCostAllowed('KR',.00501));
  assert.ok(scalpCostAllowed('US',.0075));assert.ok(!scalpCostAllowed('US',.00751));
 });
-test('scalp only: lower volume halves quantity, losing re-entry and expensive spread blocked',()=>{
+test('scalp only: cost and volatility determine eligibility, losing re-entry and expensive spread blocked',()=>{
  function run(rvol,mode){
   const {s,symbol,context}=paired(),ctx=context();splitSignals(s,now);
   s.scalpLedger.tacticalIntraday.signals[symbol].scalp.rvol=rvol;
@@ -733,9 +733,9 @@ test('scalp only: lower volume halves quantity, losing re-entry and expensive sp
   executeScalp(s,ctx);
   return s.scalpLedger.trades.find(x=>x.side==='BUY')?.quantity??0;
  }
- const full=run(1);assert.ok(full>0);assert.equal(run(.9),Math.floor(full/2));
- assert.equal(run(1,'lowRange'),Math.floor(full/2));
- assert.equal(run(.9,'lowRange'),Math.floor(full/2));
+ const full=run(1);assert.ok(full>0);assert.equal(run(.9),full);assert.equal(run(1.21),0);
+ assert.equal(run(1,'lowRange'),0);
+ assert.equal(run(.9,'lowRange'),0);
  assert.equal(run(1,'cost'),0);assert.equal(run(1,'loss'),0);
 });
 

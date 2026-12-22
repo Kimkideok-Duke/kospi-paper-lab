@@ -40,6 +40,28 @@ export function scalpCheck(direction,profile){
 }
 
 export const BREAKOUT='RELATIVE_HIGH';
+
+// Only for the isolated scalp ledger. ATR is in percent, cost is a fraction.
+export function scalpStockWait(market,signal,cost){
+ const {atrPct,rvol}=signal.scalp??{};
+ if(!scalpCostAllowed(market,cost))return '예상 왕복비용 상한 초과';
+ if(!Number.isFinite(atrPct)||!Number.isFinite(rvol)||rvol<=0)return '완료봉 변동폭·거래량 확인 대기';
+ if(market==='US')return atrPct>=.25?null:'미국 일반주 1분 ATR 0.25% 미만';
+ if(2*atrPct+1e-10<100*cost)return '국내 일반주 1분 ATR 두 배가 왕복비용 미만';
+ return signal.kind!==BREAKOUT&&rvol>1.2?'국내 일반주 상대거래량 1.2배 초과 · 추격 대기':null;
+}
+
+// Limit the planned loss, not the realized loss: gaps and thin books can slip.
+export function scalpStockSize({equity,exposure,unit,fee,execution}){
+ const loss=execution.riskPct+execution.estimatedCostPct;
+ if(![equity,exposure,unit,fee,loss].every(Number.isFinite)||equity<=0||exposure<0||unit<=0||fee<0||loss<=0)return null;
+ const lossBudget=Math.floor(equity*.001);
+ const budget=Math.floor(Math.min(equity*.10,equity*.25-exposure,lossBudget/loss));
+ if(budget<=0)return null;
+ const quantity=Math.floor(budget/(unit*(1+fee)));
+ return quantity>0?{quantity,budget,equity,exposure,lossBudget}:null;
+}
+
 export function relativeBreakout(m,rows,indexRows,now,lookback=30){
  if(m?.status!=='ready'||!Number.isFinite(m.rvol)||m.rvol<1.5||!(m.atr14>0))return null;
  const last=rows.at(-1),prior=rows.slice(-lookback-1,-1),benchmark=indexRows.slice(-6);

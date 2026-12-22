@@ -2,7 +2,7 @@ import {conversionBps,walletCosts,settleWallet} from './scalp-wallet.mjs';
 import {tradeQuoteFresh} from './quote-valuation.mjs';
 import {liquidityDecision} from './liquidity-policy.mjs';
 import {allocationEnabled,planAllocationOrders,allocationFillCapacity,allocationWithholding,ALLOCATION_VERSION,allocationRegular} from './regime-allocation.mjs';
-import {scalpCostAllowed} from './scalp-entry.mjs';
+import {scalpStockWait} from './scalp-entry.mjs';
 import {allowsCarry,isTactical,planTacticalOrders,tacticalOrderAllowed,tacticalCash,recordTacticalEntryPrice,tacticalExecutionPlan} from './tactical-intraday.mjs';
 import {stageBuyAllowed,recordStageFill,STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {rotationExitReason,rotationBuyAllowed} from './rotation.mjs';
@@ -390,8 +390,14 @@ export function executePaper(state, { market, now, regularStart, regularEnd, quo
     }
     if(order.side==='BUY'&&isTactical(order)&&(order.type==='주식'||order.tacticalIntraday.leveraged)&&bestAsk<=order.limitPrice){
       const check=tacticalExecutionPlan({type:order.type,leveraged:order.tacticalIntraday.leveraged,stop:order.tacticalIntraday.initialStop},order.config,market,order.limitPrice,bestBid,state.wallet?conversionBps(state,(order.quantity-order.filledQuantity)*order.limitPrice*fx.rate*(1+order.config.commissionBps/10000)):null);
-      if(order.tacticalIntraday.qualityVersion===1&&check.allowed&&!scalpCostAllowed(market,check.estimatedCostPct)){
-        order.status='CANCELED';order.note='체결 직전 단타 왕복비용 상한 초과';continue;
+      if(order.tacticalIntraday.qualityVersion===2&&check.allowed){
+        const plan=order.tacticalIntraday;
+        const wait=scalpStockWait(market,plan,check.estimatedCostPct);
+        const amount=order.quantity*order.limitPrice*fx.rate;
+        const fee=(order.config.commissionBps+Math.max(order.config.fxSpreadBps,state.wallet?.bps??0))/10000;
+        if(wait||!(amount*(1+fee)<=plan.sizing?.budget&&amount*(check.riskPct+check.estimatedCostPct)<=plan.sizing.lossBudget)){
+          order.status='CANCELED';order.note=wait??'체결 직전 단타 손절 위험 예산 초과';continue;
+        }
       }
       if(!check.allowed){
         order.status='CANCELED';

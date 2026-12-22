@@ -1,7 +1,7 @@
 import {tradeQuoteFresh,lastValueKrw} from './quote-valuation.mjs';
 // Explicit opt-in KR paper sleeve. Signals use completed bars; the existing executor owns all fills.
 import {MODEL,RUNNER,openingMetrics,longEtfs,longEquityETF,runnerSignal,canWait} from './momentum-entry.mjs';
-import {losingScalpToday,scalpCostAllowed,scalpEntry,scalpCheck,confirmedBreakout,BREAKOUT} from './scalp-entry.mjs';
+import {losingScalpToday,scalpStockWait,scalpStockSize,scalpEntry,scalpCheck,confirmedBreakout,BREAKOUT} from './scalp-entry.mjs';
 import {reviewExit,profitGuard} from './tactical-exit.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
 import {observeCandles} from './adaptive-strategy.mjs';
@@ -290,6 +290,7 @@ import {conversionBps} from './scalp-wallet.mjs';
 import {OPENING,openingAllowed,openingPairs} from './scalp-direction.mjs';
 export function tacticalOrderAllowed(s,o,q,now){
  if(!tacticalEnabled(s)||!isTactical(o))return false;const market=marketOf(s),a=s.tacticalIntraday,g=a.signals[o.symbol],d=marketDate(now,market),r=regularOf(s),end=Date.parse(r?.singlePriceAuctionStartTime??r?.endTime);
+ if(s.minuteScalp&&o.side==='BUY'&&o.type==='주식'&&o.tacticalIntraday.qualityVersion!==2)return false;
  if(o.tacticalIntraday.kind===OPENING)return openingAllowed(s,o,q,now,Date.parse(r?.startTime),end);
  const leveraged=g?.type==='ETF'&&g.leveraged&&longEtfs[market].includes(g.symbol)&&g.factor>1&&g.factor<=(market==='US'?3:2)&&
   g.metadataAt<=now+3000&&now-g.metadataAt<=2*MIN&&s.runnerRank?.entries?.[g.symbol]?.rank<=30;
@@ -379,15 +380,28 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   const capacity=Math.min(Math.floor(budget/(limit*rate*(1+(config.commissionBps+(market==='US'?config.fxSpreadBps:0))/10000))),askCapacity,bidCapacity,Math.floor((m?.turnover5??0)*.01/limit),Math.floor((m?.turnover15??0)*.003/limit));
   const execution=tacticalExecutionPlan(g,config,market,limit,dip?limit*bestBid/q.price:bestBid,
     s.wallet?conversionBps(s,capacity*limit*rate*(1+config.commissionBps/10000)):null);
-  const lowRange=scalpStock&&Number.isFinite(g.scalp?.atrPct)&&2*g.scalp.atrPct<100*execution.estimatedCostPct;
-  const sizeFactor=lowRange||(scalpStock&&market==='KR'&&g.scalp?.rvol<1) ? .5 : 1;
-  const desired=Math.floor(sizeFactor*capacity);if(!(desired>0)){decision(s,g.symbol,'order',budget<=0?'배분 목표/예약금 제외 가용 현금 없음':'현금·호가 잔량·절대 거래대금 대비 주문 수량 부족',now);continue;}
-  const liq=liquidityDecision(s,g,now,{book,quantity:desired,price:cap,requireBook:true});if(!liq.allowed){decision(s,g.symbol,'liquidity',liq.reason,now);continue;}
-  if(scalpStock&&execution.allowed&&!scalpCostAllowed(market,execution.estimatedCostPct)){
-   decision(s,g.symbol,'cost','예상 왕복비용 상한 초과',now,{estimatedCostPct:execution.estimatedCostPct});continue;
+  let sizing;
+  if(scalpStock){
+   if(!execution.allowed){decision(s,g.symbol,'cost',execution.reason,now);continue;}
+   const wait=scalpStockWait(market,g,execution.estimatedCostPct);
+   if(wait){decision(s,g.symbol,'cost',wait,now,{estimatedCostPct:execution.estimatedCostPct});continue;}
+   let equity=s.cash+s.peerValue,exposure=s.peerStocks;
+   for(const p of s.positions){
+    const quote=quotes.get(p.symbol);
+    const value=tradeQuoteFresh(quote,now,start)?quote.price*p.quantity*rate:lastValueKrw(p);
+    equity+=value;
+    if(p.type==='주식')exposure+=value;
+   }
+   const fee=(config.commissionBps+Math.max(config.fxSpreadBps,s.wallet?.bps??0))/10000;
+   for(const o of s.paperOrders)if(active(o)&&o.side==='BUY'&&o.type==='주식')
+    exposure+=Math.ceil(o.limitPrice*rate*(o.quantity-o.filledQuantity)*(1+fee));
+   sizing=scalpStockSize({equity,exposure,unit:limit*rate,fee,execution});
+   if(!sizing){decision(s,g.symbol,'order','일반주 총액·종목 한도 또는 손절 위험 예산으로 1주 미달',now);continue;}
   }
+  const desired=Math.min(capacity,sizing?.quantity??capacity);if(!(desired>0)){decision(s,g.symbol,'order',budget<=0?'배분 목표/예약금 제외 가용 현금 없음':'현금·호가 잔량·절대 거래대금 대비 주문 수량 부족',now);continue;}
+  const liq=liquidityDecision(s,g,now,{book,quantity:desired,price:cap,requireBook:true});if(!liq.allowed){decision(s,g.symbol,'liquidity',liq.reason,now);continue;}
   if(!execution.allowed){decision(s,g.symbol,'cost',execution.reason,now,{estimatedCostPct:execution.estimatedCostPct??null});continue;}
-  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN,...(g.model===MODEL?[g.barTime+2*MIN]:[])),executionStyle:dip?'RESTING_ENTRY':'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(g.runner===RUNNER?':'+RUNNER:g.model===MODEL?':'+MODEL:market==='KR'?':scalp-v1':''),source:'batch',reason:(g.model===MODEL?'모멘텀 '+(dip?'눌림 지정가':'즉시 지정가')+(Number.isFinite(g.momentum)?' · 최근 분봉 '+g.momentum.toFixed(2)+'% · 5분 '+g.recent.toFixed(2)+'%':'')+' · 순수익 0.5% 보호·강세 시 1% 이상 추적 · ':'초단타 순수익 0.5% 보호·강세 시 1% 목표 · ')+g.kind+' · '+(g.leveraged?'레버리지 ETF':g.early?'장 초반 주식':g.kind==='MINUTE_TREND'?'시장 독립 1분 추세':g.kind===BREAKOUT?'시장 독립 신고가 돌파':g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+(allowsCarry(s)?' 청산/익일 보유 가능':' 청산/당일청산'),liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,...(scalpStock?{qualityVersion:1,sizeFactor}:{}),entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,model:g.model,runner:g.runner,early:g.early,leveraged:g.leveraged,factor:g.factor,excess:g.excess,entryLow:g.entryLow,momentum:g.momentum,recent:g.recent,breakout:g.breakout,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
+  s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN,...(g.model===MODEL?[g.barTime+2*MIN]:[])),executionStyle:dip?'RESTING_ENTRY':'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(g.runner===RUNNER?':'+RUNNER:g.model===MODEL?':'+MODEL:market==='KR'?':scalp-v1':''),source:'batch',reason:(g.model===MODEL?'모멘텀 '+(dip?'눌림 지정가':'즉시 지정가')+(Number.isFinite(g.momentum)?' · 최근 분봉 '+g.momentum.toFixed(2)+'% · 5분 '+g.recent.toFixed(2)+'%':'')+' · 순수익 0.5% 보호·강세 시 1% 이상 추적 · ':'초단타 순수익 0.5% 보호·강세 시 1% 목표 · ')+g.kind+' · '+(g.leveraged?'레버리지 ETF':g.early?'장 초반 주식':g.kind==='MINUTE_TREND'?'시장 독립 1분 추세':g.kind===BREAKOUT?'시장 독립 신고가 돌파':g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+(allowsCarry(s)?' 청산/익일 보유 가능':' 청산/당일청산'),liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,...(scalpStock?{qualityVersion:2,sizing}:{}),entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,model:g.model,runner:g.runner,early:g.early,leveraged:g.leveraged,factor:g.factor,excess:g.excess,entryLow:g.entryLow,momentum:g.momentum,recent:g.recent,breakout:g.breakout,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:sizing?.budget??budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
   if(market==='KR'||g.runner===RUNNER)break;
  }
 }
