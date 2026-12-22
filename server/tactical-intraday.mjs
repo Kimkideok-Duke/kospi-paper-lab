@@ -327,7 +327,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
  function sell(p,reason,goal){for(const o of s.paperOrders.filter(o=>active(o)&&o.symbol===p.symbol&&o.side==='BUY')){o.status='CANCELED';o.note='단타 청산 우선';}if(s.paperOrders.some(o=>active(o)&&o.symbol===p.symbol&&o.side==='SELL'))return;const q=quotes.get(p.symbol);if(!fresh(q))return;s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:p.symbol,name:p.name,type:p.type,side:'SELL',quantity:p.quantity,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:goal?.bid??q.price*.998,createdAt:now,expiresAt:now+5*MIN,executionStyle:'MARKETABLE_LIMIT',config:{...s.paperModel.config},strategyVersion:version,source:monitor?'monitor':'batch',reason,tacticalIntraday:{...structuredClone(p.tacticalIntraday),...(goal?{netGoal:goal}:{})}});}
  for(const o of s.paperOrders.filter(o=>active(o)&&o.side==='BUY'&&isTactical(o)))if(!regular||now>=end-5*MIN||!tacticalOrderAllowed(s,o,quotes.get(o.symbol),now)){o.status='CANCELED';o.note='단타 시장/신호/시간 재확인 실패';}
  for(const p of s.positions.filter(isTactical)){const q=quotes.get(p.symbol);if(!fresh(q))continue;const t=p.tacticalIntraday;t.high=Math.max(t.high??q.price,q.price);if((t.kind===OPENING||t.kind===BOX)&&s.minuteScalp){
-   const label=t.kind===BOX?'박스 돌파':openingPairs[t.pair??'KOSDAQ'].label;
+   const label=t.inverseTrial?'1배 인버스 비교':t.kind===BOX?'박스 돌파':openingPairs[t.pair??'KOSDAQ'].label;
    const bid=scalpBid(p,books.get(p.symbol),currency,now,start,netSale)?.bid;
    if(!regular||now>=t.exitAt||now>=end-5*MIN)sell(p,label+' 방향성 ETF 시간 청산');
    else if(t.stopTriggered||Math.min(bid??q.price,q.price)<=t.stop){

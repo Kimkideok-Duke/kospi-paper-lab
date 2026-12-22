@@ -1,4 +1,4 @@
-import {BOX,matchesBox,OPENING,matchesOpening} from './scalp-direction.mjs';
+import {BOX,eligibleBox,OPENING,matchesOpening} from './scalp-direction.mjs';
 export const LIQUIDITY_VERSION='liquidity-first-v2-top30';
 export const LIQUIDITY_RULES=Object.freeze({KR:{currency:'KRW',minimum5:500000000,minimum15:2000000000},US:{currency:'USD',minimum5:1000000,minimum15:5000000}});
 const fixed={KR:{bull:'069500',bear:'114800'},US:{bull:'SPY',bear:'SH'}};
@@ -20,7 +20,7 @@ export function liquidityRankDecision(s,stock,now){
  if(!s.liquidityPolicy?.enabled)return {allowed:true,enabled:false};
  const a=(stock.leveraged||stock.tacticalIntraday?.leveraged)?s.runnerRank:s.liquiditySnapshot,market=s.liquidityPolicy.market,f=fixed[market];
  const opening=s.minuteScalp&&matchesOpening(s.openingETF,market)&&s.openingETF?.symbol===stock.symbol&&stock.tacticalIntraday?.kind===OPENING;
- const box=s.minuteScalp&&s.boxEnabled&&matchesBox(s.openingETF,market)&&s.openingETF.symbol===stock.symbol&&stock.tacticalIntraday?.kind===BOX;
+ const box=s.minuteScalp&&s.boxEnabled&&eligibleBox(s,s.openingETF,market)&&s.openingETF.symbol===stock.symbol&&stock.tacticalIntraday?.kind===BOX;
  const special=box||opening||stock.type==='ETF'&&((stock.symbol===f?.bull&&!!stock.directional)||(stock.symbol===f?.bear&&!!stock.inverse));
  const fresh=a?.status==='ready'&&a.rankedAt<=now+3000&&now-a.rankedAt<=s.liquidityPolicy.rankTtlMs;
  const rawRank=fresh?a.entries?.[stock.symbol]?.rank:null;

@@ -943,3 +943,73 @@ for(const mode of ['same','opposite','timeLoss','profit'])test('independent box 
  assert.equal(r.combined.pnl,l.delta+l.reentry.delta);
  assert.deepEqual(original(),before);
 });
+
+import {inverseView} from '../server/scalp-ledger.mjs';
+for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','simultaneous'])test('independent 1x inverse trial '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger;
+ l.strategy=BOX;
+ let at=start+91*60000+12000,price=10000,reads=0;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const client={async get(path,args){
+  const stamp=new Date(at).toISOString();
+  if(path==='candles'){
+   if(args.symbol==='069500')reads++;
+   const idx=args.symbol==='069500',inv=args.symbol==='114800';
+   return {candles:Array.from({length:31},(_,i)=>{
+    const time=args.before?start+(1+i)*60000:Math.floor(at/60000)*60000-(30-i)*60000;
+    const bull=args.symbol==='122630'&&['base','simultaneous'].includes(mode);
+    const close=idx?(args.before||mode==='flat'?10000:9900-3*i):inv?9790+i*7:bull&&i===30?10000:9960;
+    return {timestamp:new Date(time-(mode==='stale'&&inv?60000:0)).toISOString(),currency:'KRW',
+     volume:inv&&mode==='weak'&&i>25?100000:bull&&i===30?400000:200000,
+     openPrice:args.before?10000:close-5,lowPrice:close-10,highPrice:close+2,closePrice:close};
+   })};
+  }
+  if(path==='stocks')return [{symbol:args.symbols,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:args.symbols==='122630'?2:mode==='wrong'?-2:-1}];
+  if(path.endsWith('warnings'))return [];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:stamp};
+  if(path==='orderbook')return {timestamp:stamp,currency:'KRW',asks:[{price:price+5,volume:5000}],bids:[{price:price-(mode==='spread'?50:5),volume:5000}]};
+  throw Error(path);
+ }};
+ const run=async minutes=>{
+  at+=minutes*60000;t.mock.timers.setTime(at);
+  await minuteScalp(s,client,{market:'KR',date,start,end,now:at,fx:{rate:1,from:at,until:at+60000},
+   load:async(_,symbols)=>new Map(symbols.map(symbol=>[symbol,{price,time:at}])),
+   peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ };
+ if(mode==='base')l.box={done:date,bar:at-60000};
+ const snapshot=()=>structuredClone([s.cash,s.trades,s.positions,l.delta,l.positions,l.trades,l.liquidityUsage,l.paperOrders]);
+ const before=snapshot();
+ await run(0);
+ const trial=l.inverseStudy;
+ assert.equal(reads,mode==='base'?0:2);
+ if(mode!=='simultaneous')assert.deepEqual(snapshot(),before);
+ assert.equal(l.reentry.trades.length,0);
+ if(!['stop','time','simultaneous'].includes(mode)){assert.equal(trial.trades.length,0);return;}
+ assert.equal(trial.positions[0]?.symbol,'114800',trial.status);
+ assert.equal(trial.positions[0].quantity,99);
+ assert.ok(-trial.delta<=1e6&&trial.delta<0);
+ assert.equal(inverseView(l).pending,1);
+ price=mode==='stop'?9900:10200;
+ await run(mode==='stop'?1:120);
+ assert.equal(trial.positions.length,0);
+ if(mode==='simultaneous'){
+  assert.equal(l.positions[0].symbol,'122630');
+  assert.equal(inverseView(l).combined.count,0);
+  return;
+ }
+ const view=inverseView(l);
+ assert.equal(view.inverse.pnl,trial.delta);assert.equal(view.combined.pnl,trial.delta);
+ assert.equal(view.base.count,0);assert.equal(view.history[0].delta,trial.delta);
+ assert.equal(view.inverse.wins,mode==='time'?1:0);
+ await run(1);assert.equal(trial.trades.length,2);
+ assert.deepEqual(snapshot(),before);
+});
+test('1x comparison replaces a same-day primary fill, and carries earlier shared results once',()=>{
+ const fill=(barTime,side,cashAmount,symbol='122630')=>({symbol,time:barTime,quantity:1,side,cashAmount,tacticalIntraday:{kind:BOX,barTime}});
+ const trade=(at,pnl,symbol)=>[fill(at,'BUY',10000,symbol),fill(at,'SELL',10000+pnl,symbol)];
+ const date=new Date(now+32400000).toISOString().slice(0,10);
+ const view=inverseView({positions:[],trades:[...trade(now-86400000,500),...trade(now,200)],inverseStudy:{
+  since:now-86400000,attempts:{[date]:{bar:now}},positions:[],trades:trade(now,-100,'114800')}});
+ assert.equal(view.base.pnl,700);assert.equal(view.combined.pnl,400);assert.equal(view.inverse.pnl,-100);
+ assert.equal(view.history[0].delta,-300);assert.equal(view.combined.count,2);
+});

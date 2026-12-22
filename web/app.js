@@ -242,6 +242,32 @@ function gapResults(g,panel){
   '<p class="rules">코스피200 ETF 시가가 전일 종가 대비 ±0.5% 이상이고 첫 60분 동안 반대로 0.25% 이상 움직이면, 최초 갭 방향의 정방향 또는 인버스 ETF를 매수합니다. 수수료 포함 100만 원과 별도 잔고 중 적은 금액으로 호가 잔량 내에서 최대 수량을 매수합니다. 정규장 기준 10시 진입, 15시 10분 청산을 시도합니다. 호가와 수수료를 반영해 같은 시각의 코스피200 ETF와 비교합니다. 낙폭은 청산 후 누적 손익 기준입니다.</p>'+
   (rows.length?'<div style="max-height:320px;overflow:auto">'+table(['거래일','시가 갭','첫 60분','ETF','매수 수량','총 매입액','진입 / 평균단가','청산 / 미진입 사유','손익','수익률','지수 ETF','초과'],rows)+'</div>':'<p>첫 판단을 기다리고 있습니다.</p>'));
 }
+function inverseResults(r,panel){
+ if(!r)return '';
+ const title='하락장 1배 인버스 · 전략 비교';
+ const rules='<p class="rules">10시 31분~13시 13분에 KODEX 200이 시가 대비 1% 이상, 최근 15분간 0.25% 이상 하락하고 거래량 가중평균가 아래일 때 KODEX 인버스(114800)의 5분 상승률 0.3% 이상과 거래량·양봉을 확인합니다. 하루 첫 신호에 최대 100만 원, 0.7% 손절 또는 120분 후 청산을 시도합니다.</p>';
+ const note='<p class="rules">기본 신호가 먼저면 같은 체결을 사용합니다. 인버스 신호가 먼저거나 동시이면 비교 전략은 인버스만 시도하며 미체결 시 현금을 유지합니다. 재진입 실험과 별도로 집계합니다.</p>';
+ const status='<p><strong>'+safe(r.status)+'</strong>'+(r.checked?' · '+stamp(r.checked):'')+'</p>';
+ if(!r.base){
+  const empty={count:0,wins:0,pnl:0,drawdown:0};
+  r={...r,base:empty,combined:empty,inverse:empty,history:[]};
+ }
+ const rate=x=>Number.isFinite(x)?pct(x):'—';
+ const amount=x=>'<td class="'+tone(x)+'">'+signed(x)+'</td>';
+ const rows=[['기본 하루 1회',r.base],['1배 인버스 대응',r.combined],['인버스 체결만',r.inverse]].map(([name,x])=>
+  '<tr><td>'+name+'</td><td>'+x.count+'건</td><td>'+rate(x.count?100*x.wins/x.count:null)+'</td>'+amount(x.pnl)+
+  '<td>'+rate(x.count?x.capitalRet:null)+'</td><td>'+rate(x.ret)+'</td>'+amount(x.drawdown)+'</tr>');
+ const delta=r.combined.pnl-r.base.pnl,p=r.holding;
+ const trade=x=>x?safe(x.symbol)+' · '+signed(x.pnl)+' ('+rate(x.ret)+')':'미체결';
+ const history=r.history.map(h=>'<tr><td>'+safe(h.date)+'</td><td>'+trade(h.regular)+'</td><td>'+trade(h.selected)+'</td>'+
+  amount(h.delta)+'<td>'+(h.attempt?(h.selected?(h.selected.stop?'손절':'시간 청산'):safe(h.attempt.reason)):'기본과 동일')+'</td></tr>');
+ return panel(title,status+'<p>'+(r.since?stamp(r.since)+'부터 · ':'')+'원금 '+money(r.principal)+' 기준 · <strong>기본 대비 '+
+  (r.base.count||r.combined.count?signed(delta)+' · '+rate(100*delta/r.principal).replace('%','%p'):'—')+'</strong></p>'+
+  table(['전략','청산','승률','실현손익','원금 수익률','매입액 대비','최대 낙폭'],rows)+
+  (p?'<p>별도 모의 보유 · 114800 · '+p.quantity+'주 · 손절 기준 '+money(Math.round(p.stop))+' · 청산 예정 '+stamp(p.exitAt)+'</p>':'')+
+  '<p class="rules">비용 차감 후 실현손익 기준입니다. 보유 중인 날짜는 양쪽 모두 집계에서 제외하며 장중 수치는 잠정치입니다.</p>'+rules+note+
+  (history.length?'<div style="max-height:320px;overflow:auto">'+table(['거래일','기본','인버스 대응','손익 차이','비교 결과'],history)+'</div>':'<p>비교할 청산 내역이 없습니다.</p>'));
+}
 function reentryResults(r,panel){
  if(!r)return '';
  const rate=x=>Number.isFinite(x)?pct(x):'—';
@@ -271,6 +297,7 @@ function renderScalp(){
  root.innerHTML='<div class="metrics">'+stats.map(([label,v])=>'<article class="metric card"><div><span>'+label+'</span><strong>'+safe(v)+'</strong></div></article>').join('')+'</div>'+
  panel('원화·달러 예수금','<p>원화 <strong>'+money(s.krw??s.cash)+'</strong> · 달러 <strong>'+dollars(s.usd??0)+'</strong> ('+money(s.usdKrw??0)+') · 적용 후 누적 환전비 '+money(s.conversionFees??0)+'</p>'+
   '<p class="rules">미국 매도대금은 달러로 유지합니다. 매수 시 부족분만 환전하며 환율이 만료되면 달러를 국내 매수에 사용하지 않습니다. '+(s.usdFx?'평가 환율 '+fixed.format(s.usdFx.rate)+'원 · '+stamp(s.usdFx.checked):'')+'</p>')+
+ inverseResults(s.inverseStudy,panel)+
  reentryResults(s.reentry,panel)+
  gapResults(s.gap,panel)+
  (s.box?panel('코스피200 · 장중 박스권 돌파',

@@ -1,6 +1,6 @@
 import {gapView} from './gap-trial.mjs';
 import {walletFor,usdMark} from './scalp-wallet.mjs';
-import {BOX,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
+import {BOX,fallingMarket,inverseImpulse,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
 import {allocationMarket} from './regime-allocation.mjs';
 import {activeOrder,executePaper} from './paper-model.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
@@ -93,11 +93,7 @@ export function boxRounds(trades,since){
  }
  return [...groups.values()].filter(r=>r.closed&&r.remaining===0);
 }
-export function reentryView(l){
- const trial=l.reentry;
- if(!trial)return null;
- const base=boxRounds(l.trades,trial.since),extra=boxRounds(trial.trades,trial.since);
- const summary=rows=>{
+const summary=rows=>{
   let pnl=0,peak=0,drawdown=0,paid=0,wins=0;
   for(const r of rows){
    paid+=r.paid;pnl+=r.pnl;if(r.pnl>0)wins++;
@@ -105,6 +101,77 @@ export function reentryView(l){
   }
   return {count:rows.length,wins,pnl,drawdown,ret:paid?100*pnl/paid:null,capitalRet:100*pnl/principal};
  };
+const newTrial=(l,now)=>({since:Math.floor(now/60000)*60000,strategy:BOX,started:now,delta:0,peer:0,peerValue:0,peerStocks:0,
+  positions:[],paperOrders:[],trades:[],nextPaperOrder:0,liquidityUsage:{},costs:{commission:0,transactionTax:0,fxSpread:0,slippage:0},
+  tacticalIntraday:{enabled:true,version:l.tacticalIntraday.version,signals:{},usedSignals:{},decisions:[]}});
+const sessionDate=time=>new Date(time+9*3600000).toISOString().slice(0,10);
+export function inverseView(l){
+ const t=l.inverseStudy;
+ if(!t)return {status:'다음 정규장부터 비교 시작',principal};
+ const pending=new Set([...t.positions,...l.positions].filter(p=>p.tacticalIntraday?.kind===BOX&&p.tacticalIntraday.barTime>=t.since)
+  .map(p=>sessionDate(p.tacticalIntraday.barTime)));
+ const closed=ledger=>boxRounds(ledger.trades,t.since).filter(r=>!pending.has(sessionDate(r.bar)));
+ const base=closed(l),inverse=closed(t);
+ const byDate=rows=>new Map(rows.map(r=>[sessionDate(r.bar),r]));
+ const first=byDate(base),alt=byDate(inverse),combined=[],history=[];
+ for(const date of [...new Set([...first.keys(),...Object.keys(t.attempts)])].sort()){
+  if(pending.has(date))continue;
+  const regular=first.get(date),attempt=t.attempts[date],selected=attempt?alt.get(date):regular;
+  if(selected)combined.push(selected);
+  history.push({date,regular,selected,attempt,delta:(selected?.pnl??0)-(regular?.pnl??0)});
+ }
+ const p=t.positions[0];
+ return {since:t.since,principal,status:t.status,checked:t.checked,market:t.market,pending:pending.size,
+  base:summary(base),combined:summary(combined),inverse:summary(inverse),
+  holding:p?{quantity:p.quantity,stop:p.tacticalIntraday.stop,exitAt:p.tacticalIntraday.exitAt}:null,
+  history:history.slice(-100).reverse()};
+}
+async function monitorInverse(s,client,{market,start,end,date,now,fx,load}){
+ const l=s.scalpLedger;
+ if(market!=='KR'||now<start||now>=end||s.calendar?.result?.today?.date!==date)return;
+ const t=l.inverseStudy??={...newTrial(l,now),inverseTrial:true,attempts:{}};
+ const branch={...s,scalpLedger:t,adaptiveStrategy:undefined};
+ const bar=Math.floor(now/60000)*60000;
+ const note=reason=>{t.checked=now;t.status=reason;};
+ try{
+  if(t.positions.length){
+   const quotes=await load(client,['114800']),book=await client.get('orderbook',{symbol:'114800'},true);
+   executeScalp(branch,{market,now:Date.now(),regularStart:start,regularEnd:end,sessionKind:'REGULAR',
+    monitor:true,quotes,books:new Map([['114800',book]]),fx});
+   return note(t.positions.length?'인버스 보유 · 청산 감시':'인버스 청산 완료');
+  }
+  if(t.attempts[date])return note(t.attempts[date].reason);
+  if(l.box?.done===date&&l.box.bar<bar)return note('기본 신호 우선 · 같은 체결 사용');
+  if(!boxWindow(start,end,bar))return note(bar<start+91*60000?'진입 시간 대기':'진입 시간 종료');
+  if(now-bar<5000||now-bar>=50000||t.lastBar===bar||!tacticalEnabled(s)||!s.paperModel?.enabled||!s.liquidityPolicy?.enabled)return;
+  t.lastBar=bar;t.market=null;
+  const candles=async(symbol,before)=>rowsOf(await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false,
+   ...(before?{before:new Date(before).toISOString()}:{})}),start,bar,'KRW');
+  if(t.open?.start!==start){
+   const opening=(await candles('069500',start+30*60000)).find(x=>x.time===start+60000&&x.volume>0);
+   if(!opening)return note('코스피200 시가 확인 대기');
+   t.open={start,price:opening.open};
+  }
+  t.market=fallingMarket(await candles('069500'),bar,t.open.price);
+  if(!t.market)return note('코스피200 최근 31분봉 확인 대기');
+  if(!t.market.falling)return note('하락장 조건 대기');
+  const candidate=inverseImpulse(await candles('114800'),bar,t.market);
+  if(!candidate)return note('하락장 · 인버스 상승세 대기');
+  // Same-bar inverse priority, including failed attempts, as in the one-attempt replay.
+  const attempt=t.attempts[date]={bar,reason:'인버스 미체결'};
+  await checkBox(branch,client,{market,start,end,date,now,fx,load,inverse:candidate});
+  attempt.reason=t.box?.bar===bar?t.box.reason:'인버스 미체결';
+  note(attempt.reason);
+ }catch(e){
+  if(e.status===401)throw e;
+  note('인버스 비교 자료 지연 · 다음 관측 재시도');
+ }
+}
+
+export function reentryView(l){
+ const trial=l.reentry;
+ if(!trial)return null;
+ const base=boxRounds(l.trades,trial.since),extra=boxRounds(trial.trades,trial.since);
  const p=trial.positions[0];
  return {since:trial.since,principal,status:trial.status,checked:trial.checked,base:summary(base),extra:summary(extra),
   combined:summary([...base,...extra].sort((a,b)=>a.closed-b.closed)),
@@ -114,9 +181,7 @@ export function reentryView(l){
 async function monitorReentry(s,client,ctx){
  const {market,start,end,date,now,fx,load}=ctx,l=s.scalpLedger;
  if(market!=='KR'||now<start||now>=end)return;
- const trial=l.reentry??={since:Math.floor(now/60000)*60000,strategy:BOX,started:now,delta:0,peer:0,peerValue:0,peerStocks:0,
-  positions:[],paperOrders:[],trades:[],nextPaperOrder:0,liquidityUsage:{},costs:{commission:0,transactionTax:0,fxSpread:0,slippage:0},
-  tacticalIntraday:{enabled:true,version:l.tacticalIntraday.version,signals:{},usedSignals:{},decisions:[]}};
+ const trial=l.reentry??=newTrial(l,now);
  const branch={...s,adaptiveStrategy:undefined,scalpLedger:trial};
  const note=msg=>{trial.status=msg;trial.checked=now;};
  try{
@@ -146,7 +211,7 @@ async function monitorReentry(s,client,ctx){
  }
 }
 
-async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,prior=null}){
+async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,prior=null,inverse=null}){
  const l=s.scalpLedger,bar=Math.floor(now/60000)*60000;
  if(market!=='KR'||!boxWindow(start,end,bar)||now-bar<5000||now-bar>=50000||
     (!prior&&l.box?.done===date)||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
@@ -154,17 +219,20 @@ async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,prior=n
  const log=l.box={bar,time:now,date,reason:'박스 돌파 대기',checked:0};
  let setup,book,quotes;
  try{
-  for(const [symbol,factor] of Object.entries(boxPair)){
-   const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
-   const rows=rowsOf(series,start,bar,'KRW');
-   if(rows.at(-1)?.time!==bar){log.reason='최신 완료봉 대기';continue;}
-   log.checked++;
-   const candidate=boxSignal(rows,bar);
+  for(const [symbol,factor] of Object.entries(inverse?{'114800':-1}:boxPair)){
+   let candidate=inverse;
+   if(!inverse){
+    const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
+    const rows=rowsOf(series,start,bar,'KRW');
+    if(rows.at(-1)?.time!==bar){log.reason='최신 완료봉 대기';continue;}
+    log.checked++;
+    candidate=boxSignal(rows,bar);
+   }
    if(!candidate)continue;
    if(prior&&symbol===prior.symbol&&!(candidate.metrics.close>prior.high&&candidate.volume>prior.volume)){
     log.reason='직전 돌파봉 고점·거래량 초과 대기';continue;
    }
-   // Only the primary ledger consumes the whole day on its first attempt.
+   // The primary and inverse comparison each have one attempt per day.
    Object.assign(log,{done:date,symbol,high:candidate.high,low:candidate.low});
    const info=(await client.get('stocks',{symbols:symbol},true))?.find(x=>x.symbol===symbol);
    if(info?.status!=='ACTIVE'||info.currency!=='KRW'||!String(info.securityType).includes('ETF')||Number(info.leverageFactor)!==factor)
@@ -184,12 +252,12 @@ async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,prior=n
   log.reason='박스 돌파 자료 조회 지연';return;
  }
  if(!setup)return;
- if(!prior)syncPeer(s,await peer(),Date.now());
+ if(!prior&&!inverse)syncPeer(s,await peer(),Date.now());
  const finish=Date.now();
  if(l.peerBusy||finish>=bar+60000||!(fx?.until>finish))return log.reason='계좌·진입 시각 확인 실패';
  executeScalp(s,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',monitor:true,
   quotes,books:new Map([[setup.symbol,book]]),fx,openingETF:setup});
- log.reason=l.positions.some(p=>p.tacticalIntraday?.kind===BOX)?'박스 돌파 모의 체결':'돌파 후 가격·비용·잔량·유동성·현금 조건 미충족';
+ log.reason=l.positions.some(p=>p.tacticalIntraday?.kind===BOX)?(inverse?'1배 인버스 모의 체결':'박스 돌파 모의 체결'):'가격·비용·잔량·유동성·현금 조건 미충족';
 }
 
 export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,peer,observeOnly=false}){
@@ -199,6 +267,7 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
  if(replaced){
   await checkBox(s,client,{market,start,end,date,now,fx,load,peer});
   await monitorReentry(s,client,{market,start,end,date,now:Date.now(),fx,load});
+  await monitorInverse(s,client,{market,start,end,date,now:Date.now(),fx,load});
   if(!shared)return;
  }
  const occupied=l?.positions.some(p=>p.tacticalIntraday?.kind!==OPENING)||l?.paperOrders.some(activeOrder);
@@ -343,7 +412,7 @@ export function scalpView(kr,us){
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
  return {enabled:true,box:kr.strategy===BOX?{...kr.box,appliedAt:kr.strategyAt}:null,principal,started:kr.started,cash,krw,usd,usdKrw,usdFx:fx,
-  reentry:reentryView(kr),gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
+  inverseStudy:kr.strategy===BOX?inverseView(kr):null,reentry:reentryView(kr),gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
   trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({openings:Object.values(l.tacticalIntraday.openings??{}),batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
 
