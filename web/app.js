@@ -242,6 +242,25 @@ function gapResults(g,panel){
   '<p class="rules">코스피200 ETF 시가가 전일 종가 대비 ±0.5% 이상이고 첫 60분 동안 반대로 0.25% 이상 움직이면, 최초 갭 방향의 정방향 또는 인버스 ETF를 매수합니다. 수수료 포함 100만 원과 별도 잔고 중 적은 금액으로 호가 잔량 내에서 최대 수량을 매수합니다. 정규장 기준 10시 진입, 15시 10분 청산을 시도합니다. 호가와 수수료를 반영해 같은 시각의 코스피200 ETF와 비교합니다. 낙폭은 청산 후 누적 손익 기준입니다.</p>'+
   (rows.length?'<div style="max-height:320px;overflow:auto">'+table(['거래일','시가 갭','첫 60분','ETF','매수 수량','총 매입액','진입 / 평균단가','청산 / 미진입 사유','손익','수익률','지수 ETF','초과'],rows)+'</div>':'<p>첫 판단을 기다리고 있습니다.</p>'));
 }
+function reentryResults(r,panel){
+ if(!r)return '';
+ const rate=x=>Number.isFinite(x)?pct(x):'—';
+ const amount=x=>'<td class="'+tone(x)+'">'+signed(x)+'</td>';
+ const rows=[['하루 1회',r.base],['첫 거래 + 재진입',r.combined],['재진입만',r.extra]].map(([name,x])=>
+  '<tr><td>'+name+'</td><td>'+x.count+'건</td><td>'+rate(x.count?100*x.wins/x.count:null)+'</td>'+amount(x.pnl)+
+  '<td>'+rate(x.count?x.capitalRet:null)+'</td><td>'+rate(x.ret)+'</td>'+amount(x.drawdown)+'</tr>');
+ const p=r.holding;
+ const history=r.history.map(t=>'<tr><td>'+stamp(t.entered)+'</td><td>'+stamp(t.closed)+'</td><td>'+safe(t.symbol)+'</td><td>'+
+  t.quantity+'주</td><td>'+money(t.paid)+'</td><td>'+money(t.received)+'</td><td>'+(t.stop?'손절':'시간 청산')+'</td>'+amount(t.pnl)+'<td>'+rate(t.ret)+'</td></tr>');
+ return panel('박스권 돌파 · 재진입 비교',
+  '<p>'+stamp(r.since)+'부터 · '+safe(r.status??'첫 거래 대기')+(r.checked?' · '+stamp(r.checked):'')+'</p>'+
+  '<p><strong>재진입으로 달라진 손익 '+(r.extra.count?signed(r.extra.pnl)+' · '+pct(r.extra.capitalRet).replace('%','%p'):'—')+'</strong></p>'+
+  table(['전략','청산','승률','실현손익','원금 수익률','매입액 대비','최대 낙폭'],rows)+
+  (p?'<p>별도 모의 보유 · '+safe(p.symbol)+' '+p.quantity+'주 · 손절 기준 '+money(Math.round(p.stop))+' · 청산 예정 '+stamp(p.exitAt)+'</p>':'')+
+  '<p class="rules">같은 첫 거래에 별도 모의 재진입 손익을 더해 비교합니다. 원금 '+money(r.principal)+' 기준이며, 비용을 반영한 청산 완료 거래만 집계합니다. 매입액 대비 수익률은 누적 순손익을 총매입액으로 나눈 값입니다. 재진입은 기존 계좌 잔액에 영향을 주지 않습니다.</p>'+
+  '<p class="rules">순이익 또는 손절 후 새 20분 박스가 형성되면 최대 100만 원으로 다시 시도합니다. 같은 방향은 직전 돌파봉 고점·거래량을 모두 넘어야 합니다. 반대 방향은 해당 ETF의 돌파를 확인합니다. 손절 0.7% · 최대 120분 보유.</p>'+
+  (history.length?'<div style="max-height:320px;overflow:auto">'+table(['재진입','청산','ETF','수량','매입액','매도대금','사유','손익','수익률'],history)+'</div>':'<p>청산된 재진입 거래가 없습니다.</p>'));
+}
 function renderScalp(){
  const s=scalpAccount,root=$('#scalp');
  if(!s?.enabled){root.textContent=s?'통합 계좌가 활성화되지 않았습니다.':'통합 모의 원장을 확인하고 있습니다.';return;}
@@ -252,6 +271,7 @@ function renderScalp(){
  root.innerHTML='<div class="metrics">'+stats.map(([label,v])=>'<article class="metric card"><div><span>'+label+'</span><strong>'+safe(v)+'</strong></div></article>').join('')+'</div>'+
  panel('원화·달러 예수금','<p>원화 <strong>'+money(s.krw??s.cash)+'</strong> · 달러 <strong>'+dollars(s.usd??0)+'</strong> ('+money(s.usdKrw??0)+') · 적용 후 누적 환전비 '+money(s.conversionFees??0)+'</p>'+
   '<p class="rules">미국 매도대금은 달러로 유지합니다. 매수 시 부족분만 환전하며 환율이 만료되면 달러를 국내 매수에 사용하지 않습니다. '+(s.usdFx?'평가 환율 '+fixed.format(s.usdFx.rate)+'원 · '+stamp(s.usdFx.checked):'')+'</p>')+
+ reentryResults(s.reentry,panel)+
  gapResults(s.gap,panel)+
  (s.box?panel('코스피200 · 장중 박스권 돌파',
  '<p>'+stamp(s.box.appliedAt)+' 전환 · 기존 원금 및 거래 이력 포함</p>'+

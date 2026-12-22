@@ -875,3 +875,71 @@ test('box clock leaves full holding window before flatten',()=>{
  assert.ok(boxWindow(start,start+380*60000,start+253*60000));
  assert.ok(!boxWindow(start,start+380*60000,start+254*60000));
 });
+
+import {boxRounds,reentryView} from '../server/scalp-ledger.mjs';
+test('box comparison uses net round trips only, including partial exits',()=>{
+ const fill=(side,quantity,cashAmount,time)=>({side,quantity,cashAmount,time,symbol:'122630',tacticalIntraday:{kind:BOX,barTime:now}});
+ const rows=[fill('BUY',3,30010,now),fill('SELL',1,10005,now+1)];
+ assert.equal(boxRounds(rows,now).length,0);
+ rows.push(fill('SELL',2,20015,now+2));
+ assert.equal(boxRounds(rows,now)[0].pnl,10);
+ assert.equal(boxRounds(rows,now+1).length,0);
+});
+for(const mode of ['same','opposite','timeLoss','profit'])test('independent box reentry '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger;
+ l.strategy=BOX;
+ let at=start+91*60000+12000,symbol='122630',price=10000,volume=300000,reads=0;
+ t.mock.timers.enable({apis:['Date'],now:at});
+ const client={async get(path,args){
+  const stamp=new Date(at).toISOString();
+  if(path==='candles'){
+   reads++;
+   return {candles:Array.from({length:31},(_,i)=>{
+    const cross=i===30&&symbol===args.symbol;
+    return {timestamp:new Date(Math.floor(at/60000)*60000-(30-i)*60000).toISOString(),currency:'KRW',volume:cross?volume:200000,
+     openPrice:price-20,lowPrice:price-40,highPrice:cross?price+5:price-10,closePrice:cross?price:price-20};
+   })};
+  }
+  if(path==='stocks')return [{symbol,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:symbol==='122630'?2:-2}];
+  if(path.endsWith('warnings'))return [];
+  if(path==='price-limits')return {lowerLimitPrice:5000,upperLimitPrice:15000,timestamp:stamp};
+  if(path==='orderbook')return {timestamp:stamp,currency:'KRW',asks:[{price:price+5,volume:5000}],bids:[{price:price-5,volume:5000}]};
+  throw Error(path);
+ }};
+ const load=async()=>new Map([[symbol,{price,time:at}]]);
+ const run=async minutes=>{
+  at+=minutes*60000;t.mock.timers.setTime(at);
+  await minuteScalp(s,client,{market:'KR',date,start,end,now:at,fx:{rate:1,from:at,until:at+60000},load,
+   peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
+ };
+ await run(0);
+ assert.equal(l.positions.length,1);
+ const timed=['timeLoss','profit'].includes(mode);
+ at+=(timed?120:1)*60000;t.mock.timers.setTime(at);
+ price=timed?(mode==='profit'?10300:10000):9900;
+ executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:at,sessionKind:'REGULAR',monitor:true,
+  quotes:await load(),books:new Map([[symbol,await client.get('orderbook')]]),fx:{rate:1,from:at,until:at+60000}});
+ assert.equal(l.positions.length,0);
+ const original=()=>structuredClone([l.trades,l.delta,l.paperOrders,l.positions,l.liquidityUsage,l.box,s.trades,s.cash]);
+ const before=original(),count=reads;
+ await run(21);assert.equal(reads,count);
+ if(mode==='same'){
+  volume=400000;price=10000;await run(1);assert.equal(l.reentry.positions.length,0);
+  volume=300000;price=10100;await run(1);assert.equal(l.reentry.positions.length,0);
+ }
+ if(mode==='opposite'){symbol='252670';price=9900;}
+ else{price=10100;volume=400000;}
+ await run(1);
+ assert.deepEqual(original(),before);
+ if(mode==='timeLoss'){assert.equal(l.reentry.trades.length,0);assert.match(l.reentry.status,/순이익 미달/);return;}
+ assert.equal(l.reentry.positions[0]?.symbol,symbol,l.reentry.status);
+ assert.equal(reentryView(l).extra.count,0);
+ const entries=l.reentry.trades.length;
+ await run(0);assert.equal(l.reentry.trades.length,entries);
+ price-=150;await run(1);
+ const r=reentryView(l);
+ assert.equal(r.base.count,1);assert.equal(r.extra.count,1);assert.ok(r.extra.pnl<0);
+ assert.equal(r.extra.pnl,l.reentry.delta);assert.equal(r.base.pnl,l.delta);
+ assert.equal(r.combined.pnl,l.delta+l.reentry.delta);
+ assert.deepEqual(original(),before);
+});

@@ -73,10 +73,83 @@ export function executeScalp(s,ctx){
  l.paperOrders=state.paperOrders.filter(o=>activeOrder(o)&&!(o.side==='BUY'&&(boxEnabled||o.tacticalIntraday?.kind===OPENING)));l.updatedAt=ctx.now;
  l.status=t.status;
 }
-async function checkBox(s,client,{market,start,end,date,now,fx,load,peer}){
+// Compare identical first fills. Group partial fills by signal, not by sell order.
+export function boxRounds(trades,since){
+ const groups=new Map();
+ for(const f of trades){
+  const t=f.tacticalIntraday;
+  if(t?.kind!==BOX||!Number.isFinite(t.barTime)||t.barTime<since)continue;
+  const key=f.symbol+':'+t.barTime;
+  if(f.side==='BUY'&&!groups.has(key))groups.set(key,{symbol:f.symbol,entered:f.time,bar:t.barTime,
+   high:t.triggerHigh,volume:t.triggerVolume,quantity:0,remaining:0,paid:0,received:0});
+  const r=groups.get(key);
+  if(!r)continue;
+  if(f.side==='BUY'){r.quantity+=f.quantity;r.remaining+=f.quantity;r.paid+=f.cashAmount;}
+  else{
+   r.remaining-=f.quantity;r.received+=f.cashAmount;
+   r.stop=!!(r.stop||t.stopTriggered);
+   if(r.remaining===0){r.closed=f.time;r.pnl=r.received-r.paid;r.ret=100*r.pnl/r.paid;}
+  }
+ }
+ return [...groups.values()].filter(r=>r.closed&&r.remaining===0);
+}
+export function reentryView(l){
+ const trial=l.reentry;
+ if(!trial)return null;
+ const base=boxRounds(l.trades,trial.since),extra=boxRounds(trial.trades,trial.since);
+ const summary=rows=>{
+  let pnl=0,peak=0,drawdown=0,paid=0,wins=0;
+  for(const r of rows){
+   paid+=r.paid;pnl+=r.pnl;if(r.pnl>0)wins++;
+   peak=Math.max(peak,pnl);drawdown=Math.min(drawdown,pnl-peak);
+  }
+  return {count:rows.length,wins,pnl,drawdown,ret:paid?100*pnl/paid:null,capitalRet:100*pnl/principal};
+ };
+ const p=trial.positions[0];
+ return {since:trial.since,principal,status:trial.status,checked:trial.checked,base:summary(base),extra:summary(extra),
+  combined:summary([...base,...extra].sort((a,b)=>a.closed-b.closed)),
+  holding:p?{symbol:p.symbol,quantity:p.quantity,stop:p.tacticalIntraday.stop,exitAt:p.tacticalIntraday.exitAt}:null,
+  history:extra.slice(-100).reverse()};
+}
+async function monitorReentry(s,client,ctx){
+ const {market,start,end,date,now,fx,load}=ctx,l=s.scalpLedger;
+ if(market!=='KR'||now<start||now>=end)return;
+ const trial=l.reentry??={since:Math.floor(now/60000)*60000,strategy:BOX,started:now,delta:0,peer:0,peerValue:0,peerStocks:0,
+  positions:[],paperOrders:[],trades:[],nextPaperOrder:0,liquidityUsage:{},costs:{commission:0,transactionTax:0,fxSpread:0,slippage:0},
+  tacticalIntraday:{enabled:true,version:l.tacticalIntraday.version,signals:{},usedSignals:{},decisions:[]}};
+ const branch={...s,adaptiveStrategy:undefined,scalpLedger:trial};
+ const note=msg=>{trial.status=msg;trial.checked=now;};
+ try{
+  // Independent cash, order sequence and depth accounting. Keep servicing exits outside the entry window.
+  if(trial.positions.length){
+   const symbol=trial.positions[0].symbol;
+   const quotes=await load(client,[symbol]);
+   const book=await client.get('orderbook',{symbol},true);
+   executeScalp(branch,{market,now:Date.now(),regularStart:start,regularEnd:end,sessionKind:'REGULAR',
+    monitor:true,quotes,books:new Map([[symbol,book]]),fx});
+   return note(trial.positions.length?'재진입 보유 · 손절 및 시간 청산 감시':'재진입 청산 완료');
+  }
+  if(l.positions.length||l.paperOrders.some(activeOrder))return note('기본 거래 청산 대기');
+  const first=boxRounds(l.trades,Math.max(start,trial.since)).at(-1);
+  if(!first||l.box?.done!==date)return note(l.box?.done===date?'오늘 비교할 첫 체결 없음':now>end-127*60000?'재진입 시간 종료':'오늘 첫 거래 체결 및 청산 대기');
+  const prev=boxRounds(trial.trades,first.closed).at(-1)??first;
+  if(!prev.stop&&prev.pnl<=0)return note('시간 청산 순이익 미달 · 당일 재진입 종료');
+  const bar=Math.floor(now/60000)*60000;
+  if(!boxWindow(start,end,bar))return note('재진입 시간 종료');
+  if(bar<Math.ceil(prev.closed/60000)*60000+21*60000)return note('청산 후 새 20분 박스 형성 대기');
+  if(trial.box?.bar===bar||now-bar<5000||now-bar>=50000)return;
+  await checkBox(branch,client,{...ctx,prior:prev});
+  note(trial.box?.reason??'재진입 조건 대기');
+ }catch(e){
+  if(e.status===401)throw e;
+  note('재진입 모의 평가 지연 · 다음 관측 재시도');
+ }
+}
+
+async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,prior=null}){
  const l=s.scalpLedger,bar=Math.floor(now/60000)*60000;
  if(market!=='KR'||!boxWindow(start,end,bar)||now-bar<5000||now-bar>=50000||
-    l.box?.done===date||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
+    (!prior&&l.box?.done===date)||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
     s.calendar?.result?.today?.date!==date||!tacticalEnabled(s)||!s.paperModel?.enabled||!s.liquidityPolicy?.enabled)return;
  const log=l.box={bar,time:now,date,reason:'박스 돌파 대기',checked:0};
  let setup,book,quotes;
@@ -88,7 +161,10 @@ async function checkBox(s,client,{market,start,end,date,now,fx,load,peer}){
    log.checked++;
    const candidate=boxSignal(rows,bar);
    if(!candidate)continue;
-   // First observed breakout only. A rejected or unfilled attempt is not chased.
+   if(prior&&symbol===prior.symbol&&!(candidate.metrics.close>prior.high&&candidate.volume>prior.volume)){
+    log.reason='직전 돌파봉 고점·거래량 초과 대기';continue;
+   }
+   // Only the primary ledger consumes the whole day on its first attempt.
    Object.assign(log,{done:date,symbol,high:candidate.high,low:candidate.low});
    const info=(await client.get('stocks',{symbols:symbol},true))?.find(x=>x.symbol===symbol);
    if(info?.status!=='ACTIVE'||info.currency!=='KRW'||!String(info.securityType).includes('ETF')||Number(info.leverageFactor)!==factor)
@@ -108,7 +184,7 @@ async function checkBox(s,client,{market,start,end,date,now,fx,load,peer}){
   log.reason='박스 돌파 자료 조회 지연';return;
  }
  if(!setup)return;
- syncPeer(s,await peer(),Date.now());
+ if(!prior)syncPeer(s,await peer(),Date.now());
  const finish=Date.now();
  if(l.peerBusy||finish>=bar+60000||!(fx?.until>finish))return log.reason='계좌·진입 시각 확인 실패';
  executeScalp(s,{market,now:finish,regularStart:start,regularEnd:end,sessionKind:'REGULAR',monitor:true,
@@ -122,6 +198,7 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
  const replaced=l?.strategy===BOX;
  if(replaced){
   await checkBox(s,client,{market,start,end,date,now,fx,load,peer});
+  await monitorReentry(s,client,{market,start,end,date,now:Date.now(),fx,load});
   if(!shared)return;
  }
  const occupied=l?.positions.some(p=>p.tacticalIntraday?.kind!==OPENING)||l?.paperOrders.some(activeOrder);
@@ -266,7 +343,7 @@ export function scalpView(kr,us){
  const total=cash+positions.reduce((n,p)=>n+p.value,0);
  const trades=merged('trades').sort((a,b)=>b.time-a.time);
  return {enabled:true,box:kr.strategy===BOX?{...kr.box,appliedAt:kr.strategyAt}:null,principal,started:kr.started,cash,krw,usd,usdKrw,usdFx:fx,
-  gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
+  reentry:reentryView(kr),gap:gapView(kr.gapTrial),conversionFees:trades.reduce((n,t)=>n+(t.wallet?t.costs.fxSpread:0),0),total,positions,orders:merged('paperOrders').filter(o=>activeOrder(o)&&o.expiresAt>Date.now()),
   trades,realized:trades.reduce((n,t)=>n+t.realized,0),markets:both.map(l=>({openings:Object.values(l.tacticalIntraday.openings??{}),batch:l.tacticalIntraday.batch,time:l.updatedAt,status:scalpStatus(l.tacticalIntraday),checkedAt:l.tacticalIntraday.checkedAt,decision:l.tacticalIntraday.decisions.at(-1)}))};
 }
 

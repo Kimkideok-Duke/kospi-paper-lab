@@ -16,7 +16,7 @@ export function boxSignal(rows,barTime){
  const turnover=a.slice(25,30).reduce((n,x)=>n+x.volume*x.close,0);
  if(!(high/low<1.012&&last.close>high&&last.close>last.open&&last.close>=last.low+.6*(last.high-last.low)&&
   last.volume>average&&turnover>=2e8))return null;
- return {high,low,average,volume:last.volume,turnover,metrics:{...openingMetrics(a.slice(1),barTime),stopPct:.007}};
+ return {high,low,average,triggerHigh:last.high,volume:last.volume,turnover,metrics:{...openingMetrics(a.slice(1),barTime),stopPct:.007}};
 }
 export function matchesBox(g,market){
  return market==='KR'&&g?.kind===BOX&&Object.hasOwn(boxPair,g.symbol)&&boxPair[g.symbol]===g.factor&&
@@ -89,7 +89,7 @@ export function openingOrder(s,ctx,version,budget){
  const order={symbol,name,type:'ETF',side:'BUY',quantity,filledQuantity:0,status:'PENDING',reference:q.price,
   limitPrice:ask,createdAt:now,expiresAt:box?m.barTime+minute:start+31*minute,executionStyle:'MARKETABLE_LIMIT',config:{...config},
   strategyVersion:version+':'+kind,source:'monitor',reason:box?'코스피200 '+(factor>0?'레버리지':'인버스 2X')+' · 20분 박스 상단 '+g.high+' 돌파 · 0.7% 손절 / 120분 청산':pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
-  tacticalIntraday:{version,kind,...(box?{boxHigh:g.high,boxLow:g.low,volumeRatio:g.volume/g.average}:{}),pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor>0?'UP':'DOWN',factor,
+  tacticalIntraday:{version,kind,...(box?{boxHigh:g.high,boxLow:g.low,triggerHigh:g.triggerHigh,triggerVolume:g.volume,volumeRatio:g.volume/g.average}:{}),pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor>0?'UP':'DOWN',factor,
    reference:ask,stop:ask*(1-m.stopPct),riskPct:m.stopPct,high:ask,exitAt:box?now+120*minute:start+150*minute,estimatedCostPct:cost}};
  if(!openingAllowed(s,order,q,now,start,end))return;
  order.id='sim:'+ctx.market+':'+(++s.nextPaperOrder);
