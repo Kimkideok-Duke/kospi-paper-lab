@@ -1,0 +1,168 @@
+{
+  "start": "2026-12-16",
+  "end": "2026-12-23",
+  "observationDates": [
+    "2026-12-17",
+    "2026-12-18",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23"
+  ],
+  "account": {
+    "start": {
+      "date": "2026-12-16",
+      "equity": 9581240
+    },
+    "end": {
+      "date": "2026-12-23",
+      "equity": 8892148
+    },
+    "sessions": [
+      {
+        "date": "2026-12-17",
+        "equity": 9398625
+      },
+      {
+        "date": "2026-12-18",
+        "equity": 9419249
+      },
+      {
+        "date": "2026-12-21",
+        "equity": 9315693
+      },
+      {
+        "date": "2026-12-22",
+        "equity": 8963987
+      },
+      {
+        "date": "2026-12-23",
+        "equity": 8892148
+      }
+    ],
+    "equityChangePct": -7.192096221365918,
+    "closeSampleMaxDrawdownPct": -7.192096221365918
+  },
+  "kospi": {
+    "source": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=6000&requestType=0&symbol=KOSPI",
+    "observations": [
+      {
+        "date": "2026-12-16",
+        "open": 4883.31,
+        "high": 5079.62,
+        "low": 4862.12,
+        "close": 5039.69,
+        "volume": 252765
+      },
+      {
+        "date": "2026-12-17",
+        "open": 5192.3,
+        "high": 5192.3,
+        "low": 5103.24,
+        "close": 5153.66,
+        "volume": 211023
+      },
+      {
+        "date": "2026-12-18",
+        "open": 5145.57,
+        "high": 5236.44,
+        "low": 5113.76,
+        "close": 5150.48,
+        "volume": 227718
+      },
+      {
+        "date": "2026-12-21",
+        "open": 5212.94,
+        "high": 5305.79,
+        "low": 5156.03,
+        "close": 5290.34,
+        "volume": 207619
+      },
+      {
+        "date": "2026-12-22",
+        "open": 5261.63,
+        "high": 5289.79,
+        "low": 5152.49,
+        "close": 5173.41,
+        "volume": 169452
+      },
+      {
+        "date": "2026-12-23",
+        "open": 5200.64,
+        "high": 5312.77,
+        "low": 5177.49,
+        "close": 5223.44,
+        "volume": 207095
+      }
+    ],
+    "priceReturnPct": 3.6460575948123797,
+    "closeSampleMaxDrawdownPct": -2.210254917453325
+  },
+  "etf069500": {
+    "source": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=6000&requestType=0&symbol=069500",
+    "retrievedAt": "2026-12-23T23:42:00.357Z",
+    "observations": [
+      {
+        "date": "2026-12-16",
+        "open": 75980,
+        "high": 79000,
+        "low": 75250,
+        "close": 78300,
+        "volume": 18004699
+      },
+      {
+        "date": "2026-12-17",
+        "open": 80825,
+        "high": 80925,
+        "low": 79375,
+        "close": 80220,
+        "volume": 14815937
+      },
+      {
+        "date": "2026-12-18",
+        "open": 80210,
+        "high": 81695,
+        "low": 79565,
+        "close": 80075,
+        "volume": 18134196
+      },
+      {
+        "date": "2026-12-21",
+        "open": 81245,
+        "high": 82845,
+        "low": 80175,
+        "close": 82410,
+        "volume": 18720882
+      },
+      {
+        "date": "2026-12-22",
+        "open": 81950,
+        "high": 82475,
+        "low": 79885,
+        "close": 80160,
+        "volume": 15979596
+      },
+      {
+        "date": "2026-12-23",
+        "open": 80720,
+        "high": 82630,
+        "low": 80325,
+        "close": 80785,
+        "volume": 19821412
+      }
+    ],
+    "priceReturnPct": 3.1736909323116125,
+    "closeSampleMaxDrawdownPct": -2.730251183108845
+  },
+  "limitations": [
+    "Retrospective descriptive comparison of actual main account close valuations; not the target/cost gate counterfactual or a fixed strategy replay.",
+    "Account uses separately audited integrated KRX/NXT closes; public benchmark daily close basis can differ.",
+    "Current source daily close price returns do not verify ETF trade execution, fees, taxes, distributions or total-return reinvestment. No benchmark orders were generated.",
+    "No causal attribution to the gate or comparison with the owner real account.",
+    "Drawdown is computed from six daily close samples including the initial close; intraday maxima, gaps between snapshots and liquidation execution are not reproduced."
+  ],
+  "gapToKospiPricePp": -10.838153816178298,
+  "gapToEtfPricePp": -10.36578715367753,
+  "intradayDrawdownVerified": false,
+  "gateCounterfactual": false,
+  "totalReturnBenchmarkVerified": false
+}
