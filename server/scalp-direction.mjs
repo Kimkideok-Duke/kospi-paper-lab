@@ -23,29 +23,30 @@ export function matchesBox(g,market){
   g.metrics?.stopPct===.007&&g.metrics.close>g.high&&g.high>=g.low&&g.low>0&&g.high/g.low<1.012&&g.volume>g.average&&g.turnover>=2e8;
 }
 
-// The downside overlay is authorized only inside the independent KR trial.
+// The comparison retains the original thresholds. The primary ledger uses the relaxed set.
 const volume=rows=>rows.reduce((n,x)=>n+x.volume,0);
 const averagePrice=rows=>rows.reduce((n,x)=>n+x.close*x.volume,0)/volume(rows);
 function completed(rows,bar){
  return rows.length===31&&rows.every((x,i)=>x.time===bar-(30-i)*minute&&x.volume>0&&x.close>0);
 }
-export function fallingMarket(rows,bar,open){
+export function fallingMarket(rows,bar,open,primary=false){
  const a=rows.slice(-31),price=a.at(-1)?.close;
  if(!completed(a,bar)||!(Number.isFinite(open)&&open>0))return null;
  const day=price/open-1,recent=price/a[15].close-1;
- return {day,recent,bar,falling:day<=-.01+1e-10&&recent<=-.0025+1e-10&&price<averagePrice(a)};
+ return {day,recent,bar,primary,falling:day<=(primary?-.005:-.01)+1e-10&&recent<=(primary?-.0015:-.0025)+1e-10&&price<averagePrice(a)};
 }
 export function inverseImpulse(rows,bar,market){
  const a=rows.slice(-31),x=a.at(-1);
  if(!market?.falling||market.bar!==bar||!completed(a,bar))return null;
  const recent=a.slice(-5),prior=a.slice(-15,-5),metrics=openingMetrics(a.slice(1),bar);
  if(!(x.close>x.open&&x.close>a[29].close&&x.close>=x.low+.6*(x.high-x.low)&&
-  x.close>=a[25].close*1.003&&x.close>averagePrice(a)&&2*volume(recent)>=volume(prior)&&metrics.turnover5>=2e8))return null;
- return {kind:BOX,inverseTrial:true,symbol:'114800',factor:-1,market,metrics:{...metrics,stopPct:.007}};
+  x.close>=a[25].close*(market.primary?1.002:1.003)&&x.close>averagePrice(a)&&2*volume(recent)>=volume(prior)&&metrics.turnover5>=2e8))return null;
+ return {kind:BOX,...(market.primary?{primaryInverse:true}:{inverseTrial:true}),symbol:'114800',factor:-1,market,metrics:{...metrics,stopPct:.007}};
 }
 export function eligibleBox(s,g,market){
- if(!s.inverseTrial)return matchesBox(g,market);
- return !!(market==='KR'&&g?.kind===BOX&&g.inverseTrial&&g.symbol==='114800'&&g.factor===-1&&
+ if(!s.inverseTrial&&!g?.primaryInverse)return matchesBox(g,market);
+ const route=s.inverseTrial?g?.inverseTrial&&!g?.market?.primary:g?.primaryInverse&&g?.market?.primary&&!g?.inverseTrial;
+ return !!(market==='KR'&&g?.kind===BOX&&route&&g.symbol==='114800'&&g.factor===-1&&
   g.market?.falling&&g.market.bar===g.metrics?.barTime&&g.metrics?.stopPct===.007);
 }
 
@@ -84,7 +85,7 @@ export function openingAllowed(s,o,q,now,start,end){
   return !!(s.minuteScalp&&s.boxEnabled&&s.liquidityPolicy?.enabled&&eligibleBox(s,g,s.regimeAllocation?.market)&&
    g.symbol===o.symbol&&o.type==='ETF'&&g.start===start&&boxWindow(start,end,g.metrics.barTime)&&
    g.metrics.barTime===Math.floor(now/minute)*minute&&tradeQuoteFresh(q,now,start)&&
-   (s.inverseTrial||q.price>g.high&&o.limitPrice>g.high)&&Math.abs(q.price/g.metrics.close-1)<=.003&&
+   (s.inverseTrial||g.primaryInverse||q.price>g.high&&o.limitPrice>g.high)&&Math.abs(q.price/g.metrics.close-1)<=.003&&
    g.lower<q.price&&q.price<g.upper&&g.lower<o.limitPrice&&o.limitPrice<g.upper&&
    !(s.eventWatch?.blocks?.[o.symbol]?.until>now)&&!(s.manualSaleBlocks?.[o.symbol]?.until>now));
  }
@@ -114,8 +115,8 @@ export function openingOrder(s,ctx,version,budget){
  if(!(quantity>0))return;
  const order={symbol,name,type:'ETF',side:'BUY',quantity,filledQuantity:0,status:'PENDING',reference:q.price,
   limitPrice:ask,createdAt:now,expiresAt:box?m.barTime+minute:start+31*minute,executionStyle:'MARKETABLE_LIMIT',config:{...config},
-  strategyVersion:version+':'+kind,source:'monitor',reason:s.inverseTrial?'하락장 1배 인버스 비교 · 0.7% 손절 / 120분 청산':box?'코스피200 '+(factor>0?'레버리지':'인버스 2X')+' · 20분 박스 상단 '+g.high+' 돌파 · 0.7% 손절 / 120분 청산':pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
-  tacticalIntraday:{version,kind,...(s.inverseTrial?{inverseTrial:true,market:g.market}:box?{boxHigh:g.high,boxLow:g.low,triggerHigh:g.triggerHigh,triggerVolume:g.volume,volumeRatio:g.volume/g.average}:{}),pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor>0?'UP':'DOWN',factor,
+  strategyVersion:version+':'+kind,source:'monitor',reason:g.primaryInverse?'하락장 1배 인버스 · 0.7% 손절 / 120분 청산':s.inverseTrial?'하락장 1배 인버스 비교 · 0.7% 손절 / 120분 청산':box?'코스피200 '+(factor>0?'레버리지':'인버스 2X')+' · 20분 박스 상단 '+g.high+' 돌파 · 0.7% 손절 / 120분 청산':pair.label+' 개장 30분 '+(g.change*100).toFixed(2)+'% · '+(factor===1?'상승 ETF':'인버스')+' · 변동성 손절/개장 150분 청산',
+  tacticalIntraday:{version,kind,...(g.primaryInverse?{primaryInverse:true,market:g.market}:s.inverseTrial?{inverseTrial:true,market:g.market}:box?{boxHigh:g.high,boxLow:g.low,triggerHigh:g.triggerHigh,triggerVolume:g.volume,volumeRatio:g.volume/g.average}:{}),pair:g.pair,indexChange:g.change,barTime:m.barTime,direction:factor>0?'UP':'DOWN',factor,
    reference:ask,stop:ask*(1-m.stopPct),riskPct:m.stopPct,high:ask,exitAt:box?now+120*minute:start+150*minute,estimatedCostPct:cost}};
  if(!openingAllowed(s,order,q,now,start,end))return;
  order.id='sim:'+ctx.market+':'+(++s.nextPaperOrder);

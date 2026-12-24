@@ -973,7 +973,7 @@ for(const mode of ['same','opposite','timeLoss','profit'])test('independent box 
 });
 
 import {inverseView} from '../server/scalp-ledger.mjs';
-for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','simultaneous'])test('independent 1x inverse trial '+mode,async t=>{
+for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','simultaneous','relaxed','tooWeak'])test('independent 1x inverse trial '+mode,async t=>{
  const {s}=paired(),l=s.scalpLedger;
  l.strategy=BOX;
  let at=start+91*60000+12000,price=10000,reads=0;
@@ -986,7 +986,7 @@ for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','
    return {candles:Array.from({length:31},(_,i)=>{
     const time=args.before?start+(1+i)*60000:Math.floor(at/60000)*60000-(30-i)*60000;
     const bull=args.symbol==='122630'&&['base','simultaneous'].includes(mode);
-    const close=idx?(args.before||mode==='flat'?10000:9900-3*i):inv?9790+i*7:bull&&i===30?10000:9960;
+    const close=idx?(args.before||mode==='flat'?10000:mode==='relaxed'?9980-2*i:9900-3*i):inv?mode==='relaxed'?9850+i*5:mode==='tooWeak'?9910+i*3:9790+i*7:bull&&i===30?10000:9960;
     return {timestamp:new Date(time-(mode==='stale'&&inv?60000:0)).toISOString(),currency:'KRW',
      volume:inv&&mode==='weak'&&i>25?100000:bull&&i===30?400000:200000,
      openPrice:args.before?10000:close-5,lowPrice:close-10,highPrice:close+2,closePrice:close};
@@ -1010,27 +1010,49 @@ for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','
  await run(0);
  const trial=l.inverseStudy;
  assert.equal(reads,mode==='base'?0:2);
- if(mode!=='simultaneous')assert.deepEqual(snapshot(),before);
+ const primary=['stop','time','simultaneous','relaxed'].includes(mode);
+ if(!primary)assert.deepEqual(snapshot(),before);
+ else{
+  assert.deepEqual(snapshot().slice(0,3),before.slice(0,3));
+  assert.equal(l.positions[0]?.symbol,'114800');
+  assert.equal(l.positions[0].tacticalIntraday.primaryInverse,true);
+  assert.equal(l.positions[0].quantity,99);
+  assert.equal(l.box.done,date);
+  assert.equal(l.positions[0].tacticalIntraday.stop,10005*.993);
+  assert.ok(l.delta<0&&l.delta>=-1000000);
+ }
+ if(mode==='relaxed'){
+  assert.equal(trial.trades.length,0);
+  await run(1);assert.equal(l.trades.length,1);
+  return;
+ }
  assert.equal(l.reentry.trades.length,0);
  if(!['stop','time','simultaneous'].includes(mode)){assert.equal(trial.trades.length,0);return;}
  assert.equal(trial.positions[0]?.symbol,'114800',trial.status);
  assert.equal(trial.positions[0].quantity,99);
  assert.ok(-trial.delta<=1e6&&trial.delta<0);
  assert.equal(inverseView(l).pending,1);
+ const afterPrimary=snapshot();
  price=mode==='stop'?9900:10200;
  await run(mode==='stop'?1:120);
  assert.equal(trial.positions.length,0);
  if(mode==='simultaneous'){
-  assert.equal(l.positions[0].symbol,'122630');
+  assert.equal(l.positions[0].symbol,'114800');
   assert.equal(inverseView(l).combined.count,0);
   return;
  }
+ assert.deepEqual(snapshot(),afterPrimary);
+ executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:at,sessionKind:'REGULAR',monitor:true,
+  quotes:new Map([['114800',{time:at,price}]]),books:new Map([['114800',await client.get('orderbook',{})]]),fx:{rate:1,from:at,until:at+60000}});
+ assert.equal(l.positions.length,0);
+ assert.equal(l.trades.length,2);
+ assert.match(l.trades.at(-1).reason,mode==='stop'?/손절/:/시간 청산/);
  const view=inverseView(l);
  assert.equal(view.inverse.pnl,trial.delta);assert.equal(view.combined.pnl,trial.delta);
- assert.equal(view.base.count,0);assert.equal(view.history[0].delta,trial.delta);
+ assert.equal(view.base.count,1);assert.equal(view.history[0].delta,trial.delta-l.delta);
  assert.equal(view.inverse.wins,mode==='time'?1:0);
  await run(1);assert.equal(trial.trades.length,2);
- assert.deepEqual(snapshot(),before);
+ assert.equal(l.trades.length,2);
 });
 test('1x comparison replaces a same-day primary fill, and carries earlier shared results once',()=>{
  const fill=(barTime,side,cashAmount,symbol='122630')=>({symbol,time:barTime,quantity:1,side,cashAmount,tacticalIntraday:{kind:BOX,barTime}});
