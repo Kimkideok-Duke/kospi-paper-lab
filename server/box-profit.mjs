@@ -22,3 +22,26 @@ export function boxProfitSignal({rows,index,bar,entryBar,price,factor,stage=0}){
  if(stage===1&&c.close<c.open&&c.volume>=2*volume(a.slice(-6,-1))/5&&
     c.close<vwap(a.slice(-30))&&a.at(-2).close<vwap(a.slice(-31,-1)))return {bar,step:2};
 }
+
+// KODEX 200 session VWAP proxy, weighted by each completed minute's volume.
+export function inverseProfitSignal({rows,index,start,bar,entryBar,price,stage=0,filledBar}){
+ const elapsed=(bar-entryBar)/minute,count=(bar-start)/minute;
+ if(!Number.isInteger(elapsed)||elapsed<2||elapsed>=120||entryBar<start||count<10||
+    !(price>0)||!complete(index,count,bar))return;
+ const held=rows.slice(-elapsed);
+ if(!complete(held,elapsed,bar)||held.at(-1).close<=price*1.0013)return;
+ const above=n=>{const a=index.slice(0,index.length-n);return a.at(-1).close>vwap(a);};
+ if(!above(0)||!above(1))return;
+ if(stage===0){
+  if(above(2)||Math.max(...held.map(r=>r.high))<price*1.005)return;
+  const surge=[index.length-2,index.length-1].some(i=>index[i].close>index[i].open&&
+   index[i].volume>=1.5*volume(index.slice(i-5,i))/5);
+  if(surge)return {bar,step:1};
+ }
+ if(stage===1&&filledBar>entryBar&&bar>=filledBar+5*minute){
+  const low=a=>Math.min(...a.map(r=>r.low)),last=index.at(-1).close;
+  if(low(index.slice(-5))>low(index.slice(-10,-5))&&
+     last>Math.max(...index.slice(-6,-1).map(r=>r.high))&&last>=index.at(-6).close*1.0015)
+   return {bar,step:2};
+ }
+}

@@ -337,8 +337,11 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
     const {step,bar}=t.profitSignal;
     const quantity=Math.floor(p.quantity/(step===1?4:2));
     if(bar===Math.floor(now/MIN)*MIN&&step===(t.profitStage??0)+1&&quantity>0&&
-      (step===2||bid>t.reference*1.0013&&netSale({...p,quantity},bid)>Math.round(p.costKrw*quantity/p.quantity))){
-     sell(p,label+(step===1?' 고점 정체·거래량 감소 25% 익절':' VWAP 하회·음봉 거래량 2배 잔량 50% 청산'),null,{step,quantity,bid});
+      (step===2&&!t.primaryInverse||bid>t.reference*1.0013&&netSale({...p,quantity},bid)>Math.round(p.costKrw*quantity/p.quantity))){
+     const reason=t.primaryInverse
+      ?(step===1?' 지수 당일 VWAP 회복·거래량 증가 25% 익절':' 지수 저점 상승·고점 돌파 잔량 50% 익절')
+      :(step===1?' 고점 정체·거래량 감소 25% 익절':' VWAP 하회·음봉 거래량 2배 잔량 50% 청산');
+     sell(p,label+reason,null,{step,quantity,bid});
     }
    }
    continue;

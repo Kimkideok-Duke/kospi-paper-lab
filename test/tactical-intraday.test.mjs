@@ -973,7 +973,7 @@ for(const mode of ['same','opposite','timeLoss','profit'])test('independent box 
 });
 
 import {inverseView} from '../server/scalp-ledger.mjs';
-for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','simultaneous','relaxed','tooWeak'])test('independent 1x inverse trial '+mode,async t=>{
+for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','simultaneous','relaxed','recover','tooWeak'])test('independent 1x inverse trial '+mode,async t=>{
  const {s}=paired(),l=s.scalpLedger;
  l.strategy=BOX;
  let at=start+91*60000+12000,price=10000,reads=0;
@@ -986,7 +986,7 @@ for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','
    return {candles:Array.from({length:31},(_,i)=>{
     const time=args.before?start+(1+i)*60000:Math.floor(at/60000)*60000-(30-i)*60000;
     const bull=args.symbol==='122630'&&['base','simultaneous'].includes(mode);
-    const close=idx?(args.before||mode==='flat'?10000:mode==='relaxed'?9980-2*i:9900-3*i):inv?mode==='relaxed'?9850+i*5:mode==='tooWeak'?9910+i*3:9790+i*7:bull&&i===30?10000:9960;
+    const close=idx?(args.before||mode==='flat'?10000:['relaxed','recover'].includes(mode)?9980-2*i:9900-3*i):inv?['relaxed','recover'].includes(mode)?9850+i*5:mode==='tooWeak'?9910+i*3:9790+i*7:bull&&i===30?10000:9960;
     return {timestamp:new Date(time-(mode==='stale'&&inv?60000:0)).toISOString(),currency:'KRW',
      volume:inv&&mode==='weak'&&i>25?100000:bull&&i===30?400000:200000,
      openPrice:args.before?10000:close-5,lowPrice:close-10,highPrice:close+2,closePrice:close};
@@ -1010,7 +1010,7 @@ for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','
  await run(0);
  const trial=l.inverseStudy;
  assert.equal(reads,mode==='base'?0:2);
- const primary=['stop','time','simultaneous','relaxed'].includes(mode);
+ const primary=['stop','time','simultaneous','relaxed','recover'].includes(mode);
  if(!primary)assert.deepEqual(snapshot(),before);
  else{
   assert.deepEqual(snapshot().slice(0,3),before.slice(0,3));
@@ -1021,6 +1021,38 @@ for(const mode of ['stop','time','flat','stale','weak','wrong','spread','base','
   assert.equal(l.positions[0].tacticalIntraday.stop,10005*.993);
   assert.ok(l.delta<0&&l.delta>=-1000000);
  }
+  if(mode==='recover'){
+   let pages=0;
+   const feed={async get(path,args){
+    assert.equal(path,'candles');
+    const index=args.symbol==='069500';
+    if(args.before)pages++;
+    const last=Math.floor(((args.before?Date.parse(args.before)-60000:at)-start)/60000);
+    return {candles:Array.from({length:Math.min(last,200)},(_,i)=>{
+     const m=last-Math.min(last,200)+1+i;
+     const close=index?(m<200?10000:m<206?10020:10050):10060;
+     return {timestamp:new Date(start+m*60000).toISOString(),currency:'KRW',
+      volume:m===200?160:100,openPrice:close-1,lowPrice:close-2,highPrice:close+2,closePrice:close};
+    })};
+   }};
+   const scan=async minutes=>{
+    at+=minutes*60000;t.mock.timers.setTime(at);
+    await minuteScalp(s,feed,{market:'KR',date,start,end,now:at});
+   };
+   const tick=bid=>executeScalp(s,{market:'KR',regularStart:start,regularEnd:end,now:at,sessionKind:'REGULAR',monitor:true,
+    quotes:new Map([['114800',{time:at,price:bid}]]),books:new Map([['114800',{currency:'KRW',timestamp:new Date(at).toISOString(),
+     asks:[{price:bid+5,volume:5000}],bids:[{price:bid,volume:5000}]}]]),fx:{rate:1,from:at,until:at+60000}});
+   await scan(110);assert.equal(pages,1);
+   tick(10060);tick(10060);assert.equal(l.positions[0].quantity,75);
+   assert.match(l.trades.at(-1).reason,/VWAP/);
+   await scan(5);tick(10010);assert.equal(l.positions[0].quantity,75);
+   tick(10040);assert.equal(l.positions[0].quantity,38);
+   assert.match(l.trades.at(-1).reason,/저점 상승/);
+   tick(9900);assert.equal(l.positions.length,0);
+   assert.equal(boxRounds(l.trades,0).length,1);
+   assert.equal(trial.trades.length,0);
+   return;
+  }
  if(mode==='relaxed'){
   assert.equal(trial.trades.length,0);
   await run(1);assert.equal(l.trades.length,1);
@@ -1088,4 +1120,17 @@ test('box reversal requires both VWAP closes and double volume on a red candle a
  assert.equal(boxProfitSignal({...x,stage:2}),undefined);
  rows.at(-2).close=10000;
  assert.equal(boxProfitSignal(x),undefined);
+});
+
+import {inverseProfitSignal} from '../server/box-profit.mjs';
+test('inverse recovery requires session coverage, two closes, a volume surge and a prior profit peak',()=>{
+ const index=Array.from({length:100},(_,i)=>({time:(i+1)*60000,volume:i===98?150:100,close:i<98?10000:10020,open:10000}));
+ const rows=index.slice(-9).map(r=>({...r,high:10050,close:10030}));
+ const x={rows,index,start:0,bar:100*60000,entryBar:91*60000,price:10000};
+ assert.equal(inverseProfitSignal(x).step,1);
+ assert.equal(inverseProfitSignal({...x,index:index.slice(1)}),undefined);
+ assert.equal(inverseProfitSignal({...x,rows:rows.slice(1)}),undefined);
+ assert.equal(inverseProfitSignal({...x,price:10005}),undefined);
+ index[98].volume=149;assert.equal(inverseProfitSignal(x),undefined);
+ index[98].volume=150;index[99].close=9999;assert.equal(inverseProfitSignal(x),undefined);
 });

@@ -1,4 +1,4 @@
-import {boxProfitSignal} from './box-profit.mjs';
+import {boxProfitSignal,inverseProfitSignal} from './box-profit.mjs';
 
 import {gapView} from './gap-trial.mjs';
 import {walletFor,usdMark} from './scalp-wallet.mjs';
@@ -14,15 +14,25 @@ import {MODEL,RUNNER} from './momentum-entry.mjs';
 
 async function reviewBoxProfit(l,client,{market,start,end,now}){
  const p=l.positions[0],t=p?.tacticalIntraday,bar=Math.floor(now/60000)*60000;
- if(market!=='KR'||t?.kind!==BOX||t.inverseTrial||p.symbol!=='122630'||boxPair[p.symbol]!==t.factor||
-    !(t.barTime>=start&&bar>=t.barTime+4*60000&&now<t.exitAt&&now<end-300000)||
+ const inverse=p?.symbol==='114800'&&t?.primaryInverse&&t.factor===-1;
+ if(market!=='KR'||t?.kind!==BOX||t.inverseTrial||(!inverse&&(p.symbol!=='122630'||boxPair[p.symbol]!==t.factor))||
+    !(t.barTime>=start&&bar>=t.barTime+(inverse?2:4)*60000&&now<t.exitAt&&now<end-300000)||
     t.stopTriggered||t.profitStage===2||t.profitChecked===bar||now-bar<5000||l.paperOrders.some(activeOrder))return;
  t.profitChecked=bar;
  delete t.profitSignal;
  try{
   const read=async(symbol,count)=>rowsOf(await client.get('candles',{symbol,interval:'1m',count,adjusted:false}),start,bar);
-  const rows=await read(p.symbol,200),index=await read('069500',61);
-  const signal=boxProfitSignal({rows,index,bar,entryBar:t.barTime,price:t.reference,factor:t.factor,stage:t.profitStage});
+  const rows=await read(p.symbol,200);
+  if(inverse&&!(rows.at(-1)?.close>t.reference*1.0013))return;
+  let index=await read('069500',inverse?200:61);
+  if(inverse&&index.length&&index[0].time>start+60000&&index.at(-1).time===bar){
+   const before=new Date(index[0].time).toISOString();
+   const prior=await client.get('candles',{symbol:'069500',interval:'1m',count:200,before,adjusted:false});
+   index=[...rowsOf(prior,start,index[0].time-60000,'KRW'),...index];
+  }
+  const evaluate=inverse?inverseProfitSignal:boxProfitSignal;
+  const signal=evaluate({rows,index,start,bar,entryBar:t.barTime,price:t.reference,factor:t.factor,
+   stage:t.profitStage,filledBar:t.profitFilledBar});
   if(signal&&Date.now()<bar+60000)t.profitSignal=signal;
  }catch(e){
   if(e.status===401)throw e;
@@ -92,7 +102,7 @@ export function executeScalp(s,ctx){
  for(const o of state.paperOrders.filter(o=>o.boxProfitStep)){
   if(activeOrder(o))o.status='CANCELED';
   const t=state.positions.find(p=>p.symbol===o.symbol)?.tacticalIntraday;
-  if(t&&o.filledQuantity>0){t.profitStage=o.boxProfitStep;delete t.profitSignal;}
+  if(t&&o.filledQuantity>0){t.profitStage=o.boxProfitStep;if(t.primaryInverse)t.profitFilledBar=Math.floor(ctx.now/60000)*60000;delete t.profitSignal;}
  }
  l.delta+=state.cash-wallet.marked-cash;
  l.usdFlow=wallet.usd-(l.peerUsd??0);
