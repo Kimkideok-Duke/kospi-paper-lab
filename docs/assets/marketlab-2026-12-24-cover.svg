@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720">
+<rect width="1280" height="720" fill="#0b1424"/>
+<text x="76" y="90" font-size="24" fill="#69d6c1" font-weight="700">MARKETLAB / DEVELOPMENT 22</text>
+<text x="76" y="220" font-size="49" fill="#f3f6ff">하락장 진입을 넓히고,</text>
+<text x="76" y="290" font-size="47" fill="#f3f6ff">지수 반전에서 나누어 팔다</text>
+<text x="76" y="366" font-size="24" fill="#a8bad4">1배 인버스 기본 진입 · 당일 누적 평균가 · 단계별 실제 체결</text>
+<rect x="76" y="425" width="1128" height="142" rx="22" fill="#192740"/>
+<text x="106" y="477" font-size="26" fill="#69d6c1" font-weight="700">기본과 비교의 조건을 나누고, 보호 청산을 먼저</text>
+<text x="106" y="529" font-size="24" fill="#f3f6ff">완료봉 확인 → 비용 후 이익 → 25% / 잔량 50%</text>
+<text x="76" y="648" font-size="22" fill="#a8bad4">2026.12.24 소스 변경 · 모의 구현 설명 / 독립 수익성·장중 체결 미검증</text>
+</svg>

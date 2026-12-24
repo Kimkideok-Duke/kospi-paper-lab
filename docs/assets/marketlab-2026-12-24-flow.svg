@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1340">
+<rect width="1280" height="1340" fill="#0b1424"/>
+<text x="70" y="80" font-size="36" fill="#f3f6ff" font-weight="700">하락장 신호와 지수 회복을 나누어 본다</text>
+<text x="70" y="128" font-size="22" fill="#a8bad4">통합 단타의 국내 기본 원장 / 12월 24일 구현 · 수익 그래프 아님</text>
+<rect x="70" y="169" width="550" height="240" rx="20" fill="#192740"/>
+<text x="100" y="216" font-size="26" fill="#69d6c1" font-weight="700">기본 / 1배 인버스 우선</text>
+<text x="100" y="266" font-size="23" fill="#f3f6ff">지수 시가 대비 −0.5% 이하</text>
+<text x="100" y="309" font-size="23" fill="#f3f6ff">최근 15분 −0.15% 이하</text>
+<text x="100" y="352" font-size="23" fill="#f3f6ff">인버스 5분 +0.2% · 거래량·양봉</text>
+<text x="100" y="389" font-size="20" fill="#a8bad4">신호 없으면 기존 박스 돌파 검토</text>
+<rect x="650" y="169" width="560" height="240" rx="20" fill="#192740"/>
+<text x="680" y="216" font-size="26" fill="#69d6c1" font-weight="700">별도 비교 / 기존 강한 하락</text>
+<text x="680" y="266" font-size="23" fill="#f3f6ff">지수 −1% / 15분 −0.25% 이하</text>
+<text x="680" y="309" font-size="23" fill="#f3f6ff">인버스 5분 +0.3% · 기존 조건</text>
+<text x="680" y="352" font-size="23" fill="#f3f6ff">기본이 먼저면 그 체결 공유</text>
+<text x="680" y="389" font-size="20" fill="#a8bad4">같은 회차 분봉 재사용 / 원장별 판정</text>
+<rect x="70" y="449" width="1140" height="126" rx="20" fill="#192740"/>
+<text x="100" y="496" font-size="25" fill="#f3f6ff" font-weight="700">공통 진입·보호 경계</text>
+<text x="100" y="544" font-size="23" fill="#a8bad4">하루 첫 시도 1회 · 최대 100만 원 · 비용/호가 · 0.7% 손절 / 120분 청산</text>
+<line x1="640" y1="575" x2="640" y2="618" stroke="#69d6c1" stroke-width="3"/>
+<rect x="70" y="618" width="1140" height="229" rx="20" fill="#183832"/>
+<text x="100" y="665" font-size="27" fill="#69d6c1" font-weight="700">1단계 / 국내 기본 114800 보유의 25%</text>
+<text x="100" y="716" font-size="23" fill="#f3f6ff">인버스 +0.5% 상승 이력 → 지수의 당일 누적 분봉 가중평균 회복</text>
+<text x="100" y="763" font-size="23" fill="#f3f6ff">위로 넘어 2봉 유지 · 양봉 거래량이 직전 5분 평균의 1.5배 이상</text>
+<text x="100" y="811" font-size="22" fill="#a8bad4">현재 호가에서 비용 후 이익 확인 · 실제 첫 체결로 단계 전환</text>
+<line x1="640" y1="847" x2="640" y2="890" stroke="#69d6c1" stroke-width="3"/>
+<rect x="70" y="890" width="1140" height="230" rx="20" fill="#183832"/>
+<text x="100" y="937" font-size="27" fill="#69d6c1" font-weight="700">2단계 / 남은 수량의 50%</text>
+<text x="100" y="988" font-size="23" fill="#f3f6ff">첫 체결분 +5분 뒤 · 지수 5분 저점 상승 / 직전 5분 고점 돌파</text>
+<text x="100" y="1035" font-size="23" fill="#f3f6ff">지수 5분 +0.15% 이상 · 누적 평균가 위 · 비용 후 이익 다시 확인</text>
+<text x="100" y="1084" font-size="22" fill="#a8bad4">수량 정수 내림 · 미체결 잔량 취소 · 손절·시간 청산 우선</text>
+<rect x="70" y="1160" width="1140" height="100" rx="20" fill="#192740"/>
+<text x="100" y="1203" font-size="23" fill="#a8bad4">장 시작부터 완료봉이 빠지면 분할 보류 / 임의 보간·짧은 평균 대체 없음</text>
+<text x="100" y="1240" font-size="21" fill="#a8bad4">개별 체결 전체의 공식 VWAP이 아닌 분봉 종가×거래량 근사값</text>
+<text x="70" y="1302" font-size="20" fill="#a8bad4">프로젝트 자체 제작 SVG / 실제 개인 계좌·거래·가격 기록 미사용</text>
+</svg>
