@@ -1,0 +1,224 @@
+{
+  "date": "2026-12-29",
+  "observationMarketDate": "2026-12-28",
+  "sourceCommit": "99dce92b62158a8ce83da8c10d62dfdbc87902c7",
+  "checkedAt": "2026-12-28T23:46:10.478Z",
+  "descriptiveOnly": true,
+  "promote": false,
+  "newHypotheses": 0,
+  "newCandidateExperiments": 0,
+  "accountReplay": false,
+  "independentExecutionValidation": false,
+  "accountReturn": null,
+  "benchmarkExcessReturn": null,
+  "completedCostGateObservation": {
+    "unchanged": true,
+    "windowEndMarketDate": "2026-12-23",
+    "source": "2026-12-25-entry-gates-forward.json",
+    "extended": false,
+    "reclassified": false
+  },
+  "KR": {
+    "main": {
+      "buyOrders": 9,
+      "addOrders": 1,
+      "addExplicitCosts": 34,
+      "fills": 25,
+      "orders": 17,
+      "missingOrderLinks": 0,
+      "buyInitialFills": 15,
+      "buyAddFills": 1,
+      "completedTrips": 8,
+      "winTrips": 4,
+      "lossTrips": 4,
+      "closedRealized": 26956,
+      "closedExplicitCosts": 47624,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 47658,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "MOMENTUM_DIP": {
+          "trips": 2,
+          "realized": -21334
+        },
+        "MOMENTUM_FAST": {
+          "trips": 2,
+          "realized": 50595
+        },
+        "RELATIVE_HIGH": {
+          "trips": 4,
+          "realized": -2305
+        }
+      },
+      "profitSliceOrderVerifiedFills": 0,
+      "sellReasonGroups": {
+        "other": {
+          "fills": 5,
+          "orders": 4,
+          "realized": 75566
+        },
+        "stop": {
+          "fills": 4,
+          "orders": 4,
+          "realized": -48610
+        }
+      },
+      "afterDayOpenLots": 1,
+      "reviewStatus": "final",
+      "auditStatus": "complete",
+      "valuationStatus": "complete"
+    },
+    "separateScalp": {
+      "buyOrders": 1,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 5,
+      "orders": 4,
+      "missingOrderLinks": 5,
+      "buyInitialFills": 1,
+      "buyAddFills": 0,
+      "completedTrips": 1,
+      "winTrips": 0,
+      "lossTrips": 1,
+      "closedRealized": -2439,
+      "closedExplicitCosts": 294,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 294,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "KOSPI_BOX_120_V1": {
+          "trips": 1,
+          "realized": -2439
+        }
+      },
+      "profitSliceOrderVerifiedFills": null,
+      "sellReasonGroups": {
+        "slice-25": {
+          "fills": 1,
+          "orders": 1,
+          "realized": 655
+        },
+        "slice-50": {
+          "fills": 1,
+          "orders": 1,
+          "realized": -219
+        },
+        "stop": {
+          "fills": 2,
+          "orders": 1,
+          "realized": -2875
+        }
+      },
+      "afterDayOpenLots": 0,
+      "independentClosingAudit": false,
+      "originalCompletedOrderCoverage": false
+    }
+  },
+  "US": {
+    "asOfFills": 0,
+    "observationStatus": "provisional-before-stored-session-end",
+    "storedSessionEnd": "2026-12-29T00:50:00.000Z",
+    "finalReviewAvailable": false,
+    "closingAuditAvailable": false,
+    "zeroReturnAssumed": false
+  },
+  "data": {
+    "status": "blocked",
+    "start": "2026-05-04",
+    "end": "2026-12-28",
+    "sessions": 161,
+    "dataHash": "e68f3047de89d78c7459c1c2849a9cc83840f48f48f0f2b04e6a00ea29eeb68a",
+    "missing": [
+      "과거 분봉·호가·후보 스냅샷 없음"
+    ],
+    "reason": "코스피 지수 가격변동은 참고 기준이다. 운영 전략의 순수익 백테스트에는 당시 후보·뉴스·공시·호가 재현이 필요하다."
+  },
+  "replay": {
+    "status": "blocked",
+    "referenceStrategy": "kr-regime-response08-staged-v1",
+    "replayStrategy": "fixed-v12",
+    "promote": false,
+    "errors": [
+      "과거 분봉·호가·후보 스냅샷 없음",
+      "요청한 기준 전략 kr-regime-response08-staged-v1의 재현은 지원하지 않습니다. 현재 재현기는 fixed-v12 국내 정규장 규칙만 실행하며 종목별 동적 기준·세션 관측을 재현하지 않습니다."
+    ],
+    "candidateGenerated": false,
+    "baselineReturnGenerated": false
+  },
+  "web": {
+    "date": "2026-12-28",
+    "dart": {
+      "status": "listing-complete",
+      "total": 140,
+      "unique": 140,
+      "pages": 2
+    },
+    "news": {
+      "status": "partial",
+      "items": 60,
+      "pages": 3,
+      "unvisitedPages": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "details": [
+      {
+        "kind": "news",
+        "url": "https://news.nate.com/view/20261228n31434?mid=n0304",
+        "originalVersionVerified": false,
+        "availableAt": null,
+        "versionAt": null,
+        "evidenceGrade": "publication-time-proxy",
+        "error": null
+      },
+      {
+        "kind": "news",
+        "url": "https://news.nate.com/view/20261228n31266?mid=n0304",
+        "originalVersionVerified": false,
+        "availableAt": null,
+        "versionAt": null,
+        "evidenceGrade": "publication-time-proxy",
+        "error": null
+      },
+      {
+        "kind": "disclosure",
+        "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261228800774",
+        "originalVersionVerified": false,
+        "availableAt": 1798448760000,
+        "versionAt": 1798448760000,
+        "evidenceGrade": "official-document-retrieved",
+        "error": null
+      }
+    ],
+    "coverage": {
+      "dates": 161,
+      "disclosures": 30647,
+      "articles": 2220,
+      "dartComplete": 90,
+      "newsComplete": 0
+    },
+    "historicalEligibleDetailCount": 0
+  },
+  "minute": {
+    "start": "2026-11-27",
+    "end": "2026-12-07",
+    "status": "paused",
+    "completed": 419,
+    "total": 2485,
+    "pages": 9128,
+    "bars": 1765710,
+    "readConcurrency": 1,
+    "errorStatus": 429
+  }
+}
