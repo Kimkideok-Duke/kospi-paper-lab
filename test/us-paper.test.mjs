@@ -49,7 +49,8 @@ test("actual US calendar handles opening delay, hourly cadence, holidays and ear
   assert.equal(early.length, 43);
   assert.equal(early.at(-1).time, usLocalTime("2026-11-27", "13:00"));
   assert.equal(early.at(-1).review, true);
-  assert.deepEqual(usSlots(day("2026-12-25")), []);
+  assert.ok(usSlots(day("2026-12-28")).length > 0);
+  assert.deepEqual(usSlots({date:"2026-12-25",regularMarket:null}), []);
   assert.equal(usSlotFor(calendar, at("08:00"), "manual-id"), null);
   assert.equal(usSlotFor(calendar, at("16:00"), "manual-id"), null);
 });

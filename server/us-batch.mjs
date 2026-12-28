@@ -1,8 +1,7 @@
-import { END, usDate } from "./us-engine.mjs";
 export function startUsBatch(run, report = console.info) {
   let stopped = false, timer;
   async function tick() {
-    if (stopped || usDate(Date.now()) >= END) return;
+    if (stopped) return;
     try {
       const result = await run(Date.now());
       if (!["outside", "duplicate", "waiting"].includes(result.status)) report(result.message);

@@ -4,7 +4,8 @@ import { krTradeWindow } from './kr-sessions.mjs';
 export const INITIAL = 10_000_000;
 export const LIMIT = MAX_POSITIONS;
 export const START = "2026-11-25";
-export const END = "2026-12-25";
+// No campaign deadline. Keep null in the public state for existing clients.
+export const END = null;
 
 export function kst(now) {
   return new Date(now + 9 * 3600_000).toISOString();
@@ -15,7 +16,7 @@ function campaignSlot(now) {
   const date = local.slice(0, 10);
   const hour = Number(local.slice(11, 13));
   const minute = Math.floor(Number(local.slice(14, 16)) / ANALYSIS_MINUTES) * ANALYSIS_MINUTES;
-  if (date < START || date >= END || hour < 8 || hour > 20) return null;
+  if (date < START || hour < 8 || hour > 20) return null;
   if ([0, 6].includes(new Date(date).getUTCDay())) return null;
   if (hour === 20 && minute !== 0) return null;
   return { date, hour, minute, id: local.slice(0, 13) + ":" + String(minute).padStart(2, "0") };

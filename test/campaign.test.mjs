@@ -26,7 +26,7 @@ test("campaign sessions use Korean time and only a short execution window", () =
   assert.equal(slotTime(slotFor(at("09:05"))),at("09:05"));
   assert.equal(slotFor(at("16:00")).review, true);
   assert.equal(slotFor(at("09:00", "2026-11-28")), null);
-  assert.equal(slotFor(at("09:00", "2026-12-25")), null);
+  assert.equal(slotFor(at("09:00", "2026-12-28")).date, "2026-12-28");
 });
 
 test("portfolio caps holdings, accounts for gross amounts, and never trades on stale prices or at review", () => {

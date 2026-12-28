@@ -49,7 +49,7 @@ function stamp(value) {
 }
 const safe = value => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 const defaultState = {
-  initial: 10000000, limit: 20, start: "2026-11-25", end: "2026-12-25", connected: false, finished: false, batchEnabled: false,
+  initial: 10000000, limit: 20, start: "2026-11-25", end: null, connected: false, finished: false, batchEnabled: false,
   totals: { total: 10000000, cash: 10000000, realized: 0, pnl: 0 }, history: [], positions: [], trades: [], scans: [],
 };
 const demoAt = Date.parse("2026-12-10T15:00:00+09:00");
@@ -332,7 +332,7 @@ function renderContent() {
   setText("#news-title", us ? "미국장 개장 전 뉴스" : "09시 미국 뉴스");
   setText("#news-window", us ? "직전 미국 거래일 장 마감부터 당일 정규장 개장까지" : "직전 국내 거래일 장 마감 이후부터 오전 9시까지");
   setText("#market-footer", us ? "토스증권 Open API · 미국 주식·ETF 모의투자 · 실주문 없음" : "토스증권 Open API · 코스피 · 코스닥 · ETF · 모의투자");
-  setText("#conditions-period", us ? "2026.11.25 — 2026.12.24 · 미국 현지 거래일" : "2026.11.25 — 2026.12.24 · 한국 시간");
+  setText("#conditions-period", us ? "종료일 없이 계속 운영 · 미국 현지 거래일" : "종료일 없이 계속 운영 · 한국 시간");
   setText("#conditions-universe", us ? "미국 거래대금 상위 100 중 주식·ETF" : "토스증권 코스피·코스닥·ETF");
   setText("#conditions-schedule", us ? "프리·정규·애프터 · 5분 분석 / 5초 감시" : "정규장·NXT 지원종목 프리/애프터 · 5분 분석 / 5초 감시");
   $("#us-session").hidden = !us;
@@ -354,7 +354,8 @@ function renderContent() {
   $$(".nav a").forEach(link => {
     if (link.getAttribute("href") === page) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
-  setText(".hero-meta div span", us ? "미국 현지 거래일" : "모의투자 기간");
+  setText(".hero-meta div span", "운영 방식");
+  setText(".hero-meta div strong", "종료일 없이 계속 운영");
   $("#manual-trades").setAttribute("href", tradesPath());
   $(".recent a[data-page]").setAttribute("href", tradesPath());
   const connected = $("#connection");
@@ -604,7 +605,7 @@ function draw() {
   const schedule=tradingTimeline(data.history.map(p=>p.time),data.tradingDays,isUs()?"US":"KR",data.tradingSessions);
   const history=data.history.filter(p=>schedule.accept(p.time));
   const last = history.at(-1);
-  const end = last?.time ?? Date.parse(data.end + "T00:00:00+09:00") - 1;
+  const end = last?.time ?? Math.max(start, data.now ?? Date.now());
   const from = range === "7" ? Math.max(start, end - 6 * 86400000) : start;
   const before = history.filter(item => item.time < from).at(-1);
   let points = [{ time: from, total: before?.total ?? data.initial }, ...history.filter(item => item.time >= from)];

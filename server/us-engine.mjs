@@ -20,7 +20,7 @@ export function usLocalTime(date, time) {
   return value;
 }
 export function usSlots(day) {
-  if (!day || day.date < START || day.date >= END) return [];
+  if (!day || day.date < START) return [];
   const start = Date.parse(day.regularMarket?.startTime);
   const end = Date.parse(day.regularMarket?.endTime);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || usDate(start) !== day.date || usDate(end - 1) !== day.date) return [];

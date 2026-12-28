@@ -1,4 +1,4 @@
-import { END, kst, slotFor, slotTime } from "./engine.mjs";
+import { slotFor, slotTime } from "./engine.mjs";
 
 const MINUTE = 60_000;
 
@@ -9,7 +9,7 @@ export function startBatch(run, report = console.info) {
 
   async function tick() {
     const now = Date.now();
-    if (stopped || kst(now).slice(0, 10) >= END) return;
+    if (stopped) return;
     const slot = slotFor(now);
     try {
       if (slot && slot.id !== previousSlot && now >= slotTime(slot)) {

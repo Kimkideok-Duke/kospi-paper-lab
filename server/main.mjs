@@ -173,7 +173,7 @@ async function configure(env, id, secret) {
 
 async function runSlot(env, now = Date.now()) {
   const slot = slotFor(now);
-  if (!slot || now < slotTime(slot)) return { status: "outside", message: "캠페인 기간의 배치 실행 구간이 아닙니다.", trades: [] };
+  if (!slot || now < slotTime(slot)) return { status: "outside", message: "자동 분석 실행 구간이 아닙니다.", trades: [] };
   return runMarketCheck(env, slot);
 }
 
@@ -246,7 +246,9 @@ async function runMarketCheck(env, slot) {
 function nextSlot(now,calendar=null) {
   const minimum = Date.parse(START + "T08:00:00+09:00");
   let attempt = Math.max(Math.floor(now / ANALYSIS_INTERVAL_MS) * ANALYSIS_INTERVAL_MS, minimum);
-  while (kst(attempt).slice(0, 10) < END) {
+  // Bound the search, not the lifetime of the paper account.
+  const searchUntil = attempt + 8 * 86400000;
+  while (attempt < searchUntil) {
     const slot = slotFor(attempt);
     if (slot && slotTime(slot) > now) {
       const today=calendar?.today;
@@ -263,7 +265,7 @@ async function usRecord(env) {
 }
 
 async function runUsSlot(env, now = Date.now(), requestId = null, eventId = null) {
-  if (usDate(now) < START || usDate(now) >= END) return { status: "outside", message: "미국장 모의투자 기간이 아닙니다.", trades: [] };
+  if (usDate(now) < START) return { status: "outside", message: "미국장 모의투자 시작일 이전입니다.", trades: [] };
   if (!(await record(env))?.secrets) return { status: "waiting", message: "공유 토스증권 API 연결을 기다리고 있습니다.", trades: [] };
   return locked(env, async (credentials, writeCredentials, owner) => {
     const domestic = JSON.parse(credentials.state);
@@ -360,7 +362,7 @@ function usView(row, credentials, env) {
     now, next: batchEnabled ? nextUsSlot(state.calendar?.result, now) : null,
     usSession:{preEnabled:!!state.preMarketPolicy?.enabled,kind:usTradeWindow(state.calendar?.result?.today,now)?.kind??"CLOSED",enabled:!!state.usAfterPolicy?.enabled}, session: state.calendar?.result?.today ?? null, nextSession: state.calendar?.result?.nextBusinessDay ?? null,
     batchEnabled, initial: INITIAL, limit: LIMIT, connected: Boolean(credentials?.secrets),
-    canCheckIp: typeof env.connectionIp === "function", finished: usDate(now) >= END,
+    canCheckIp: typeof env.connectionIp === "function", finished: false,
     totals: usAccount(state), positions: state.positions, trades: state.trades, history: state.history,usReversal:reversalView(state,now), bearishInverse:inverseView(state,'US'), bullishIndex:bullishView(state,'US'),
     tradingDays:tradingDays(state,"US"), tradingSessions:tradingSessions(state,"US"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), regimeAllocation:allocationView(state),tacticalIntraday:tacticalView(state),analytics: analyticsView(state, "US"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"US",now),
     scans: state.scans.slice(-100), openingNews: state.scans.findLast(log => log.news)?.news ?? null,
@@ -437,10 +439,9 @@ async function runMonitor(env, now = Date.now()) {
             && !knownOpen && ["closed", "waiting", "finished"].includes(draft.operations.status)) return { status: "outside" };
           draft.operations.lastMonitor = now;
           if(market==='KR')observeClosingStudy(draft,new Map(),now);
-          const pendingClosingObservation=market==='KR'&&closingStudySymbols(draft,now).length>0;
-          if (!credentials.secrets || date < START || (date >= END&&!pendingClosingObservation)) {
-            draft.operations.status = !credentials.secrets || date < START ? "waiting" : "finished";
-            if (date >= START && date < END) recordAnalytics(draft, market, now);
+          if (!credentials.secrets || date < START) {
+            draft.operations.status = "waiting";
+            if (date >= START) recordAnalytics(draft, market, now);
             syncDailyReviews(draft,market,now);
             await persist(draft); return { status: "waiting" };
           }
@@ -522,10 +523,6 @@ async function runMonitor(env, now = Date.now()) {
           const symbols = [...new Set([...secondary,...draft.positions.map(p => p.symbol), ...draft.paperOrders.filter(activeOrder).map(o => o.symbol),...(allocationEnabled(draft,market)?Object.keys(draft.regimeAllocation.weights??{}):[]),
             ...(auxiliary ? [...reviewSymbols(draft, market, now), ...(market === "US" ? ["SPY", "QQQ"] : ["069500",...closingStudySymbols(draft,now),...(allocationEnabled(draft)?ALLOCATION_ASSETS.map(a=>a.symbol):[])])] : [])])];
           const quotes = market === "US" ? await loadUsPrices(reads, symbols) : await loadPrices(reads, symbols);
-          if(date>=END){
-            if(market==='KR')observeClosingStudy(draft,quotes,Date.now());
-            draft.operations.status='finished';await persist(draft);return {status:'outside'};
-          }
           const minuteEntry=!nxtSession&&!usExtended&&allocationEnabled(draft,market)?
             await prepareMainMinute(draft,reads,{date,now:Date.now(),start,end,quotes}):null;
           const entrySymbols=minuteEntry?Object.keys(draft.tacticalIntraday.signals):[];
@@ -620,7 +617,7 @@ function view(row, env) {
     const nextBusinessDate = state.calendar.result?.nextBusinessDay?.date;
     const hasRegular = state.calendar.result?.today?.date === date && state.calendar.result.today.integrated?.regularMarket;
     if (nextBusinessDate && (!hasRegular || kst(next).slice(0, 10) !== date)) {
-      next = nextBusinessDate < END ? krPreSession(state.calendar.result.nextBusinessDay)?.start??slotTime({ id: nextBusinessDate + "T09", hour: 9 }) : null;
+      next = krPreSession(state.calendar.result.nextBusinessDay)?.start??slotTime({ id: nextBusinessDate + "T09", hour: 9 });
     }
   }
   return {
@@ -634,7 +631,7 @@ function view(row, env) {
     openingNews: state.scans.findLast(item => item.news)?.news ?? null,
     latest: state.latest, lastError: state.lastError,
     tradingDays:tradingDays(state,"KR"), tradingSessions:tradingSessions(state,"KR"), analysisHealth:analysisHealthView(state,now), adaptiveStrategy:adaptiveView(state,now), analytics: analyticsView(state, "KR"), eventWatch: eventsView(state, now), reviewCalendar: reviewCalendar(state,"KR",now),
-    finished: date >= END,
+    finished: false,
   };
 }
 
@@ -782,7 +779,7 @@ async function handler(request, env) {
         }
         const slot = manualSlotFor(Date.now(), requestId.toLowerCase());
         return json(slot ? await runMarketCheck(env, slot) : {
-          status: "outside", message: "모의투자 기간의 거래일 정규장 연속매매 시간에 실행할 수 있습니다.", trades: [],
+          status: "outside", message: "거래일 정규장 연속매매 시간에 실행할 수 있습니다.", trades: [],
         });
       }
       if (pathname === "/api/connect") {
