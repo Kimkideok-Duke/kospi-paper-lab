@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1040" viewBox="0 0 1280 1040">
+<rect width="1280" height="1040" fill="#0b1424"/>
+<text x="64" y="76" font-size="38" font-weight="700" fill="#eef4ff">운영은 계속, 비교의 기간은 그대로</text>
+<text x="66" y="122" font-size="23" fill="#adbed4">99dce92의 실제 구현 범위 · 국내·미국 모의투자</text>
+<rect x="64" y="170" width="1152" height="130" rx="20" fill="#1b2a40"/>
+<text x="94" y="217" font-size="26" font-weight="700" fill="#61dbca">1. 계좌의 종료 경계 제거</text>
+<text x="94" y="260" font-size="25" fill="#eef4ff">종료일 null · 기간 종료 false · 기존 시작일과 원장 유지</text>
+<line x1="640" y1="307" x2="640" y2="335" stroke="#61dbca" stroke-width="4"/>
+<polygon points="630,332 650,332 640,345" fill="#61dbca"/>
+<rect x="64" y="358" width="554" height="184" rx="20" fill="#1b2a40"/>
+<text x="94" y="404" font-size="26" font-weight="700" fill="#61dbca">2. 분석·감시·배치 이어가기</text>
+<text x="94" y="450" font-size="24" fill="#eef4ff">종료일 때문에 정지하던 조건 제거</text>
+<text x="94" y="491" font-size="23" fill="#adbed4">명시적 중지 함수는 계속 동작</text>
+<rect x="648" y="358" width="568" height="184" rx="20" fill="#1b2a40"/>
+<text x="678" y="404" font-size="26" font-weight="700" fill="#61dbca">3. 다음 일정 검색은 제한</text>
+<text x="678" y="450" font-size="24" fill="#eef4ff">국내 검색 시작부터 8일 이내</text>
+<text x="678" y="491" font-size="23" fill="#adbed4">계좌 수명이 아닌 한 번의 검색 범위</text>
+<rect x="64" y="580" width="1152" height="150" rx="20" fill="#203c45"/>
+<text x="94" y="626" font-size="26" font-weight="700" fill="#61dbca">계속 확인하는 실행 조건</text>
+<text x="94" y="669" font-size="25" fill="#eef4ff">거래시간·휴장·세션 자격·시세 신선도·현금·비용·API 한도</text>
+<text x="94" y="706" font-size="22" fill="#adbed4">종료일이 없다는 표시만으로 거래 가능·연결 정상을 뜻하지 않음</text>
+<rect x="64" y="768" width="1152" height="166" rx="20" fill="#1b2a40"/>
+<text x="94" y="814" font-size="26" font-weight="700" fill="#61dbca">기존 연구와 한 달 성과 기록은 고정</text>
+<text x="94" y="857" font-size="25" fill="#eef4ff">새 거래를 과거 관측기간에 소급 편입하지 않음</text>
+<text x="94" y="899" font-size="23" fill="#adbed4">계속 운영하는 코드 검증과 다음 세션 체결·수익성 관측은 별개</text>
+<text x="66" y="994" font-size="22" fill="#adbed4">자체 제작 코드 기반 도식 · 계좌·거래·가격·성과 자료 미사용</text>
+</svg>
