@@ -541,7 +541,7 @@ function renderAnalytics(s) {
   if(tactical?.barScan){
     const b=tactical.barScan,minute=tactical.minuteScan;
     if(minute)tacticalText.textContent+=' · '+stamp(minute.time)+' 분봉 갱신 '+minute.checked+'/'+minute.total+'종목';
-    tacticalText.textContent+=' · 최근 기본 모델 분봉 검사 '+stamp(b.time)+' · 일반주식 완료봉 '+b.ready+'/'+b.stocks+'종목 · 전략 ETF 대상 '+b.etfs+'종목 · 보유 우선 '+b.held+'종목'+(b.timedOut?' · 조회 시간 초과로 일부 생략':'');
+    tacticalText.textContent+=' · 최근 기본 모델 분봉 검사 '+stamp(b.time)+' · 일반주식 완료봉 '+b.ready+'/'+b.stocks+'종목 · 전략 ETF 대상 '+b.etfs+'종목 · 보유 우선 '+b.held+'종목'+(b.timedOut?' · 조회 시간 초과로 일부 생략':'')+(b.issue?' · '+b.issue+(b.failed?' · 신규 매수 보류':' · 미조회 종목 제외'):'');
   }
   const goal=a.dailyGoal;setText('#intraday-objective',goal?(tactical?.allowsCarry?'익일 보유 가능 · ':'전 전략 당일매매 · ')+'일일 목표 +'+goal.targetPct+'% · 현재 '+pct(goal.returnPct??0)+' · 목표 손익 '+money(goal.targetAmount??0)+' · 달성 후에도 조건 충족 시 거래 지속':'일일 목표 확인 중');
   const profile = model?.config ?? { commissionBps: isUs() ? 10 : 1.5, taxBps: isUs() ? 0 : 20, fxSpreadBps: isUs() ? 10 : 0, participationPct: 10, limitBps: 20, ttlSeconds: 300 };

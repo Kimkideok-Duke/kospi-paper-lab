@@ -145,3 +145,25 @@ test('chart rejections retain a slower learned rate despite later headers advert
  assert.equal(status.groups.MARKET_DATA_CHART.backoffGapMs,69);assert.equal(status.lastLimited.code,'too-many-requests');
  assert.ok(f.calls.at(-1).time-f.calls.at(-2).time>=69);assert.ok(!JSON.stringify(status).includes('not exported'));
 });
+
+test('long running chart service bounds cumulative spacing and recovers after a healthy minute',async()=>{
+ let limited=true;
+ const f=fixture(()=>{
+  if(limited){limited=false;return Response.json({}, {status:429,headers:{...chartHeaders,'Retry-After':'2'}});}
+  return ok([],chartHeaders);
+ });
+ const read=i=>f.transport.request('/api/v1/candles?symbol='+i);
+ for(let i=0;i<26;i++){
+  limited=true;f.advance(60000);await read(i);
+  assert.ok(f.calls.at(-1).time-f.calls.at(-2).time>=2000);
+ }
+ const status=()=>f.transport.status().groups.MARKET_DATA_CHART;
+ assert.equal(status().minimumGapMs,250);
+ const before=f.calls.at(-1).time;
+ for(let i=0;i<33;i++)await read('batch'+i);
+ assert.ok(f.calls.at(-1).time-before<15000);
+ f.advance(60000);await read('next');
+ assert.equal(status().minimumGapMs,200);
+ for(let i=0;i<224;i++)await read('healthy'+i);
+ assert.equal(status().minimumGapMs,55);
+});

@@ -1134,3 +1134,34 @@ test('inverse recovery requires session coverage, two closes, a volume surge and
  index[98].volume=149;assert.equal(inverseProfitSignal(x),undefined);
  index[98].volume=150;index[99].close=9999;assert.equal(inverseProfitSignal(x),undefined);
 });
+
+for(const blocked of ['069500','100002'])test('KR chart queue timeout at '+blocked+' preserves only completed candidates',async t=>{
+ t.mock.timers.enable({apis:['Date'],now});
+ const s=fixture().s;
+ activatePair(s,now);
+ s.adaptiveStrategy={enabled:true,version:'adaptive-v2-indicators',start,assets:{},volumeHistory:[],readBudget:{bucket:Math.floor(now/300000),used:12,startedAt:now}};
+ const currency='KRW',benchmark='069500',price=10000;
+ s.regimeAllocation.assets={[benchmark]:[{close:price}]};
+ const symbols=Array.from({length:31},(_,i)=>String(100000+i));
+ const calls=[],quotes=new Map();
+ const client={async get(path,args){
+  if(path==='stocks/all')return symbols.map(symbol=>({symbol,name:symbol,securityType:'STOCK'}));
+  if(path==='rankings')return {rankedAt:new Date(now).toISOString(),rankings:symbols.map(symbol=>({symbol,currency}))};
+  if(path==='prices')return symbols.map(symbol=>({symbol,currency,lastPrice:price,timestamp:new Date(now).toISOString()}));
+  throw Error(path);
+ },async rankedMinuteChart(symbol){
+  calls.push(symbol);
+  if(symbol===blocked)throw Object.assign(Error('private'),{status:429,code:'chart-queue-timeout',retryAfter:4});
+  return {candles:Array.from({length:60},(_,i)=>({timestamp:new Date(start+(i+1)*60000).toISOString(),currency,
+   openPrice:price,highPrice:price+20,lowPrice:price-20,closePrice:price+i%2*5,volume:1e6}))};
+ }};
+ await prepareTacticalScan(s,{date},client,{now,start,end,quotes});
+ const a=s.tacticalIntraday,scan=a.barScan;
+ assert.equal(scan.issue,'분봉 대기 시간 초과');
+ assert.equal(scan.retryAfter,4);
+ assert.equal(calls.length,blocked===benchmark?1:5);
+ assert.equal(scan.ready,blocked===benchmark?0:3);
+ assert.equal(!!scan.failed,blocked===benchmark);
+ assert.equal(a.signals[blocked],undefined);
+ assert.equal(JSON.stringify(scan).includes('private'),false);
+});

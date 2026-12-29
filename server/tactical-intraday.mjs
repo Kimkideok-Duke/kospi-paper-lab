@@ -153,10 +153,12 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
  if(observeClose)a.signals={};
  if(now<start+(runner?15:35)*MIN||now>=end-(runner?5:30)*MIN){a.status=runner?'신규 모델 · 개장 15분부터 마감 30분 전까지':'단타 신규 진입 시간 외 · 개장35분~마감30분 전';return;}
  const charts=new Map();
+ let chartPaused=false;
  const stats=runner?(a.barScan={time:now,stocks:0,ready:0,requested:0,held:0,etfs:0}):null;
  async function read(symbol){
   if(!runner)return legacyRead(symbol);
   if(charts.has(symbol))return charts.get(symbol);
+  if(chartPaused)return null;
   if(Date.now()-now>=15000){stats.timedOut=true;return null;}
   stats.requested++;
   charts.set(symbol,null);
@@ -165,7 +167,15 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
    series=client.rankedMinuteChart?await client.rankedMinuteChart(symbol):
     await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
   }catch(e){
-   if([401,403,429].includes(e.status))throw e;
+   if(e.status===429){
+    stats.issue=e.code==='chart-queue-timeout'?'분봉 대기 시간 초과':'분봉 호출 제한';
+    stats.retryAfter=Number.isFinite(e.retryAfter)?e.retryAfter:null;
+    if(symbol===benchmark||market!=='KR')throw e;
+    // Keep fresh results already acquired, but send nothing else in this sweep.
+    chartPaused=true;
+    return null;
+   }
+   if([401,403].includes(e.status))throw e;
    return null;
   }
   const at=Date.now();
@@ -181,6 +191,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
    const group=await Promise.allSettled(unique.slice(i,i+4).map(read));
    const failed=group.find(r=>r.status==='rejected');
    if(failed)throw failed.reason;
+   if(chartPaused)break;
   }
  }
  async function legacyRead(symbol){const state=s.adaptiveStrategy,bucket=Math.floor(Date.now()/(5*MIN));if(!state)return null;if(state.readBudget?.bucket!==bucket)state.readBudget={bucket,used:0,startedAt:Date.now()};if(state.readBudget.used>=12||Date.now()-state.readBudget.startedAt>=15000)return null;state.readBudget.used++;const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false},true);observeCandles(s,symbol,series,{now:Date.now(),start,currency});
@@ -284,7 +295,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
   const latestDecision=a.decisions?.at(-1);a.status=confirmed?(direction==='DOWN'?'하락장 · 1배 인버스 추세/돌파/눌림 감시':(market==='KR'?'상승장 · 코스피·코스닥 통합 거래대금 상위 30 보통주 감시':'상승장 · 주식 상위30 추세/돌파/눌림 감시'))+(latestDecision&&latestDecision.time>=time?' · '+latestDecision.symbol+' '+latestDecision.reason:''):a.market.reason;
   if(early)a.status='개장 15~35분 · 주식·레버리지 ETF 상대강도 감시';
   if(independent&&listed)a.status+=' · 시장 방향 무관 돌파 감시';
- }catch(e){if(stats)stats.failed=true;if(e.status===401)throw e;for(const [symbol,g] of Object.entries(a.signals))if(g.kind===BREAKOUT||g.runner===RUNNER)delete a.signals[symbol];a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status='단타 자료 조회 지연 · 신규 매수 보류';}
+ }catch(e){if(stats){stats.failed=true;stats.issue??=e.status===403?'접근 거절':e.status===429?'시세 호출 제한':'자료 조회 오류';}if(e.status===401)throw e;for(const [symbol,g] of Object.entries(a.signals))if(g.kind===BREAKOUT||g.runner===RUNNER)delete a.signals[symbol];a.market={...(a.market??{}),confirmed:false,reason:'단타 자료 조회 지연 · 신규 매수 보류'};a.status=(stats?.issue??'단타 자료 조회 지연')+' · 신규 매수 보류';}
 }
 import {conversionBps} from './scalp-wallet.mjs';
 import {BOX,OPENING,openingAllowed,openingPairs} from './scalp-direction.mjs';

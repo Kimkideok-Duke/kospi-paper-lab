@@ -354,6 +354,10 @@ export async function minuteScalp(s,client,{market,start,end,date,now,fx,load,pe
     s.liquiditySnapshot?.start!==start||s.liquiditySnapshot.status!=='ready'||s.universe?.date!==date||
     !s.liquidityPolicy?.enabled||s.adaptiveStrategy?.start!==start||t.market?.start!==start||
     !Number.isFinite(t.market.time)||now<t.market.time||now-t.market.time>300000)return;
+ const primaryScan=s.tacticalIntraday.barScan;
+ if(primaryScan?.issue&&Math.floor(primaryScan.time/60000)===minute){
+  t.minuteQueue=[];t.status=primaryScan.issue+' · 다음 분 재검토';return;
+ }
  const ranked=s.liquiditySnapshot.entries;
  const pool=(s.universe.stocks??[]).filter(x=>x.type==='주식'&&ranked[x.symbol]?.rank<=30)
   .sort((a,b)=>ranked[a.symbol].rank-ranked[b.symbol].rank).slice(0,30);

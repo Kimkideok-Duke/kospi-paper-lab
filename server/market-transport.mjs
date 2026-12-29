@@ -35,7 +35,7 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
   const stats = { sent: 0, cacheHits: 0, shared: 0, rateLimited: 0, retries: 0, lastLimited: null };
   const seconds = value => value != null && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
   function lane(group) {
-    if (!groups.has(group)) groups.set(group, { tail: Promise.resolve(), admission: Promise.resolve(), pending: new Set(), next: 0, limit: limits[group], gap: Math.ceil(1100 / limits[group]), backoffGap: 0, sequence: 0, headerSequence: 0, limitSequence: 0, lastSentAt: 0, remaining: null, refillAt: 0, confirmed: false });
+    if (!groups.has(group)) groups.set(group, { tail: Promise.resolve(), admission: Promise.resolve(), pending: new Set(), next: 0, limit: limits[group], gap: Math.ceil(1100 / limits[group]), backoffGap: 0, healthy: 0, lastReject: -Infinity, sequence: 0, headerSequence: 0, limitSequence: 0, lastSentAt: 0, remaining: null, refillAt: 0, confirmed: false });
     return groups.get(group);
   }
   function chartPermit(state, deadline, path) {
@@ -125,9 +125,13 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
         if (remaining === 0 && reset !== null) state.next = Math.max(state.next, now() + reset * 1000 + 100);
         if (response.status === 429) {
           if(permit){
-            // Actual rejections can reflect shared/external capacity not visible in
-            // the advertised limit. Retain the learned slower rate for this process.
-            state.backoffGap=Math.ceil(state.gap*1.25);state.gap=state.backoffGap;
+            // Bound only our extra spacing, never a supplier limit or retry deadline.
+          const floor=Math.ceil(1100/state.limit);
+          if(now()-state.lastReject>=1000){
+            state.backoffGap=Math.min(250,Math.ceil(state.gap*1.25));
+            state.gap=Math.max(floor,state.backoffGap);
+          }
+          state.lastReject=now();state.healthy=0;
           }
           const retry = seconds(response.headers.get("retry-after"));
           const delay = Math.max((retry ?? 0) * 1000, (reset ?? 0) * 1000, 1000 * 2 ** attempt) + 100 + Math.floor(random() * 150);
@@ -142,6 +146,13 @@ export function createMarketTransport({ fetchImpl = (...args) => fetch(...args),
         if (!response.ok) { await response.arrayBuffer(); throw new MarketTransportError(response.status, group, path); }
         let data;
         try { data = await response.json(); } catch { throw new Error("토스증권 응답을 읽을 수 없습니다."); }
+        if(permit&&state.backoffGap&&permit.sentAt>state.lastReject&&
+           ++state.healthy>=32&&now()-state.lastReject>=60000){
+          const floor=Math.ceil(1100/state.limit),reduced=Math.floor(state.backoffGap*.8);
+          state.backoffGap=reduced<=floor?0:reduced;
+          state.gap=Math.max(floor,state.backoffGap);
+          state.healthy=0;
+        }
         if (ttl) {
           if (cache.size > 400) for (const [k, entry] of cache) if (now() - entry.time > entry.ttl || wallNow() - entry.wall > entry.ttl || wallNow() < entry.wall) cache.delete(k);
           cache.set(key, { data: structuredClone(data), time: now(), wall: wallNow(), ttl });
