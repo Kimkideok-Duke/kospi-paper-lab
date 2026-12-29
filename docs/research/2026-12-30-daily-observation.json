@@ -1,0 +1,328 @@
+{
+  "date": "2026-12-30",
+  "observationMarketDate": "2026-12-29",
+  "sourceCommit": "7910a0fe19ec675180031d2296fd1dd0c0c16aab",
+  "checkedAt": "2026-12-29T23:47:25.314Z",
+  "snapshotTimes": {
+    "tradeAggregation": "2026-12-29T23:46:34.456Z",
+    "status": "2026-12-29T23:40:50.311Z",
+    "entryEvidence": "2026-12-29T23:43:33.847Z",
+    "benchmark": "2026-12-29T23:42:46.803Z"
+  },
+  "descriptiveOnly": true,
+  "chosen": false,
+  "promote": false,
+  "newHypotheses": 0,
+  "newCandidateExperiments": 0,
+  "additionalDescriptiveBenchmarkComparisons": 1,
+  "accountReplay": false,
+  "independentExecutionValidation": false,
+  "completedCostGateObservation": {
+    "unchanged": true,
+    "windowEndMarketDate": "2026-12-23",
+    "source": "2026-12-25-entry-gates-forward.json",
+    "extended": false,
+    "reclassified": false
+  },
+  "KR": {
+    "main": {
+      "closedByAssetType": {
+        "주식": {
+          "trips": 2,
+          "realized": -39887
+        }
+      },
+      "buyOrders": 2,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 7,
+      "orders": 4,
+      "missingOrderLinks": 0,
+      "buyInitialFills": 4,
+      "buyAddFills": 0,
+      "completedTrips": 2,
+      "winTrips": 0,
+      "lossTrips": 2,
+      "closedRealized": -39887,
+      "closedExplicitCosts": 7657,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 7657,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "RELATIVE_HIGH": {
+          "trips": 2,
+          "realized": -39887
+        }
+      },
+      "profitSliceOrderVerifiedFills": 0,
+      "sellReasonGroups": {
+        "stop": {
+          "fills": 1,
+          "orders": 1,
+          "realized": -27811
+        },
+        "other": {
+          "fills": 2,
+          "orders": 1,
+          "realized": -12076
+        }
+      },
+      "afterDayOpenLots": 1,
+      "buyFills": 4,
+      "sellFills": 3,
+      "lastFillDate": "2026-12-29",
+      "reviewStatus": "final",
+      "reviewSummary": {
+        "fills": 7,
+        "realized": -39887,
+        "explicitCosts": 7657
+      },
+      "auditStatus": "complete",
+      "valuationStatus": "complete",
+      "sessionEnded": true,
+      "entryEvidence": {
+        "buyOrders": 2,
+        "linkedOriginalOrders": 2,
+        "storedStressOrders": 2,
+        "storedStressPassed": 2,
+        "savedDecisionRows": 100,
+        "savedTickCostRejections": 0,
+        "decisionRowsAreFullOpportunityHistory": false
+      },
+      "cashArithmetic": {
+        "cashNet": -39887,
+        "nominalDifference": -32230,
+        "explicitCosts": 7657
+      }
+    },
+    "separateScalp": {
+      "closedByAssetType": {
+        "ETF": {
+          "trips": 1,
+          "realized": -7677
+        }
+      },
+      "buyOrders": 1,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 2,
+      "orders": 2,
+      "missingOrderLinks": 2,
+      "buyInitialFills": 1,
+      "buyAddFills": 0,
+      "completedTrips": 1,
+      "winTrips": 0,
+      "lossTrips": 1,
+      "closedRealized": -7677,
+      "closedExplicitCosts": 297,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 297,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "KOSPI_BOX_120_V1": {
+          "trips": 1,
+          "realized": -7677
+        }
+      },
+      "profitSliceOrderVerifiedFills": null,
+      "sellReasonGroups": {
+        "stop": {
+          "fills": 1,
+          "orders": 1,
+          "realized": -7677
+        }
+      },
+      "afterDayOpenLots": 0,
+      "primaryInverseBuyFills": 0,
+      "independentClosingAudit": false,
+      "originalCompletedOrderCoverage": false
+    },
+    "extraReentry": {
+      "fills": 2,
+      "orders": 2,
+      "closedTrips": 1,
+      "cashNet": -2410,
+      "sellRealized": -2410,
+      "explicitCosts": 100,
+      "storedOriginalOrderLinks": 0,
+      "independentClosingAudit": false
+    }
+  },
+  "US": {
+    "previousDay28": {
+      "fills": 0,
+      "reviewStatus": "final",
+      "auditStatus": "complete",
+      "valuationStatus": "complete",
+      "storedSessionEnded": true,
+      "dailyRecordPresent": true
+    },
+    "day29": {
+      "asOfFills": 0,
+      "observationStatus": "provisional-before-stored-session-end",
+      "storedSessionEnd": "2026-12-30T00:50:00.000Z",
+      "finalReviewAvailable": false,
+      "closingAuditAvailable": false,
+      "zeroReturnAssumed": false
+    },
+    "entryEvidence": {
+      "buyOrders": 0,
+      "linkedOriginalOrders": 0,
+      "storedStressOrders": 0,
+      "storedStressPassed": 0,
+      "savedDecisionRows": 100,
+      "savedTickCostRejections": 0,
+      "decisionRowsAreFullOpportunityHistory": false
+    }
+  },
+  "benchmarkDay": {
+    "checkedAt": "2026-12-29T23:42:46.803Z",
+    "startClose": "2026-12-28",
+    "endClose": "2026-12-29",
+    "sessions": 1,
+    "descriptiveOnly": true,
+    "accountReplay": false,
+    "causalEffect": false,
+    "account": {
+      "netEquityReturnPct": -1.653975897998139,
+      "audits": [
+        {
+          "date": "2026-12-28",
+          "status": "complete",
+          "valuationStatus": "complete",
+          "confirmed": 9,
+          "targets": 9,
+          "recalculationMatches": true
+        },
+        {
+          "date": "2026-12-29",
+          "status": "complete",
+          "valuationStatus": "complete",
+          "confirmed": 3,
+          "targets": 3,
+          "recalculationMatches": true
+        }
+      ],
+      "closeToCloseDrawdownPct": -1.653975897998139,
+      "intradayDrawdownVerified": false
+    },
+    "kospi": {
+      "source": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=6000&requestType=0&symbol=KOSPI",
+      "priceReturnPct": 1.9332216404071456
+    },
+    "etf069500": {
+      "source": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=60&requestType=0&symbol=069500",
+      "priceReturnPct": 3.0633767025818326,
+      "executionCostReturnVerified": false,
+      "totalReturnVerified": false
+    },
+    "gapToKospiPricePp": -3.5871975384052845,
+    "gapToEtfPricePp": -4.7173526005799715,
+    "promote": false,
+    "limitations": [
+      "One-day retrospective main-account diagnostic; not the ended five-day hypothesis, a fixed-strategy replay or a causal comparison.",
+      "Audited account uses integrated KRX/NXT closes; NAVER benchmark close basis can differ.",
+      "Benchmark prices do not include verified ETF execution, fees, tax, distributions or reinvestment.",
+      "Two close observations do not establish intraday drawdown or stable risk; no real-account comparison."
+    ]
+  },
+  "data": {
+    "status": "blocked",
+    "start": "2026-05-04",
+    "end": "2026-12-29",
+    "sessions": 162,
+    "dataHash": "1a61f1fbafeb9c067002228be887a0774a4ad0ba4724eaf35681f45b7ab277b6",
+    "missing": [
+      "과거 분봉·호가·후보 스냅샷 없음"
+    ],
+    "reason": "코스피 지수 가격변동은 참고 기준이다. 운영 전략의 순수익 백테스트에는 당시 후보·뉴스·공시·호가 재현이 필요하다."
+  },
+  "replay": {
+    "status": "blocked",
+    "referenceStrategy": "kr-regime-response08-staged-v1",
+    "replayStrategy": "fixed-v12",
+    "promote": false,
+    "errors": [
+      "과거 분봉·호가·후보 스냅샷 없음",
+      "요청한 기준 전략 kr-regime-response08-staged-v1의 재현은 지원하지 않습니다. 현재 재현기는 fixed-v12 국내 정규장 규칙만 실행하며 종목별 동적 기준·세션 관측을 재현하지 않습니다."
+    ],
+    "candidateGenerated": false,
+    "baselineReturnGenerated": false
+  },
+  "web": {
+    "date": "2026-12-29",
+    "dart": {
+      "status": "listing-complete",
+      "total": 192,
+      "unique": 192,
+      "pages": 2
+    },
+    "news": {
+      "status": "partial",
+      "items": 60,
+      "pages": 3,
+      "unvisitedPages": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "details": [
+      {
+        "kind": "news",
+        "url": "https://news.nate.com/view/20261229n32693?mid=n0304",
+        "originalVersionVerified": false,
+        "availableAt": null,
+        "versionAt": null,
+        "evidenceGrade": "publication-time-proxy",
+        "error": null
+      },
+      {
+        "kind": "news",
+        "url": "https://news.nate.com/view/20261229n32188?mid=n0304",
+        "originalVersionVerified": false,
+        "availableAt": null,
+        "versionAt": null,
+        "evidenceGrade": "publication-time-proxy",
+        "error": null
+      },
+      {
+        "kind": "disclosure",
+        "url": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261229801100",
+        "originalVersionVerified": false,
+        "availableAt": 1798536300000,
+        "versionAt": 1798536300000,
+        "evidenceGrade": "official-document-retrieved",
+        "error": null
+      }
+    ],
+    "coverage": {
+      "dates": 162,
+      "disclosures": 30839,
+      "articles": 2280,
+      "dartComplete": 91,
+      "newsComplete": 0
+    },
+    "historicalEligibleDetailCount": 0
+  },
+  "minute": {
+    "start": "2026-11-27",
+    "end": "2026-12-07",
+    "status": "paused",
+    "completed": 419,
+    "total": 2485,
+    "pages": 9128,
+    "bars": 1765710,
+    "readConcurrency": 1,
+    "errorStatus": 429
+  }
+}
