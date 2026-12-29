@@ -2,7 +2,7 @@ import {boxProfitSignal,inverseProfitSignal} from './box-profit.mjs';
 
 import {gapView} from './gap-trial.mjs';
 import {walletFor,usdMark} from './scalp-wallet.mjs';
-import {BOX,fallingMarket,inverseImpulse,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
+import {BOX,fallingMarket,inverseImpulse,risingBoxLow,confirmLeverBreakout,boxSignal,boxPair,boxWindow,OPENING,openingPairs,openingDirection,openingMetrics,openingOrder} from './scalp-direction.mjs';
 import {allocationMarket} from './regime-allocation.mjs';
 import {activeOrder,executePaper} from './paper-model.mjs';
 import {technicalIndicators} from './technical-indicators.mjs';
@@ -264,11 +264,16 @@ async function monitorReentry(s,client,ctx){
 
 async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,scanInverse,prior=null,inverse=null}){
  const l=s.scalpLedger,bar=Math.floor(now/60000)*60000;
+ const waiting=!prior&&!l.inverseTrial&&l.box?.done===date&&l.box.symbol==='122630'&&l.box.pendingBreakout;
  if(market!=='KR'||!boxWindow(start,end,bar)||now-bar<5000||now-bar>=50000||
-    (!prior&&l.box?.done===date)||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
+    (!prior&&l.box?.done===date&&!waiting)||l.box?.bar===bar||l.positions.length||l.paperOrders.some(activeOrder)||
     s.calendar?.result?.today?.date!==date||!tacticalEnabled(s)||!s.paperModel?.enabled||!s.liquidityPolicy?.enabled)return;
  const log=l.box={bar,time:now,date,reason:'박스 돌파 대기',checked:0};
- if(scanInverse&&!prior&&!inverse){
+ if(waiting){
+  Object.assign(log,{done:date,symbol:'122630'});
+  if(waiting.metrics.barTime+60000!==bar)return log.reason='레버리지 확인봉 시각 경과';
+ }
+ if(scanInverse&&!prior&&!inverse&&!waiting){
   try{
    const result=await scanInverse(bar,true);
    log.inverseReason=result.reason;
@@ -280,14 +285,25 @@ async function checkBox(s,client,{market,start,end,date,now,fx,load,peer,scanInv
  }
  let setup,book,quotes;
  try{
-  for(const [symbol,factor] of Object.entries(inverse?{'114800':-1}:boxPair)){
+  for(const [symbol,factor] of Object.entries(waiting?{'122630':2}:inverse?{'114800':-1}:boxPair)){
    let candidate=inverse;
    if(!inverse){
     const series=await client.get('candles',{symbol,interval:'1m',count:61,adjusted:false});
     const rows=rowsOf(series,start,bar,'KRW');
-    if(rows.at(-1)?.time!==bar){log.reason='최신 완료봉 대기';continue;}
+    if(rows.at(-1)?.time!==bar){log.reason=waiting?'레버리지 확인봉 누락 · 진입 종료':'최신 완료봉 대기';continue;}
     log.checked++;
-    candidate=boxSignal(rows,bar);
+    if(waiting){
+     candidate=confirmLeverBreakout(rows,bar,waiting);
+     if(!candidate)return log.reason='레버리지 다음 봉 상승 지속 미확인';
+    }else{
+     candidate=boxSignal(rows,bar);
+     if(candidate&&!prior&&symbol==='122630'&&!risingBoxLow(rows)){
+      Object.assign(log,{done:date,symbol});
+      if(!boxWindow(start,end,bar+60000))return log.reason='레버리지 확인봉 시간 부족';
+      log.pendingBreakout=candidate;
+      return log.reason='레버리지 저점 상승 미확인 · 다음 1분봉 종가 확인 대기';
+     }
+    }
    }
    if(!candidate)continue;
    if(prior&&symbol===prior.symbol&&!(candidate.metrics.close>prior.high&&candidate.volume>prior.volume)){

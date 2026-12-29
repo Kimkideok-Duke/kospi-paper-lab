@@ -6,10 +6,25 @@ export const boxPair={'122630':2,'252670':-2};
 export function boxWindow(start,end,time){
  return time>=start+91*minute&&time<=Math.min(start+253*minute,end-127*minute);
 }
-export function boxSignal(rows,barTime){
+function boxBars(rows,barTime){
  const a=rows.slice(-31);
  if(a.length!==31||!a.every((x,i)=>x.time===barTime-(30-i)*minute&&x.volume>0&&
   [x.low,x.high,x.open,x.close,x.volume].every(Number.isFinite)&&x.low>0&&x.low<=Math.min(x.open,x.close)&&x.high>=Math.max(x.open,x.close)))return null;
+ return a;
+}
+export function risingBoxLow(rows){
+ const low=a=>Math.min(...a.map(x=>x.low));
+ return low(rows.slice(-5))>low(rows.slice(-10,-5));
+}
+export function confirmLeverBreakout(rows,barTime,signal){
+ const a=boxBars(rows,barTime);
+ if(!a||signal.metrics.barTime!==barTime-minute||a[29].close!==signal.metrics.close||
+    a[30].close<=signal.metrics.close||a[30].close<=signal.high)return null;
+ return {...signal,breakoutClose:signal.metrics.close,metrics:{...openingMetrics(a.slice(1),barTime),stopPct:.007}};
+}
+export function boxSignal(rows,barTime){
+ const a=boxBars(rows,barTime);
+ if(!a)return null;
  const last=a[30],past=a.slice(10,30);
  const high=Math.max(...past.map(x=>x.high)),low=Math.min(...past.map(x=>x.low));
  const average=a.slice(10,25).reduce((n,x)=>n+x.volume,0)/15;
@@ -96,6 +111,7 @@ export function openingAllowed(s,o,q,now,start,end){
    g.symbol===o.symbol&&o.type==='ETF'&&g.start===start&&boxWindow(start,end,g.metrics.barTime)&&
    g.metrics.barTime===Math.floor(now/minute)*minute&&tradeQuoteFresh(q,now,start)&&
    (s.inverseTrial||g.primaryInverse||q.price>g.high&&o.limitPrice>g.high)&&Math.abs(q.price/g.metrics.close-1)<=.003&&
+   (!g.breakoutClose||Math.abs(q.price/g.breakoutClose-1)<=.003)&&
    g.lower<q.price&&q.price<g.upper&&g.lower<o.limitPrice&&o.limitPrice<g.upper&&
    !(s.eventWatch?.blocks?.[o.symbol]?.until>now)&&!(s.manualSaleBlocks?.[o.symbol]?.until>now));
  }

@@ -831,18 +831,19 @@ for(const mode of ['KR-up','KR-down','US-up','US-down','US-fx','US-limit','US-co
 });
 
 import {BOX,boxWindow} from '../server/scalp-direction.mjs';
-for(const mode of ['profit','profitThin','profitStop','profitStale','long','inverse','weak','stale','factor','spread','US','early'])test('replacement box '+mode,async t=>{
- const {s}=paired(),l=s.scalpLedger,at=start+(mode==='early'?90:91)*60000+12000;
+for(const mode of ['confirm','flatConfirm','lateConfirm','missingConfirm','profit','profitThin','profitStop','profitStale','long','inverse','weak','stale','factor','spread','US','early'])test('replacement box '+mode,async t=>{
+ const {s}=paired(),l=s.scalpLedger,waiting=mode.toLowerCase().includes('confirm');let at=start+(mode==='early'?90:91)*60000+12000;
  l.strategy=BOX;
  t.mock.timers.enable({apis:['Date'],now:at});
- const symbol=mode==='inverse'?'252670':'122630',stamp=new Date(at).toISOString();
+ const symbol=mode==='inverse'?'252670':'122630';let stamp=new Date(at).toISOString();
  let reads=0;
  const client={async get(path,args){
   reads++;
-  if(path==='candles')return {candles:Array.from({length:31},(_,i)=>{
+  if(path==='candles')return {candles:Array.from({length:waiting&&mode!=='missingConfirm'&&at>start+92*60000?32:31},(_,i)=>{
+   if(i===31)return {timestamp:new Date(start+92*60000).toISOString(),currency:'KRW',volume:200000,openPrice:10000,lowPrice:9995,highPrice:10010,closePrice:mode==='flatConfirm'?10000:10005};
    const cross=i===30&&symbol===args.symbol;
    return {timestamp:new Date(start+(61+i)*60000).toISOString(),currency:'KRW',volume:cross&&mode!=='weak'?300000:200000,
-    openPrice:9980,lowPrice:9960,highPrice:cross?10005:9990,closePrice:cross?10000:9980};
+    openPrice:9980,lowPrice:!waiting&&mode!=='inverse'&&i>=26?9970:9960,highPrice:cross?10005:9990,closePrice:cross?10000:9980};
   })};
   if(path==='stocks')return [{symbol,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:mode==='factor'?1:mode==='inverse'?-2:2}];
   if(path.endsWith('warnings'))return [];
@@ -855,6 +856,16 @@ for(const mode of ['profit','profitThin','profitStop','profitStale','long','inve
   peer:async()=>({scalpLedger:{started:now,delta:0,positions:[],paperOrders:[]}})});
  await run();const count=reads;await run();assert.equal(reads,count);
  assert.equal(l.paperOrders.length,0);
+ if(waiting){
+  assert.equal(l.trades.length,0);assert.ok(l.box.pendingBreakout);
+  const advance=async n=>{at+=n*60000;stamp=new Date(at).toISOString();t.mock.timers.setTime(at);await run()};
+  await advance(mode==='lateConfirm'?2:1);
+  assert.equal(l.box.done,date);assert.ok(!l.box.pendingBreakout);
+  assert.equal(l.trades.length,mode==='confirm'?1:0,JSON.stringify(l.box));
+  if(mode!=='confirm'){await advance(1);assert.equal(l.trades.length,0)}
+  else assert.equal(l.positions[0].tacticalIntraday.barTime,start+92*60000);
+  return;
+ }
  if(!mode.startsWith('profit')&&!['long','inverse'].includes(mode)){assert.equal(l.trades.length,0);return;}
  assert.equal(l.positions[0]?.symbol,symbol,JSON.stringify(l.box));
  assert.equal(l.positions[0].quantity,99);
@@ -925,7 +936,7 @@ for(const mode of ['same','opposite','timeLoss','profit'])test('independent box 
    return {candles:Array.from({length:31},(_,i)=>{
     const cross=i===30&&symbol===args.symbol;
     return {timestamp:new Date(Math.floor(at/60000)*60000-(30-i)*60000).toISOString(),currency:'KRW',volume:cross?volume:200000,
-     openPrice:price-20,lowPrice:price-40,highPrice:cross?price+5:price-10,closePrice:cross?price:price-20};
+     openPrice:price-20,lowPrice:price-(at===start+91*60000+12000&&i>=26?30:40),highPrice:cross?price+5:price-10,closePrice:cross?price:price-20};
    })};
   }
   if(path==='stocks')return [{symbol,status:'ACTIVE',name:'ETF',currency:'KRW',securityType:'ETF',leverageFactor:symbol==='122630'?2:-2}];
