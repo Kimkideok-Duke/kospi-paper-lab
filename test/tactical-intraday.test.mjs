@@ -1204,3 +1204,14 @@ test('US tick stress uses the lower increment below one dollar',()=>{
  const stress=entryTickStress('US','주식',plan,config);
  assert.ok(Math.abs(stress.stressedCostPct-(1.01/.9999-1+.004))<1e-10);
 });
+
+import {inverseRangePass} from '../server/scalp-direction.mjs';
+test('primary inverse uses the bid, ask, tick size and round-trip fees',()=>{
+ assert.ok(inverseRangePass(9,1000,999,.0003));
+ assert.ok(!inverseRangePass(8,1000,999,.0003));
+ assert.ok(!inverseRangePass(9,1000,998,.0003));
+ assert.ok(!inverseRangePass(9,1000,999,.001));
+ assert.ok(!inverseRangePass(19,2000,1999,.0003));
+ assert.ok(inverseRangePass(20,2000,1999,.0003));
+ assert.ok(!inverseRangePass(undefined,1000,999,.0003));
+});

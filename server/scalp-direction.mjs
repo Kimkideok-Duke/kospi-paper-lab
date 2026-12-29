@@ -35,12 +35,22 @@ export function fallingMarket(rows,bar,open,primary=false){
  const day=price/open-1,recent=price/a[15].close-1;
  return {day,recent,bar,primary,falling:day<=(primary?-.005:-.01)+1e-10&&recent<=(primary?-.0015:-.0025)+1e-10&&price<averagePrice(a)};
 }
+// Only the primary 114800 paper sleeve. Stress both sides without changing fills.
+export function inverseRangePass(width,ask,bid,fees){
+ const adverseBid=bid-(bid<=2000?1:5);
+ const cost=adverseBid>0?(ask+(ask<2000?1:5))/adverseBid-1+fees:Infinity;
+ return Number.isFinite(width)&&ask>=bid&&width/ask>=2.5*cost;
+}
 export function inverseImpulse(rows,bar,market){
  const a=rows.slice(-31),x=a.at(-1);
  if(!market?.falling||market.bar!==bar||!completed(a,bar))return null;
  const recent=a.slice(-5),prior=a.slice(-15,-5),metrics=openingMetrics(a.slice(1),bar);
  if(!(x.close>x.open&&x.close>a[29].close&&x.close>=x.low+.6*(x.high-x.low)&&
   x.close>=a[25].close*(market.primary?1.002:1.003)&&x.close>averagePrice(a)&&2*volume(recent)>=volume(prior)&&metrics.turnover5>=2e8))return null;
+ if(market.primary){
+  const window=a.slice(-15);
+  metrics.range15=Math.max(...window.map(r=>r.high))-Math.min(...window.map(r=>r.low));
+ }
  return {kind:BOX,...(market.primary?{primaryInverse:true}:{inverseTrial:true}),symbol:'114800',factor:-1,market,metrics:{...metrics,stopPct:.007}};
 }
 export function eligibleBox(s,g,market){
@@ -107,7 +117,9 @@ export function openingOrder(s,ctx,version,budget){
  if(!(box?eligibleBox(s,g,ctx.market):matchesOpening(g,ctx.market))||!(fx>0&&Number.isFinite(fx))||
    (us&&!(ctx.fx.from<=now+3000&&ctx.fx.until>now)))return;
  const fee=(config.commissionBps+(box?(s.wallet?.bps??0):us?config.fxSpreadBps:0))/10000;
- const cost=ask/bid-1+(2*config.commissionBps+conversionBps(s,Math.min(pair.shares*ask*fx,budget,1e6)))/10000;
+ const fees=(2*config.commissionBps+conversionBps(s,Math.min(pair.shares*ask*fx,budget,1e6)))/10000;
+ const cost=ask/bid-1+fees;
+ if(box&&g.primaryInverse&&!inverseRangePass(m.range15,ask,bid,fees))return;
  if(!(ask>=bid&&bid>0&&cost<=(us ? .006 : .0023)+1e-10&&ask<=q?.price*(1+config.limitBps/10000)))return;
  const capacity=(rows,px)=>rows.filter(x=>+x.price===px).reduce((n,x)=>n+Math.floor(x.volume*config.participationPct/100),0);
  const quantity=Math.floor(Math.min(pair.shares,(Math.min(budget,1e6)-(us?2:0))/(ask*fx*(1+fee)),
