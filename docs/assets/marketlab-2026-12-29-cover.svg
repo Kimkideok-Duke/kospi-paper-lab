@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect width="1280" height="720" fill="#0b1424"/>
+<rect x="72" y="64" width="352" height="50" rx="16" fill="#1b2a40"/>
+<text x="96" y="98" font-size="23" font-weight="700" fill="#61dbca">MARKETLAB · DEVLOG 24</text>
+<text x="72" y="204" font-size="50" font-weight="700" fill="#eef4ff">멈춘 분봉 조회를 풀고,</text>
+<text x="72" y="280" font-size="50" font-weight="700" fill="#eef4ff">진입 비용을 한 호가 더 따졌다</text>
+<text x="74" y="340" font-size="27" fill="#adbed4">자료 준비 → 비용 여유 → 완료봉 확인</text>
+<rect x="72" y="410" width="350" height="166" rx="20" fill="#1b2a40"/>
+<text x="100" y="455" font-size="23" fill="#adbed4">공용 분봉 조회</text>
+<text x="100" y="513" font-size="33" font-weight="700" fill="#61dbca">점진 복구</text>
+<text x="100" y="552" font-size="21" fill="#eef4ff">공급자 한도와 재시도 대기 유지</text>
+<rect x="452" y="410" width="350" height="166" rx="20" fill="#1b2a40"/>
+<text x="480" y="455" font-size="23" fill="#adbed4">기본계좌 신규 진입</text>
+<text x="480" y="513" font-size="33" font-weight="700" fill="#61dbca">양방향 한 호가</text>
+<text x="480" y="552" font-size="21" fill="#eef4ff">실제 체결과 스트레스 가정 구분</text>
+<rect x="832" y="410" width="376" height="166" rx="20" fill="#1b2a40"/>
+<text x="860" y="455" font-size="23" fill="#adbed4">별도 단타 진입</text>
+<text x="860" y="513" font-size="33" font-weight="700" fill="#61dbca">가격폭·다음 봉</text>
+<text x="860" y="552" font-size="21" fill="#eef4ff">1배 인버스와 레버리지 조건 분리</text>
+<text x="74" y="651" font-size="22" fill="#adbed4">2026.12.29 소스 변경 · 자체 제작 설명 이미지 · 성과 그래프 아님</text>
+</svg>

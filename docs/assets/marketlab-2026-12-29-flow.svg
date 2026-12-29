@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1240" viewBox="0 0 1280 1240">
+<rect width="1280" height="1240" fill="#0b1424"/>
+<text x="64" y="76" font-size="38" font-weight="700" fill="#eef4ff">같은 자료에서, 경로별로 다른 확인</text>
+<text x="66" y="122" font-size="23" fill="#adbed4">7910a0f까지의 실제 구현 · 진입 검사와 실제 체결을 구분</text>
+<rect x="64" y="166" width="1152" height="188" rx="20" fill="#1b2a40"/>
+<text x="94" y="212" font-size="27" font-weight="700" fill="#61dbca">공용 분봉 전송 · 느려진 자체 간격을 점진 복구</text>
+<text x="94" y="256" font-size="24" fill="#eef4ff">추가 간격 최대250ms · 제한 후60초 + 정상 응답32건부터 단계 축소</text>
+<text x="94" y="297" font-size="23" fill="#adbed4">공급자 한도·재시도 대기 유지 / 국내 후보 제한 시 이미 받은 자료만 평가</text>
+<text x="94" y="334" font-size="23" fill="#adbed4">지수 실패는 신규 매수 보류 · 미조회 후보 제외 · 문제 생긴 분의 추가 탐색 중지</text>
+<line x1="640" y1="361" x2="640" y2="389" stroke="#61dbca" stroke-width="4"/>
+<polygon points="630,386 650,386 640,399" fill="#61dbca"/>
+<rect x="64" y="414" width="1152" height="186" rx="20" fill="#203c45"/>
+<text x="94" y="460" font-size="27" font-weight="700" fill="#61dbca">국내·미국 기본계좌 · 모멘텀 신규 진입</text>
+<text x="94" y="505" font-size="25" fill="#eef4ff">매수 한 호가 위 + 추정 매도 한 호가 아래 + 수수료·세금/환전비</text>
+<text x="94" y="548" font-size="24" fill="#eef4ff">기존 목표폭 대비 비용 여유 미달 → 다음 후보 검토</text>
+<text x="94" y="582" font-size="22" fill="#adbed4">주문·과거 체결 가격을 이 가정으로 덮어쓰지 않음</text>
+<rect x="64" y="634" width="554" height="284" rx="20" fill="#1b2a40"/>
+<text x="94" y="681" font-size="27" font-weight="700" fill="#61dbca">별도 단타 · 기본114800</text>
+<text x="94" y="730" font-size="24" fill="#eef4ff">최근15개 완료봉의 고저 가격폭</text>
+<text x="94" y="773" font-size="24" fill="#eef4ff">÷ 매수 호가 ≥ 스트레스 비용 × 2.5</text>
+<text x="94" y="819" font-size="23" fill="#adbed4">기존 하락 신호·비용 상한 유지</text>
+<text x="94" y="860" font-size="23" fill="#adbed4">강한 하락 비교·청산 규칙 보존</text>
+<text x="94" y="899" font-size="22" fill="#adbed4">가격폭은 미래 목표수익 예측이 아님</text>
+<rect x="648" y="634" width="568" height="284" rx="20" fill="#1b2a40"/>
+<text x="678" y="681" font-size="27" font-weight="700" fill="#61dbca">별도 단타 · 기본122630</text>
+<text x="678" y="730" font-size="24" fill="#eef4ff">최근5분 저점 상승 → 바로 검토</text>
+<text x="678" y="773" font-size="24" fill="#eef4ff">그 외 → 바로 다음 완료봉 종가 확인</text>
+<text x="678" y="819" font-size="23" fill="#adbed4">돌파봉 종가 상회 + 새 호가·유동성</text>
+<text x="678" y="860" font-size="23" fill="#adbed4">누락·지연·상승 실패 → 그날 종료</text>
+<text x="678" y="899" font-size="22" fill="#adbed4">첫 시도 안의 대기 · 별도 재진입 아님</text>
+<rect x="64" y="952" width="1152" height="166" rx="20" fill="#1b2a40"/>
+<text x="94" y="998" font-size="27" font-weight="700" fill="#61dbca">검증 범위</text>
+<text x="94" y="1041" font-size="25" fill="#eef4ff">키 없는 관련154개 검사 통과 · 모의 시계·응답·분봉·호가</text>
+<text x="94" y="1084" font-size="23" fill="#adbed4">과거 재생은 사후 탐색 / 신규 체결·지수 초과·독립 수익성 검증과 구분</text>
+<text x="66" y="1184" font-size="22" fill="#adbed4">자체 제작 코드 기반 도식 · 개인 계좌·거래·시세 자료 미사용</text>
+</svg>
