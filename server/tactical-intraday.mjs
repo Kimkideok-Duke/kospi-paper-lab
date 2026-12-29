@@ -73,11 +73,12 @@ export function tacticalMarketAssessment(m,previous){
 }
 export const tacticalMarket=(m,previous)=>tacticalMarketAssessment(m,previous).direction;
 // Stress the entry estimate, never the actual order price or ledger settlement.
-export function krEntryStress(type,plan,config){
- const tick=p=>type==='ETF'?(p<2000?1:5):
+export function entryTickStress(market,type,plan,config){
+ const us=market==='US';
+ const tick=p=>us?(p<1 ? .0001 : .01):type==='ETF'?(p<2000?1:5):
   p<2000?1:p<5000?5:p<20000?10:p<50000?50:p<200000?100:p<500000?500:1000;
  const entry=plan.reference;
- const fees=(2*config.commissionBps+(type==='ETF'?0:config.taxBps))/10000;
+ const fees=(2*config.commissionBps+(us?2*config.fxSpreadBps:type==='ETF'?0:config.taxBps))/10000;
  // For resting entries the plan uses the spread scaled to the proposed limit.
  const bid=entry/(1+plan.estimatedCostPct-fees);
  const adverseBid=bid-tick(bid-1e-6);
@@ -436,8 +437,8 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   const desired=Math.min(capacity,sizing?.quantity??capacity);if(!(desired>0)){decision(s,g.symbol,'order',budget<=0?'배분 목표/예약금 제외 가용 현금 없음':'현금·호가 잔량·절대 거래대금 대비 주문 수량 부족',now);continue;}
   const liq=liquidityDecision(s,g,now,{book,quantity:desired,price:cap,requireBook:true});if(!liq.allowed){decision(s,g.symbol,'liquidity',liq.reason,now);continue;}
   if(!execution.allowed){decision(s,g.symbol,'cost',execution.reason,now,{estimatedCostPct:execution.estimatedCostPct??null});continue;}
-  if(market==='KR'&&!s.minuteScalp&&a.model===MODEL&&g.model===MODEL){
-   const stress=krEntryStress(g.type,execution,config);
+  if((market==='KR'||market==='US')&&!s.minuteScalp&&a.model===MODEL&&g.model===MODEL){
+   const stress=entryTickStress(market,g.type,execution,config);
    if(!stress.pass){
     decision(s,g.symbol,'cost','매수·매도 각 한 호가 불리할 때 목표 대비 비용 여유 부족',now,
      {estimatedCostPct:execution.estimatedCostPct,stressedCostPct:stress.stressedCostPct});

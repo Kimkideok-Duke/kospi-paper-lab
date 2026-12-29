@@ -1166,23 +1166,41 @@ for(const blocked of ['069500','100002'])test('KR chart queue timeout at '+block
  assert.equal(JSON.stringify(scan).includes('private'),false);
 });
 
-import {krEntryStress,tacticalExecutionPlan as stressPlan} from '../server/tactical-intraday.mjs';
+import {entryTickStress,tacticalExecutionPlan as stressPlan} from '../server/tactical-intraday.mjs';
 test('KR entry screens round-trip tick cost without rewriting targets or real fills',()=>{
  const config={commissionBps:1.5,taxBps:20};
  const plan=stressPlan({type:'주식',stop:9950},config,'KR',10000,9990);
  const before=structuredClone(plan);
  assert.ok(plan.allowed);
- const check=krEntryStress('주식',plan,config);
+ const check=entryTickStress('KR','주식',plan,config);
  assert.equal(check.pass,false);
  assert.ok(Math.abs(check.stressedCostPct-(10010/9980-1+.0023))<1e-10);
- assert.ok(krEntryStress('주식',{...plan,target:10120},config).pass);
+ assert.ok(entryTickStress('KR','주식',{...plan,target:10120},config).pass);
  assert.deepEqual(plan,before);
 });
 test('KR lower tick at an exact price boundary and ETF tax exemption',()=>{
  const c={commissionBps:1.5,taxBps:20};
  for(const [type,entry,up,down] of [['주식',20000,50,10],['주식',200000,500,100],['ETF',2000,5,1],['ETF',4000,5,5]]){
   const plan=stressPlan({type,stop:entry*.99},c,'KR',entry,entry);
-  const r=krEntryStress(type,plan,c);
+  const r=entryTickStress('KR',type,plan,c);
   assert.ok(Math.abs(r.stressedCostPct-((entry+up)/(entry-down)-1+(type==='ETF'?.0003:.0023)))<1e-10);
  }
+});
+
+test('US main cost stress includes both FX charges and commissions once without KR tax',()=>{
+ const config={commissionBps:10,fxSpreadBps:10,taxBps:20};
+ for(const type of ['ETF','주식']){
+  const plan=stressPlan({type,leveraged:type==='ETF',stop:37.15416*(1-.0062561)},config,'US',37.15416,37.08);
+  assert.ok(plan.allowed);
+  const stress=entryTickStress('US',type,plan,config);
+  assert.equal(stress.pass,false);
+  assert.ok(Math.abs(stress.stressedCostPct-(37.16416/37.07-1+.004))<1e-10);
+  assert.ok(entryTickStress('US',type,{...plan,target:38},config).pass);
+ }
+});
+test('US tick stress uses the lower increment below one dollar',()=>{
+ const config={commissionBps:10,fxSpreadBps:10};
+ const plan={reference:1,target:1.05,costBuffer:2,estimatedCostPct:.004};
+ const stress=entryTickStress('US','주식',plan,config);
+ assert.ok(Math.abs(stress.stressedCostPct-(1.01/.9999-1+.004))<1e-10);
 });
