@@ -8,6 +8,7 @@ import {observeCandles} from './adaptive-strategy.mjs';
 import {liquidityDecision,updateLiquidityRankings} from './liquidity-policy.mjs';
 import {STAGED_ENTRY_VERSION} from './staged-entry.mjs';
 import {marketDate} from './strategy-policy.mjs';
+import {mainEntryPolicy,mainEntryView,checkMainEntry,prepareMainEntryDaily} from './main-entry-policy.mjs';
 export const TACTICAL_VERSION='kr-cash-intraday-v1';
 export const US_TACTICAL_VERSION='us-cash-intraday-v1';
 export const TACTICAL_ENTRY_POLICY='directional-continuation-v2';
@@ -39,7 +40,7 @@ export function tacticalView(s){if(!tacticalEnabled(s))return null;const a=s.tac
  // Read-only compatibility for an already stored observation, using exactly its cached bar.
  const m=s.adaptiveStrategy?.assets?.[benchmarkOf(s)]?.indicators,previous=s.regimeAllocation.assets?.[benchmarkOf(s)]?.at(-1)?.close;
  if(market&&market.dayReturnPct===undefined&&m?.status==='ready'&&m.barTime===market.barTime&&Math.abs(m.asOf-market.time)<=30000){const evidence=tacticalMarketAssessment(m,previous);market={...market,...evidence,confirmed:market.confirmed&&evidence.direction===market.direction,reason:evidence.reasons.length?evidence.reason:market.confirmed?market.reason:'새 추세 기준 · 시장 확인2회 대기'};}
- return{enabled:true,allowsCarry:allowsCarry(s),lastEntryCheck:a.lastEntryCheck,barScan:a.barScan,minuteScan:a.barScan?s.scalpLedger?.tacticalIntraday?.batch:null,model:a.model,runnerVersion:a.runnerVersion,version:a.version,entryPolicy:a.entryPolicy??null,status:a.status,market,decisions:(a.decisions??[]).slice(-12),checkedAt:a.checkedAt??null,availableCash:a.availableCash??null,candidates:Object.values(a.signals).map(({symbol,name,kind,time})=>({symbol,name,kind,time})),holdings:held.length,tradeCount:trades.length,realized,openPnl:held.reduce((n,p)=>n+p.price*p.quantity-p.costKrw,0)};}
+ return{enabled:true,...(mainEntryView(s)?{entryQuality:mainEntryView(s)}:{}),allowsCarry:allowsCarry(s),lastEntryCheck:a.lastEntryCheck,barScan:a.barScan,minuteScan:a.barScan?s.scalpLedger?.tacticalIntraday?.batch:null,model:a.model,runnerVersion:a.runnerVersion,version:a.version,entryPolicy:a.entryPolicy??null,status:a.status,market,decisions:(a.decisions??[]).slice(-12),checkedAt:a.checkedAt??null,availableCash:a.availableCash??null,candidates:Object.values(a.signals).map(({symbol,name,kind,time})=>({symbol,name,kind,time})),holdings:held.length,tradeCount:trades.length,realized,openPnl:held.reduce((n,p)=>n+p.price*p.quantity-p.costKrw,0)};}
 export function rowsOf(series,start,now,currency='KRW'){const end=Math.floor(now/MIN)*MIN,byTime=new Map();for(const c of series?.candles??[]){const time=Date.parse(c.timestamp);if(time<=start||time>end||!Number.isFinite(time)||c.currency!==currency)continue;const r={time,open:Number(c.openPrice),high:Number(c.highPrice),low:Number(c.lowPrice),close:Number(c.closePrice),volume:Number(c.volume)};if(![r.open,r.high,r.low,r.close,r.volume].every(Number.isFinite)||r.low<=0||r.volume<0||r.high<Math.max(r.open,r.close)||r.low>Math.min(r.open,r.close))return[];if(byTime.has(time)&&JSON.stringify(byTime.get(time))!==JSON.stringify(r))return[];byTime.set(time,r);}return[...byTime.values()].sort((a,b)=>a.time-b.time);}
 export function tacticalSignal(series,{start,now,opening=null,currency='KRW'}){
  const m=technicalIndicators(series,{start,now,currency}),rows=rowsOf(series,start,now,currency),last=rows.at(-1),prev=rows.at(-2);
@@ -94,7 +95,7 @@ export function tacticalExecutionPlan(signal,config,market,entry,bid,exchangeBps
  return{allowed,reason:allowed?'실제 호가·상품별 비용 여유 확인':'손절 거리 또는 목표 대비 왕복비용 '+costBuffer+'배 여유 부족',reference:entry,initialStop:stop,stop,riskPct,target,estimatedCostPct,costBuffer};
 }
 // Track only post-fill native prices. Order creation prices can precede a fill.
-function stalledStock(p,q,now,m){
+export function stalledStock(p,q,now,m){
  const t=p.tacticalIntraday;
  if((p.type!=='주식'&&!t.leveraged)||t.direction!=='UP'||!Number.isFinite(p.entryTime))return false;
  const deadline=p.entryTime+5*MIN;
@@ -231,6 +232,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
   const held=[...s.positions.filter(isTactical),...(s.scalpLedger?.positions??[])];const heldSymbols=[...new Set(held.map(p=>p.symbol))];
   if(runner){stats.held=heldSymbols.length;await prefetch(heldSymbols);}
   else for(const symbol of heldSymbols.slice(0,6))await read(symbol);
+  if(mainEntryPolicy(s)?.policy==='allocation-only'){a.signals={};a.status='자산배분 단독 · 기존 모멘텀 보유 청산 감시';return;}
   const independent=market==='KR'&&m.status==='ready';
   const indexRows=(independent||runner)?rowsOf(marketSeries,start,time,currency):[];
   if(early){
@@ -302,6 +304,7 @@ export async function prepareTacticalScan(s,slot,client,{now,start,end,quotes}){
    const scalp=signal?scalpEntry(indicators,rows):null,wait=signal&&!breakout&&!extra?scalpCheck(direction,scalp):null;
    const reason=extra?(early?'장 초반 ':'')+(stock.leveraged?'레버리지 ETF':'주식')+(signal&&scalp?.firm?' · '+signal.kind:' · 상대강도·거래량·추세 대기'):breakout?'독립 신고가 돌파 · 거래량·상대강도·2봉 유지 확인':onlyBreak?'독립 돌파 조건 대기':!signal?setup.reasons.join(' · '):market==='KR'&&wait?wait:'진입 신호 '+signal.kind+(market==='US'?' · 초단타 비교 '+(wait??'통과'):' · 초단타 조건 통과');
    decision(s,stock.symbol,'signal',reason,now,{runnerOnly:!!extra,breakout:breakout?.breakout,scalp,scalpWait:wait,adx14:setup.adx14??null,rvol:setup.rvol??null,return5:setup.return5??null,indicatorStatus:indicators.status,indicatorReason:indicators.reason??null,completedBars:indicators.bars??null,receivedBars:rows.length,latestCompletedBar:rows.at(-1)?.time??null});if(!signal||(market==='KR'&&wait)||extra&&!scalp?.firm){delete a.signals[stock.symbol];continue;}
+   if(stock.type==='주식')await prepareMainEntryDaily(s,stock.symbol,client,date,now);
    const warnings=await client.get('stocks/'+stock.symbol+'/warnings',{},true),limits=market==='US'?{lowerLimitPrice:1e-9,upperLimitPrice:Number.MAX_VALUE,timestamp:new Date(Date.now()).toISOString()}:await client.get('price-limits',{symbol:stock.symbol},true);if(!Array.isArray(warnings)||warnings.length||!(Number(limits?.lowerLimitPrice)>0)||!(Number(limits?.upperLimitPrice)>Number(limits.lowerLimitPrice))){delete a.signals[stock.symbol];decision(s,stock.symbol,'eligibility','경고/가격제한 확인 실패',now);continue;}
    a.signals[stock.symbol]={...stock,...signal,...(runner&&!extra&&stock.type==='주식'&&!breakout?{candidate:runnerSignal(indicators,rows,indexRows,now,{standard:true})}:{}),scalp,direction:extra||breakout?'UP':direction,lower:Number(limits.lowerLimitPrice),upper:Number(limits.upperLimitPrice),eligibilityAt:Date.parse(limits.timestamp),start};
   }
@@ -394,6 +397,7 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
   if(reason)sell(p,reason,goal);
  }
  a.availableCash=tacticalCash(s,quotes,now);
+ if(mainEntryPolicy(s)?.policy==='allocation-only')return;
  if(monitor||!regular||now<start+(a.model===MODEL?15:35)*MIN||now>=end-30*MIN||!a.market||s.positions.length>=20||s.paperOrders.some(o=>active(o)&&o.side==='SELL'&&fresh(quotes.get(o.symbol))))return;
  for(const g of Object.values(a.signals).sort((x,y)=>Number(x.kind===BREAKOUT)-Number(y.kind===BREAKOUT)||(market==='KR'?(y.scalp?.score??0)-(x.scalp?.score??0):0)||(s.liquiditySnapshot?.entries?.[x.symbol]?.rank??101)-(s.liquiditySnapshot?.entries?.[y.symbol]?.rank??101))){
   if(allowsCarry(s)&&a.barScan&&g.barTime!==Math.floor(now/MIN)*MIN)continue;
@@ -446,6 +450,9 @@ export function planTacticalOrders(s,{now,quotes,books,monitor,sessionKind,netSa
    }
    execution.stressedCostPct=stress.stressedCostPct;
   }
+  const quality=checkMainEntry(s,g,execution);
+  if(!quality.pass){decision(s,g.symbol,'entry-quality',quality.reason,now,{excess:quality.excess??null,stressedCostPct:quality.stressedCostPct??null});continue;}
+  if(mainEntryPolicy(s))execution.entryQuality={policy:mainEntryPolicy(s).policy,...quality};
   s.nextPaperOrder++;s.paperOrders.push({id:'sim:'+market+':'+s.nextPaperOrder,symbol:g.symbol,name:g.name,type:g.type,side:'BUY',quantity:desired,filledQuantity:0,status:'PENDING',reference:q.price,limitPrice:limit,createdAt:now,expiresAt:Math.min(now+config.ttlSeconds*1000,end-5*MIN,...(g.model===MODEL?[g.barTime+2*MIN]:[])),executionStyle:dip?'RESTING_ENTRY':'MARKETABLE_LIMIT',config:{...config},strategyVersion:version+':'+TACTICAL_ENTRY_POLICY+(g.runner===RUNNER?':'+RUNNER:g.model===MODEL?':'+MODEL:market==='KR'?':scalp-v1':''),source:'batch',reason:(g.model===MODEL?'모멘텀 '+(dip?'눌림 지정가':'즉시 지정가')+(Number.isFinite(g.momentum)?' · 최근 분봉 '+g.momentum.toFixed(2)+'% · 5분 '+g.recent.toFixed(2)+'%':'')+' · 순수익 0.5% 보호·강세 시 1% 이상 추적 · ':'초단타 순수익 0.5% 보호·강세 시 1% 목표 · ')+g.kind+' · '+(g.leveraged?'레버리지 ETF':g.early?'장 초반 주식':g.kind==='MINUTE_TREND'?'시장 독립 1분 추세':g.kind===BREAKOUT?'시장 독립 신고가 돌파':g.direction==='DOWN'?'하락장 1배 인버스':'상승장 주식')+'/VWAP/추세 · ATR 손절/'+(market==='KR'&&g.direction==='UP'?'거래량·봉 흐름 1.25~2R':'2R')+(allowsCarry(s)?' 청산/익일 보유 가능':' 청산/당일청산'),liquidity:liq,...(g.inverse?{inverse:g.inverse}:{}),tacticalIntraday:{version,...(scalpStock?{qualityVersion:2,sizing}:{}),entryPolicy:TACTICAL_ENTRY_POLICY,kind:g.kind,model:g.model,runner:g.runner,early:g.early,leveraged:g.leveraged,factor:g.factor,excess:g.excess,entryLow:g.entryLow,momentum:g.momentum,recent:g.recent,breakout:g.breakout,scalp:g.scalp,barTime:g.barTime,direction:g.direction,...execution,high:q.price},stagedEntry:{version:STAGED_ENTRY_VERSION,phase:'INITIAL',stage:1,approvedAt:now,capKrw:sizing?.budget??budget,spentKrw:0}});a.usedSignals[g.symbol]=g.barTime;decision(s,g.symbol,'order','시장·추세·비용·유동성 확인 · 매수 주문 생성',now);
   if(market==='KR'||g.runner===RUNNER)break;
  }

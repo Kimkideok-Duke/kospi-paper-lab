@@ -1217,6 +1217,22 @@ test('US tick stress uses the lower increment below one dollar',()=>{
 });
 
 import {inverseRangePass} from '../server/scalp-direction.mjs';
+import {MAIN_ENTRY_VERSION} from '../server/main-entry-policy.mjs';
+test('main allocation-only policy blocks new cash buys while keeping a held stop executable',()=>{
+ const {s,symbol,context}=paired();s.tacticalIntraday.signals[symbol].candidate={kind:'MOMENTUM_FAST',model:MODEL};splitSignals(s,now);
+ const untouched=structuredClone(s.scalpLedger),before=s.cash;
+ s.tacticalIntraday.entryQuality={version:MAIN_ENTRY_VERSION,enabled:true,policy:'allocation-only'};
+ assert.equal(executePaper(s,context()).filter(t=>t.symbol===symbol).length,0);assert.equal(s.cash,before);assert.deepEqual(s.scalpLedger,untouched);
+ delete s.tacticalIntraday.entryQuality;assert.equal(executePaper(s,context()).filter(t=>t.symbol===symbol&&t.side==='BUY').length,1);
+ s.tacticalIntraday.entryQuality={version:MAIN_ENTRY_VERSION,enabled:true,policy:'allocation-only'};
+ executePaper(s,context(now+5000,9800,1e6,true));assert.ok(!s.positions.some(p=>p.symbol===symbol));assert.match(s.trades.findLast(t=>t.symbol===symbol).reason,/손절/);
+});
+for(const excess of [.01,10])test('main quality filters only weak cost-relative stock entries: '+excess,()=>{
+ const {s,symbol,context}=paired();s.tacticalIntraday.signals[symbol].candidate={kind:'MOMENTUM_FAST',model:MODEL,excess};splitSignals(s,now);
+ s.tacticalIntraday.entryQuality={version:MAIN_ENTRY_VERSION,enabled:true,policy:'excess-cost-v1'};
+ const fills=executePaper(s,context()).filter(t=>t.symbol===symbol&&t.side==='BUY');assert.equal(fills.length,excess===10?1:0);
+ if(fills.length)assert.equal(fills[0].tacticalIntraday.entryQuality.policy,'excess-cost-v1');else assert.equal(s.tacticalIntraday.decisions.at(-1).phase,'entry-quality');
+});
 test('primary inverse uses the bid, ask, tick size and round-trip fees',()=>{
  assert.ok(inverseRangePass(9,1000,999,.0003));
  assert.ok(!inverseRangePass(8,1000,999,.0003));

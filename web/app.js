@@ -538,6 +538,10 @@ function renderAnalytics(s) {
   const tactical=s.tacticalIntraday, tacticalText=$('#tactical-entry-summary');tacticalText.hidden=!tactical;if(tactical)tacticalText.textContent=tactical.model?'모멘텀 모델 · 개장 15분부터 매분 주식·ETF 신규 매수 판단 · 강세 즉시 진입 / 눌림 지정가 · 순수익 0.5% 보호 · 강세 시 1% 이상 추적 · '+tactical.status+' · 배분 후 가용 현금 '+money(tactical.availableCash??0):(isUs()?'초단타 · 거래량·봉 조건 비교 관측':'초단타 · 주식 눌림·인버스 / 시장 무관 거래량 급증·상대강도·30분 신고가 돌파')+' · 일반주식 목표폭은 예상 왕복비용 2배 이상 · 매수 후 5분 내 +0.1% 미달 시 청산 · 순수익 0.5%부터 보호 · 거래량·상승세 강할 때만 1%까지 보유 · '+tactical.status+' · 배분 목표/예약금 제외 여유 현금 '+money(tactical.availableCash??0)+' · 단타 '+tactical.tradeCount+'건 / 실현 '+signed(tactical.realized)+' / 평가 '+signed(tactical.openPnl)+' · 단타 보유는 마감 전 청산';
   const decisionText=$('#tactical-decision-summary'), recentDecisions=tactical?.decisions??[];decisionText.hidden=!recentDecisions.length;if(recentDecisions.length)decisionText.textContent='최근 단타 판단: '+recentDecisions.slice(-3).map(d=>d.symbol+' · '+d.reason+' ('+stamp(d.time)+')').join(' / ');
   if(tactical?.allowsCarry)setText('#conditions-schedule','정규장 신규·추가매수 검토 1분 · 정기 분석 5분 · 보유 감시 5초');
+  if(tactical?.entryQuality){
+    if(tactical.entryQuality.policy==='allocation-only')tacticalText.textContent='기본계좌 · '+tactical.entryQuality.label+' · 기존 보유 손절·청산은 계속 감시합니다. · '+tactical.status;
+    else tacticalText.textContent+=' · 진입 보완: '+tactical.entryQuality.label;
+  }
   if(tactical?.barScan){
     const b=tactical.barScan,minute=tactical.minuteScan;
     if(minute)tacticalText.textContent+=' · '+stamp(minute.time)+' 분봉 갱신 '+minute.checked+'/'+minute.total+'종목';

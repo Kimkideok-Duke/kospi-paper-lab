@@ -49,6 +49,7 @@ await Promise.all([
   copy("server/scalp-ledger.mjs", "dist/server/scalp-ledger.mjs"),
   copy("server/quote-valuation.mjs", "dist/server/quote-valuation.mjs"),
   copy("server/momentum-entry.mjs", "dist/server/momentum-entry.mjs"),
+  copy("server/main-entry-policy.mjs", "dist/server/main-entry-policy.mjs"),
   copy("server/closing-study.mjs", "dist/server/closing-study.mjs"),
   copy("server/kr-sessions.mjs", "dist/server/kr-sessions.mjs"),
   copy("server/us-news.mjs", "dist/server/us-news.mjs"),
