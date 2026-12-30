@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1320" viewBox="0 0 1280 1320">
+<rect x="0" y="0" width="1280" height="1320" fill="#f2f5f9"/>
+<text x="64" y="76" font-size="36" font-weight="700" fill="#172940">신규 진입 차단과 보유 보호를 분리한다</text>
+<text x="66" y="118" font-size="22" fill="#56677d">12월30일 구현 범위 · 연구 계산을 실제 체결로 바꾸어 표시하지 않는다</text>
+<rect x="64" y="156" width="1152" height="222" rx="24" fill="#172940"/>
+<text x="94" y="204" font-size="26" font-weight="700" fill="#f6f9ff">연구: 같은 자금·비용·기간에서 비교</text>
+<text x="94" y="249" font-size="23" fill="#d1dded">계획·소스 해시 고정 → 배치당 새 가설3개 → 기각과 한계 보존</text>
+<text x="94" y="292" font-size="23" fill="#d1dded">단일 현금에서 배분 목표와 예약금 확보 → 남은 현금의 진입 비교</text>
+<text x="94" y="335" font-size="23" fill="#8ce0ca">선정안 재생과 별도 정산 검산 / 독립적인 미래 표본은 아님</text>
+<line x1="640" y1="378" x2="640" y2="416" stroke="#8092a8" stroke-width="3"/>
+<polygon points="630,410 650,410 640,426" fill="#8092a8"/>
+<rect x="64" y="432" width="1152" height="120" rx="22" fill="#ffffff"/>
+<text x="94" y="478" font-size="27" font-weight="700" fill="#172940">국내 기본 모의계좌에 명시 활성화</text>
+<text x="94" y="521" font-size="23" fill="#56677d">계좌 초기화 없음 · 기존 배분과 원장 보존 · 기본 매수 잔량만 취소</text>
+<line x1="358" y1="552" x2="358" y2="600" stroke="#8092a8" stroke-width="3"/>
+<line x1="922" y1="552" x2="922" y2="600" stroke="#8092a8" stroke-width="3"/>
+<polygon points="348,592 368,592 358,608" fill="#8092a8"/>
+<polygon points="912,592 932,592 922,608" fill="#8092a8"/>
+<rect x="64" y="614" width="548" height="248" rx="24" fill="#dff3eb"/>
+<text x="92" y="661" font-size="27" font-weight="700" fill="#185444">기존 자산배분</text>
+<text x="92" y="707" font-size="23" fill="#315e53">response-08 배분 경로 유지</text>
+<text x="92" y="749" font-size="23" fill="#315e53">목표·현금·예약금 확인 유지</text>
+<text x="92" y="791" font-size="23" fill="#315e53">추가매수의 수익·시간·봉 확인 유지</text>
+<text x="92" y="833" font-size="21" fill="#315e53">보유를 즉시 시험 시작 상태로 바꾸지 않음</text>
+<rect x="636" y="614" width="580" height="248" rx="24" fill="#e4eaf7"/>
+<text x="664" y="661" font-size="27" font-weight="700" fill="#293f6c">기본 현금 모멘텀</text>
+<text x="664" y="707" font-size="23" fill="#425779">① 지수·기존 보유의 완료봉 갱신</text>
+<text x="664" y="749" font-size="23" fill="#425779">② 기존 보유의 손절·청산을 먼저 처리</text>
+<text x="664" y="791" font-size="23" fill="#425779">③ 신규 신호와 신규 매수만 중지</text>
+<text x="664" y="833" font-size="21" fill="#425779">주식·인버스·레버리지 ETF 신규 진입 대상</text>
+<rect x="64" y="902" width="1152" height="144" rx="22" fill="#fff1dc"/>
+<text x="94" y="952" font-size="27" font-weight="700" fill="#785123">별도 적용 범위를 넓히지 않는다</text>
+<text x="94" y="999" font-size="23" fill="#785123">미국 · 별도 박스 단타 · 재진입 · 갭 원장 / 실주문 연결 없음</text>
+<rect x="64" y="1080" width="1152" height="150" rx="22" fill="#ffffff"/>
+<text x="94" y="1130" font-size="27" font-weight="700" fill="#172940">확인한 것과 남은 것을 함께 기록</text>
+<text x="94" y="1176" font-size="23" fill="#56677d">정산·다음 봉·한도·보호 검사 / 실제 호가·뉴스·기업행사·전진 성과 한계</text>
+<text x="66" y="1280" font-size="20" fill="#66778b">프로젝트 자체 SVG·GDI+ 제작 · 운영 화면·개인 거래·성과 그래프를 사용하지 않음</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<rect x="0" y="0" width="1280" height="720" fill="#101d32"/>
+<rect x="64" y="62" width="310" height="44" rx="16" fill="#173849"/>
+<text x="86" y="93" font-size="20" font-weight="700" fill="#7ee4ca">MARKETLAB · DEVLOG 25</text>
+<text x="64" y="205" font-size="58" font-weight="700" fill="#f6f8fc">지수에 뒤진 이유부터</text>
+<text x="64" y="280" font-size="58" font-weight="700" fill="#f6f8fc">신규 진입을 줄이기까지</text>
+<text x="68" y="340" font-size="26" fill="#b9c9df">손실 분해 · 같은 자금 비교 · 보유 보호 유지</text>
+<rect x="64" y="402" width="352" height="166" rx="22" fill="#1d3049"/>
+<text x="90" y="448" font-size="20" fill="#b7c9e1">연구</text>
+<text x="90" y="495" font-size="30" font-weight="700" fill="#f6f8fc">비교 조건을 먼저 고정</text>
+<text x="90" y="538" font-size="21" fill="#b7c9e1">실패와 중단 기록도 보존</text>
+<rect x="440" y="402" width="352" height="166" rx="22" fill="#173d45"/>
+<text x="466" y="448" font-size="20" fill="#9cddcf">운영</text>
+<text x="466" y="495" font-size="30" font-weight="700" fill="#effdf8">기존 보유의 보호 유지</text>
+<text x="466" y="538" font-size="21" fill="#b1e4d7">국내 기본 신규 진입만 중지</text>
+<rect x="816" y="402" width="400" height="166" rx="22" fill="#403446"/>
+<text x="842" y="448" font-size="20" fill="#e1c5db">검증</text>
+<text x="842" y="495" font-size="30" font-weight="700" fill="#fff4fc">계산과 미래 성과는 구분</text>
+<text x="842" y="538" font-size="21" fill="#e1c5db">사후 실험 · 별도 전진 관측</text>
+<text x="66" y="643" font-size="21" fill="#91a7c5">2026.12.30 · 구현 설명용 자체 제작 도식 · 모의매매 프로젝트</text>
+</svg>
