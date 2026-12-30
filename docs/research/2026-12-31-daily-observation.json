@@ -1,0 +1,2567 @@
+{
+  "date": "2026-12-31",
+  "observationDate": "2026-12-30",
+  "checkedAt": "2026-12-30T23:41:08.239Z",
+  "sourceCommit": "0536ad42e9319caa52665927e90bdc43337424ac",
+  "descriptiveOnly": true,
+  "promote": false,
+  "independentForwardValidation": false,
+  "completedCostGateObservation": {
+    "unchanged": true,
+    "ended": "2026-12-23",
+    "extended": false,
+    "reclassified": false
+  },
+  "KR": {
+    "main": {
+      "closedByAssetType": {
+        "ETF": {
+          "trips": 1,
+          "realized": 40803
+        },
+        "주식": {
+          "trips": 1,
+          "realized": 202037
+        }
+      },
+      "buyOrders": 2,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 7,
+      "orders": 4,
+      "missingOrderLinks": 0,
+      "buyInitialFills": 4,
+      "buyAddFills": 0,
+      "completedTrips": 2,
+      "winTrips": 2,
+      "lossTrips": 0,
+      "closedRealized": 242840,
+      "closedExplicitCosts": 9250,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 9250,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "MOMENTUM_FAST": {
+          "trips": 2,
+          "realized": 242840
+        }
+      },
+      "profitSliceOrderVerifiedFills": 0,
+      "sellReasonGroups": {
+        "other": {
+          "fills": 3,
+          "orders": 2,
+          "realized": 242840
+        }
+      },
+      "afterDayOpenLots": 1
+    },
+    "audits": {
+      "2026-12-28": {
+        "status": "complete",
+        "valuationStatus": "complete",
+        "confirmed": 9,
+        "targets": 9,
+        "completeRecords": true,
+        "recalculationMatches": true,
+        "review": "final",
+        "ended": true
+      },
+      "2026-12-29": {
+        "status": "complete",
+        "valuationStatus": "complete",
+        "confirmed": 3,
+        "targets": 3,
+        "completeRecords": true,
+        "recalculationMatches": true,
+        "review": "final",
+        "ended": true
+      },
+      "2026-12-30": {
+        "status": "complete",
+        "valuationStatus": "complete",
+        "confirmed": 3,
+        "targets": 3,
+        "completeRecords": true,
+        "recalculationMatches": true,
+        "review": "final",
+        "ended": true
+      }
+    },
+    "attribution": {
+      "equityDelta": 249935,
+      "cashDelta": 242840,
+      "accountReturnPct": 2.847785043417228,
+      "unchangedAllQuantities": true,
+      "unchangedMarkDelta": 7095
+    },
+    "policy": {
+      "version": "kr-main-entry-quality-v1",
+      "enabled": true,
+      "policy": "allocation-only",
+      "appliedAt": 1798591320073,
+      "research": "2026-12-30-loss-repair"
+    },
+    "afterOptIn": {
+      "buys": {
+        "fills": 0,
+        "orders": 0,
+        "buys": 0,
+        "sells": 0,
+        "sellRealized": 0,
+        "explicitCosts": 0
+      },
+      "cashBuysAfter": 0,
+      "pendingCashBuys": 0
+    },
+    "calendar": {
+      "date": "2026-12-31",
+      "resultKeys": [
+        "today",
+        "previousBusinessDay",
+        "nextBusinessDay"
+      ],
+      "today": {
+        "date": "2026-12-31",
+        "integrated": null
+      },
+      "previous": {
+        "date": "2026-12-30",
+        "integrated": {
+          "preMarket": {
+            "startTime": "2026-12-30T08:00:00.000+09:00",
+            "singlePriceAuctionStartTime": "2026-12-30T08:50:00.000+09:00",
+            "endTime": "2026-12-30T09:00:00.000+09:00"
+          },
+          "regularMarket": {
+            "startTime": "2026-12-30T09:00:00.000+09:00",
+            "singlePriceAuctionStartTime": "2026-12-30T15:20:00.000+09:00",
+            "endTime": "2026-12-30T15:30:00.000+09:00"
+          },
+          "afterMarket": {
+            "startTime": "2026-12-30T15:30:00.000+09:00",
+            "singlePriceAuctionEndTime": "2026-12-30T15:40:00.000+09:00",
+            "endTime": "2026-12-30T20:00:00.000+09:00"
+          }
+        }
+      },
+      "next": {
+        "date": "2027-01-04",
+        "integrated": {
+          "preMarket": null,
+          "regularMarket": {
+            "startTime": "2027-01-04T10:00:00.000+09:00",
+            "singlePriceAuctionStartTime": "2027-01-04T15:20:00.000+09:00",
+            "endTime": "2027-01-04T15:30:00.000+09:00"
+          },
+          "afterMarket": {
+            "startTime": "2027-01-04T15:30:00.000+09:00",
+            "singlePriceAuctionEndTime": "2027-01-04T15:40:00.000+09:00",
+            "endTime": "2027-01-04T20:00:00.000+09:00"
+          }
+        }
+      }
+    },
+    "firstFullForwardSessionsCompleted": 0,
+    "transitionDayExcludedFromFullForward": true,
+    "benefitAttributedToNewPolicy": false,
+    "benchmarkReturnPct": null,
+    "separate": {
+      "closedByAssetType": {
+        "ETF": {
+          "trips": 1,
+          "realized": -7039
+        }
+      },
+      "buyOrders": 1,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 2,
+      "orders": 2,
+      "missingOrderLinks": 2,
+      "buyInitialFills": 1,
+      "buyAddFills": 0,
+      "completedTrips": 1,
+      "winTrips": 0,
+      "lossTrips": 1,
+      "closedRealized": -7039,
+      "closedExplicitCosts": 289,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 289,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "KOSPI_BOX_120_V1": {
+          "trips": 1,
+          "realized": -7039
+        }
+      },
+      "profitSliceOrderVerifiedFills": null,
+      "sellReasonGroups": {
+        "stop": {
+          "fills": 1,
+          "orders": 1,
+          "realized": -7039
+        }
+      },
+      "afterDayOpenLots": 0
+    },
+    "separateOriginalCompletedOrdersAvailable": false,
+    "separateIndependentClosingAudit": false
+  },
+  "US": {
+    "main": {
+      "closedByAssetType": {
+        "주식": {
+          "trips": 1,
+          "realized": -5027
+        },
+        "ETF": {
+          "trips": 2,
+          "realized": -17363
+        }
+      },
+      "buyOrders": 3,
+      "addOrders": 0,
+      "addExplicitCosts": 0,
+      "fills": 7,
+      "orders": 6,
+      "missingOrderLinks": 0,
+      "buyInitialFills": 3,
+      "buyAddFills": 0,
+      "completedTrips": 3,
+      "winTrips": 0,
+      "lossTrips": 3,
+      "closedRealized": -22390,
+      "closedExplicitCosts": 14274,
+      "missingCostTrips": 0,
+      "dayFillExplicitCosts": 14274,
+      "carriedInClosedTrips": 0,
+      "manualClosedTrips": 0,
+      "unmatchedDaySells": 0,
+      "closedByKind": {
+        "MOMENTUM_FAST": {
+          "trips": 2,
+          "realized": -11968
+        },
+        "MOMENTUM_DIP": {
+          "trips": 1,
+          "realized": -10422
+        }
+      },
+      "profitSliceOrderVerifiedFills": 0,
+      "sellReasonGroups": {
+        "other": {
+          "fills": 4,
+          "orders": 3,
+          "realized": -22390
+        }
+      },
+      "afterDayOpenLots": 0
+    },
+    "audits": {
+      "2026-12-28": {
+        "status": "complete",
+        "valuationStatus": "complete",
+        "confirmed": 0,
+        "targets": 0,
+        "completeRecords": true,
+        "recalculationMatches": true,
+        "review": "final",
+        "ended": true
+      },
+      "2026-12-29": {
+        "status": "complete",
+        "valuationStatus": "complete",
+        "confirmed": 0,
+        "targets": 0,
+        "completeRecords": true,
+        "recalculationMatches": true,
+        "review": "final",
+        "ended": true
+      },
+      "2026-12-30": null
+    },
+    "observationStatus": "provisional-before-stored-session-end",
+    "storedSessionEnd": "2026-12-31T00:50:00.000Z",
+    "zeroReturnAssumed": false
+  },
+  "acquisition": {
+    "attemptedSource": "https://fchart.stock.naver.com/sise.nhn?timeframe=day&count=6000&requestType=0&symbol=KOSPI",
+    "httpStatus": 403,
+    "newDailyDataSaved": false,
+    "retryOrBypass": false,
+    "existingEnd": "2026-12-29",
+    "existingSessions": 162,
+    "existingHash": "1a61f1fbafeb9c067002228be887a0774a4ad0ba4724eaf35681f45b7ab277b6",
+    "newDayWebCollection": "rejected-before-network-because-verified-index-day-missing",
+    "existingWeb": {
+      "dates": 162,
+      "disclosures": 30839,
+      "articles": 2280,
+      "dartComplete": 91,
+      "newsComplete": 0
+    },
+    "minute": {
+      "start": "2026-11-27",
+      "end": "2026-12-07",
+      "status": "paused",
+      "completed": 419,
+      "total": 2485,
+      "pages": 9128,
+      "bars": 1765710,
+      "errorStatus": 429,
+      "restarted": false
+    }
+  },
+  "replay": {
+    "referenceStrategy": "kr-regime-response08-staged-v1",
+    "replayStrategy": "fixed-v12",
+    "status": "blocked",
+    "promote": false,
+    "candidateGenerated": false,
+    "baselineReturnGenerated": false
+  },
+  "research": {
+    "newHypotheses": 3,
+    "paths": 28,
+    "sessions": 485,
+    "from": "2025-01-02",
+    "until": "2026-12-29",
+    "inputHash": "9f2316a5e670eb07d13bd53da1d18639d003b3ea72001180a808545164f8d93c",
+    "planCreatedAt": "2026-12-30T23:40:15.561Z",
+    "reportGeneratedAt": "2026-12-30T23:40:16.330Z",
+    "baselineDailyPathMatches": true,
+    "controlPathsCompared": 16,
+    "ledgerAuditedPaths": 28,
+    "rankings": [
+      {
+        "id": "bond-negative20-cash",
+        "paths": [
+          {
+            "basis": "native",
+            "bps": 5,
+            "returnPct": 180.67266,
+            "maxDrawdownPct": 14.0194633929557,
+            "costs": 238039,
+            "closedTrades": 12,
+            "exposurePct": 68.7247732594255,
+            "improvementPp": -3.176889999999986,
+            "excessEtfsPp": 27.44473000000002,
+            "drawdownChangePp": 0,
+            "costChange": 10061,
+            "H1ImprovementPp": 0,
+            "H2ImprovementPp": -1.0235055198561938
+          },
+          {
+            "basis": "native",
+            "bps": 10,
+            "returnPct": 178.61144000000002,
+            "maxDrawdownPct": 14.023408832667661,
+            "costs": 227653,
+            "closedTrades": 12,
+            "exposurePct": 68.72703625101396,
+            "improvementPp": -3.6873500000000092,
+            "excessEtfsPp": 25.55984000000001,
+            "drawdownChangePp": 0,
+            "costChange": 9805,
+            "H1ImprovementPp": 0,
+            "H2ImprovementPp": -1.190553219231882
+          },
+          {
+            "basis": "public",
+            "bps": 5,
+            "returnPct": 190.90509999999998,
+            "maxDrawdownPct": 14.0194633929557,
+            "costs": 244622,
+            "closedTrades": 10,
+            "exposurePct": 69.8832053498632,
+            "improvementPp": -1.046320000000037,
+            "excessEtfsPp": 26.423779999999965,
+            "drawdownChangePp": 0,
+            "costChange": 15397,
+            "H1ImprovementPp": 0,
+            "H2ImprovementPp": -0.3296191637290331
+          },
+          {
+            "basis": "public",
+            "bps": 10,
+            "returnPct": 187.94092999999998,
+            "maxDrawdownPct": 14.023408832667661,
+            "costs": 234472,
+            "closedTrades": 10,
+            "exposurePct": 69.85569122322373,
+            "improvementPp": -1.1204700000000116,
+            "excessEtfsPp": 23.64167999999998,
+            "drawdownChangePp": 0,
+            "costChange": 13479,
+            "H1ImprovementPp": 0,
+            "H2ImprovementPp": -0.3553395180027277
+          }
+        ],
+        "minimumImprovementPp": -3.6873500000000092,
+        "minimumExcessEtfsPp": 23.64167999999998,
+        "passes": false
+      },
+      {
+        "id": "leader-below-ma20-cash",
+        "paths": [
+          {
+            "basis": "native",
+            "bps": 5,
+            "returnPct": 133.24164000000002,
+            "maxDrawdownPct": 12.963042018061044,
+            "costs": 336525,
+            "closedTrades": 27,
+            "exposurePct": 56.133773717135284,
+            "improvementPp": -50.607909999999976,
+            "excessEtfsPp": -19.98628999999997,
+            "drawdownChangePp": -1.056421374894656,
+            "costChange": 108547,
+            "H1ImprovementPp": -24.808239750853353,
+            "H2ImprovementPp": 5.051868776713808
+          },
+          {
+            "basis": "native",
+            "bps": 10,
+            "returnPct": 128.87645999999998,
+            "maxDrawdownPct": 13.346024202760109,
+            "costs": 327620,
+            "closedTrades": 27,
+            "exposurePct": 56.1771063301714,
+            "improvementPp": -53.422330000000045,
+            "excessEtfsPp": -24.175140000000027,
+            "drawdownChangePp": -0.6773846299075519,
+            "costChange": 109772,
+            "H1ImprovementPp": -25.233716578708453,
+            "H2ImprovementPp": 5.031559515186879
+          },
+          {
+            "basis": "public",
+            "bps": 5,
+            "returnPct": 152.58729999999997,
+            "maxDrawdownPct": 13.13556932834099,
+            "costs": 359315,
+            "closedTrades": 27,
+            "exposurePct": 57.21734742381335,
+            "improvementPp": -39.36412000000004,
+            "excessEtfsPp": -11.89402000000004,
+            "drawdownChangePp": -0.8838940646147098,
+            "costChange": 130090,
+            "H1ImprovementPp": -20.084692043192362,
+            "H2ImprovementPp": 5.288492047678551
+          },
+          {
+            "basis": "public",
+            "bps": 10,
+            "returnPct": 146.72575999999998,
+            "maxDrawdownPct": 13.441378156149552,
+            "costs": 348294,
+            "closedTrades": 27,
+            "exposurePct": 57.162130915286724,
+            "improvementPp": -42.33564000000001,
+            "excessEtfsPp": -17.57349000000002,
+            "drawdownChangePp": -0.5820306765181087,
+            "costChange": 127301,
+            "H1ImprovementPp": -20.53355953203956,
+            "H2ImprovementPp": 5.259491817646523
+          }
+        ],
+        "minimumImprovementPp": -53.422330000000045,
+        "minimumExcessEtfsPp": -24.175140000000027,
+        "passes": false
+      },
+      {
+        "id": "leader-own-vol25-cap",
+        "paths": [
+          {
+            "basis": "native",
+            "bps": 5,
+            "returnPct": 196.69295,
+            "maxDrawdownPct": 11.197397344068571,
+            "costs": 311787,
+            "closedTrades": 9,
+            "exposurePct": 68.2757106438057,
+            "improvementPp": 12.843400000000003,
+            "excessEtfsPp": 43.46502000000001,
+            "drawdownChangePp": -2.8220660488871285,
+            "costChange": 83809,
+            "H1ImprovementPp": 0.3783945260985462,
+            "H2ImprovementPp": 0.016537148370776578
+          },
+          {
+            "basis": "native",
+            "bps": 10,
+            "returnPct": 193.91953,
+            "maxDrawdownPct": 11.490431465856343,
+            "costs": 302494,
+            "closedTrades": 9,
+            "exposurePct": 68.26781888720195,
+            "improvementPp": 11.620739999999984,
+            "excessEtfsPp": 40.86793,
+            "drawdownChangePp": -2.532977366811318,
+            "costChange": 84646,
+            "H1ImprovementPp": 0.06717592859713761,
+            "H2ImprovementPp": 0.0166760123972427
+          },
+          {
+            "basis": "public",
+            "bps": 5,
+            "returnPct": 203.22188,
+            "maxDrawdownPct": 10.967180700081979,
+            "costs": 315149,
+            "closedTrades": 9,
+            "exposurePct": 68.25634038251819,
+            "improvementPp": 11.270459999999986,
+            "excessEtfsPp": 38.74055999999999,
+            "drawdownChangePp": -3.052282692873721,
+            "costChange": 85924,
+            "H1ImprovementPp": -0.619284237897034,
+            "H2ImprovementPp": 0.01656764516850906
+          },
+          {
+            "basis": "public",
+            "bps": 10,
+            "returnPct": 200.68281,
+            "maxDrawdownPct": 11.250952894936129,
+            "costs": 308915,
+            "closedTrades": 9,
+            "exposurePct": 68.25472944130489,
+            "improvementPp": 11.621409999999997,
+            "excessEtfsPp": 36.38355999999999,
+            "drawdownChangePp": -2.7724559377315323,
+            "costChange": 87922,
+            "H1ImprovementPp": -0.5329222436302388,
+            "H2ImprovementPp": 0.06510786259561563
+          }
+        ],
+        "minimumImprovementPp": 11.270459999999986,
+        "minimumExcessEtfsPp": 36.38355999999999,
+        "passes": false
+      }
+    ],
+    "results": [
+      {
+        "id": "response-08",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 183.84955,
+        "maxDrawdownPct": 14.0194633929557,
+        "costs": 227978,
+        "closedTrades": 9,
+        "averageExposurePct": 69.99990289560614,
+        "windows": {
+          "2025": {
+            "returnPct": 79.86849000000001,
+            "maxDrawdownPct": 14.0194633929557,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 34.484783674030936
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.383282392082123
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 26.914200581574054
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.56666245432983,
+            "maxDrawdownPct": 10.292363098607494,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.50986003758929
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.068094743552367
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.681171826576655
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.551576783049752,
+            "maxDrawdownPct": 9.169416003354458,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.2747847207100427
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.145863665374107
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.3050992547178342
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "bond-negative20-cash",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 180.67266,
+        "maxDrawdownPct": 14.0194633929557,
+        "costs": 238039,
+        "closedTrades": 12,
+        "averageExposurePct": 68.7247732594255,
+        "windows": {
+          "2025": {
+            "returnPct": 79.86849000000001,
+            "maxDrawdownPct": 14.0194633929557,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 34.484783674030936
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.383282392082123
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 26.914200581574054
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.56666245432983,
+            "maxDrawdownPct": 10.292363098607494,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.50986003758929
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.068094743552367
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.681171826576655
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -9.575082302905946,
+            "maxDrawdownPct": 9.575082302905946,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -2.4322408543368867
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.145863665374107
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.2519850842827362
+              }
+            },
+            "closedTrades": 8
+          }
+        }
+      },
+      {
+        "id": "leader-below-ma20-cash",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 133.24164000000002,
+        "maxDrawdownPct": 12.963042018061044,
+        "costs": 336525,
+        "closedTrades": 27,
+        "averageExposurePct": 56.133773717135284,
+        "windows": {
+          "2025": {
+            "returnPct": 63.578120000000006,
+            "maxDrawdownPct": 12.342959020223388,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 13.517851261198398
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 1.29651567874709
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 42.254673611615324
+              }
+            },
+            "closedTrades": 13
+          },
+          "2026-H1": {
+            "returnPct": 47.75842270347648,
+            "maxDrawdownPct": 12.60017309022925,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 44.2572935451528
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 2.4707838653570624
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": -0.04272500362504372
+              }
+            },
+            "closedTrades": 9
+          },
+          "2026-H2": {
+            "returnPct": -3.4997080063359443,
+            "maxDrawdownPct": 3.4997080063359443,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.0646809037825777
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -2.3120110704071495
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -0.1527519340912109
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "leader-own-vol25-cap",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 196.69295,
+        "maxDrawdownPct": 11.197397344068571,
+        "costs": 311787,
+        "closedTrades": 9,
+        "averageExposurePct": 68.2757106438057,
+        "windows": {
+          "2025": {
+            "returnPct": 87.56177000000001,
+            "maxDrawdownPct": 9.454771404342367,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 31.463288746388063
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.362253730667876
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 35.411259665492366
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.94505698042838,
+            "maxDrawdownPct": 10.303272856969114,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.83870407695273
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.076936147980795
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.684763451199367
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.535039634678975,
+            "maxDrawdownPct": 9.180192750568384,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.2436674204673759
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.137670783438065
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.3269687924857942
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "hold-200",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 153.22793,
+        "maxDrawdownPct": 50.66498605968134,
+        "costs": 1496,
+        "closedTrades": 0,
+        "averageExposurePct": 99.8239327777848,
+        "windows": {
+          "2025": {
+            "returnPct": 90.18253,
+            "maxDrawdownPct": 13.47495506585139,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 21.23711595186584
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.453436432474517
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 42.02205476787706
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 127.36168248471613,
+            "maxDrawdownPct": 20.599089821396188,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 68.23109077569198
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 20.408371535897295
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 12.24172453169654
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -41.43694689805001,
+            "maxDrawdownPct": 47.18757212613627,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -20.323167403059795
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -12.055294068286237
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -16.423929562685768
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "hold-kospi",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 119.17464,
+        "maxDrawdownPct": 48.23794705296026,
+        "costs": 1498,
+        "closedTrades": 0,
+        "averageExposurePct": 99.92415751592041,
+        "windows": {
+          "2025": {
+            "returnPct": 75.22783,
+            "maxDrawdownPct": 12.515287219234972,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 14.357170570213551
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.79516544739354
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 38.29894619820102
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 101.87451388286894,
+            "maxDrawdownPct": 19.66464644942567,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 51.70794354344188
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 19.758747622220763
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 11.113269481687006
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -38.0408108965127,
+            "maxDrawdownPct": 44.65486590121064,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -19.54824979006308
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -10.091360747441868
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -14.341827618132442
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "cash",
+        "basis": "native",
+        "bps": 5,
+        "returnPct": 0,
+        "maxDrawdownPct": 0,
+        "costs": 0,
+        "closedTrades": 0,
+        "averageExposurePct": 0,
+        "windows": {
+          "2025": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 0
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "response-08",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 182.29879000000003,
+        "maxDrawdownPct": 14.023408832667661,
+        "costs": 217848,
+        "closedTrades": 9,
+        "averageExposurePct": 70.0461568889412,
+        "windows": {
+          "2025": {
+            "returnPct": 79.49588999999999,
+            "maxDrawdownPct": 14.023408832667661,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 34.26636446419424
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.382330999555451
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 26.858472692304435
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.54844108129718,
+            "maxDrawdownPct": 10.308691499913024,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.66201416844954
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 6.99121652428103
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.645920014935509
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.852771442969809,
+            "maxDrawdownPct": 9.48749207987567,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.3648887005250354
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.1664344624391525
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.5187143039667728
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "bond-negative20-cash",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 178.61144000000002,
+        "maxDrawdownPct": 14.023408832667661,
+        "costs": 227653,
+        "closedTrades": 12,
+        "averageExposurePct": 68.72703625101396,
+        "windows": {
+          "2025": {
+            "returnPct": 79.49588999999999,
+            "maxDrawdownPct": 14.023408832667661,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 34.26636446419424
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.382330999555451
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 26.858472692304435
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.54844108129718,
+            "maxDrawdownPct": 10.308691499913024,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.66201416844954
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 6.99121652428103
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.645920014935509
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -10.043324662201691,
+            "maxDrawdownPct": 10.043324662201691,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -2.6141512648826026
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.1664344624391525
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.5582504800257246
+              }
+            },
+            "closedTrades": 8
+          }
+        }
+      },
+      {
+        "id": "leader-below-ma20-cash",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 128.87645999999998,
+        "maxDrawdownPct": 13.346024202760109,
+        "costs": 327620,
+        "closedTrades": 27,
+        "averageExposurePct": 56.1771063301714,
+        "windows": {
+          "2025": {
+            "returnPct": 61.53835999999999,
+            "maxDrawdownPct": 12.571571624861644,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 12.61176703608282
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 1.2389058562873423
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 41.6917138436724
+              }
+            },
+            "closedTrades": 13
+          },
+          "2026-H1": {
+            "returnPct": 47.31472450258873,
+            "maxDrawdownPct": 12.640855167108157,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 43.93574879065094
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 2.430080167904425
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": -0.0805640316692835
+              }
+            },
+            "closedTrades": 9
+          },
+          "2026-H2": {
+            "returnPct": -3.8212119277829304,
+            "maxDrawdownPct": 3.8212119277829304,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.2166316350738837
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -2.3163798852885
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -0.32787363029905814
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "leader-own-vol25-cap",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 193.91953,
+        "maxDrawdownPct": 11.490431465856343,
+        "costs": 302494,
+        "closedTrades": 9,
+        "averageExposurePct": 68.26781888720195,
+        "windows": {
+          "2025": {
+            "returnPct": 86.77788,
+            "maxDrawdownPct": 9.47650248609806,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 31.20986789270843
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.356617171504308
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 35.112996503308324
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 72.61561700989432,
+            "maxDrawdownPct": 10.274379607960904,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.721763108596136
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 6.984557035543659
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.6535413800512266
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.836095430572566,
+            "maxDrawdownPct": 9.468604961437189,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -1.3621854969951386
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.161404614213206
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -1.5086754053926232
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "hold-200",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 153.0516,
+        "maxDrawdownPct": 50.670423814206146,
+        "costs": 1496,
+        "closedTrades": 0,
+        "averageExposurePct": 99.8518467473732,
+        "windows": {
+          "2025": {
+            "returnPct": 90.03773,
+            "maxDrawdownPct": 13.480934444746318,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 21.124126820128563
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.458783366198055
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 42.03942954871742
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 127.39497046191826,
+            "maxDrawdownPct": 20.60253865625914,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 68.24604773351169
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 20.412492210803947
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 12.244336865296223
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -41.4417082908853,
+            "maxDrawdownPct": 47.19299404280465,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -20.326082370417776
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -12.056850894130012
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -16.426187671721614
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "hold-kospi",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 119.01514999999998,
+        "maxDrawdownPct": 48.24430778811865,
+        "costs": 1499,
+        "closedTrades": 0,
+        "averageExposurePct": 99.9539684116321,
+        "windows": {
+          "2025": {
+            "returnPct": 75.09032,
+            "maxDrawdownPct": 12.520920229970777,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 14.24793391636916
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.800714767504038
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 38.315617355799645
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 101.90352042305935,
+            "maxDrawdownPct": 19.668379629114863,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 51.720418057787356
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 19.763248818351876
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 11.115921460546009
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -38.046174301905054,
+            "maxDrawdownPct": 44.661160342608675,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": -19.55153438174786
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -10.0929364683917
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": -14.344244311580622
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "cash",
+        "basis": "native",
+        "bps": 10,
+        "returnPct": 0,
+        "maxDrawdownPct": 0,
+        "costs": 0,
+        "closedTrades": 0,
+        "averageExposurePct": 0,
+        "windows": {
+          "2025": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 81,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 146,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 0
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 42,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 72,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "response-08",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 191.95142,
+        "maxDrawdownPct": 14.0194633929557,
+        "costs": 229225,
+        "closedTrades": 9,
+        "averageExposurePct": 70.02900907341257,
+        "windows": {
+          "2025": {
+            "returnPct": 81.34477,
+            "maxDrawdownPct": 14.0194633929557,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 31.356393303855047
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.383282392082123
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 31.003258486300368
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 75.04392324079707,
+            "maxDrawdownPct": 10.290797681680319,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 59.379118706260535
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.839184388457676
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.8448382982485523
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.027388456776707,
+            "maxDrawdownPct": 8.960432595224821,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.5406197262552546
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.13829365759554
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.47940236840497974
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "bond-negative20-cash",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 190.90509999999998,
+        "maxDrawdownPct": 14.0194633929557,
+        "costs": 244622,
+        "closedTrades": 10,
+        "averageExposurePct": 69.8832053498632,
+        "windows": {
+          "2025": {
+            "returnPct": 81.34477,
+            "maxDrawdownPct": 14.0194633929557,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 31.356393303855047
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.383282392082123
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 31.003258486300368
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 75.04392324079707,
+            "maxDrawdownPct": 10.290797681680319,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 59.379118706260535
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.839184388457676
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.8448382982485523
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.35700762050574,
+            "maxDrawdownPct": 8.960432595224821,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.893897511584175
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.13829365759554
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.4789856501065559
+              }
+            },
+            "closedTrades": 6
+          }
+        }
+      },
+      {
+        "id": "leader-below-ma20-cash",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 152.58729999999997,
+        "maxDrawdownPct": 13.13556932834099,
+        "costs": 359315,
+        "closedTrades": 27,
+        "averageExposurePct": 57.21734742381335,
+        "windows": {
+          "2025": {
+            "returnPct": 67.59261000000001,
+            "maxDrawdownPct": 12.354519993998414,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 14.010478993202447
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 1.29651567874709
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 45.11609630187381
+              }
+            },
+            "closedTrades": 13
+          },
+          "2026-H1": {
+            "returnPct": 54.95923119760471,
+            "maxDrawdownPct": 10.284733641155908,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 44.92524214039057
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 6.969192611343322
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": -0.04265767188336156
+              }
+            },
+            "closedTrades": 9
+          },
+          "2026-H2": {
+            "returnPct": -2.738896409098157,
+            "maxDrawdownPct": 3.485461044276361,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -0.8803977506366523
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -2.317863992092184
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": 0.4533662341745348
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "leader-own-vol25-cap",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 203.22188,
+        "maxDrawdownPct": 10.967180700081979,
+        "costs": 315149,
+        "closedTrades": 9,
+        "averageExposurePct": 68.25634038251819,
+        "windows": {
+          "2025": {
+            "returnPct": 88.98005,
+            "maxDrawdownPct": 9.454771404342367,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 28.44300997359195
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.355478338970365
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 39.652386567995904
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 74.42463900290004,
+            "maxDrawdownPct": 10.27607774540693,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.85856920605998
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.811886044461325
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.8428496075885814
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.010820811608198,
+            "maxDrawdownPct": 8.9483965504484,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.5162390400553782
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.13816873389349
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.4862493039974436
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "hold-200",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 164.48132,
+        "maxDrawdownPct": 50.50685381906624,
+        "costs": 1497,
+        "closedTrades": 0,
+        "averageExposurePct": 99.87957945955812,
+        "windows": {
+          "2025": {
+            "returnPct": 94.55741,
+            "maxDrawdownPct": 13.485102485338697,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 19.174249588919444
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.463746353289217
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 47.79018136353057
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 128.6826649265119,
+            "maxDrawdownPct": 20.605677360377296,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 69.19167111623499
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 20.416532544417798
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 12.245295407069756
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -40.555184564239966,
+            "maxDrawdownPct": 47.01721596244458,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -18.378448426678663
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -12.059448549528529
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -17.182912697814
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "hold-kospi",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 128.31367999999998,
+        "maxDrawdownPct": 48.03983194343206,
+        "costs": 1500,
+        "closedTrades": 0,
+        "averageExposurePct": 99.97149100003885,
+        "windows": {
+          "2025": {
+            "returnPct": 79.08869,
+            "maxDrawdownPct": 12.520624358259303,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 13.995296309007355
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.80770950293406
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 41.778784979435216
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 103.30412825064496,
+            "maxDrawdownPct": 19.670934757872626,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 52.7626278903081
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 19.765110762343596
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 11.121669143207068
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -37.292775753121376,
+            "maxDrawdownPct": 44.442108055953575,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -18.15704608220323
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -10.091085962254876
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -14.781569929712713
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "cash",
+        "basis": "public",
+        "bps": 5,
+        "returnPct": 0,
+        "maxDrawdownPct": 0,
+        "costs": 0,
+        "closedTrades": 0,
+        "averageExposurePct": 0,
+        "windows": {
+          "2025": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 0
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "response-08",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 189.0614,
+        "maxDrawdownPct": 14.023408832667661,
+        "costs": 220993,
+        "closedTrades": 9,
+        "averageExposurePct": 69.99862773676423,
+        "windows": {
+          "2025": {
+            "returnPct": 80.52745999999999,
+            "maxDrawdownPct": 14.023408832667661,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 31.16544680836475
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.382330999555451
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 30.60386460753257
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 74.66804219147602,
+            "maxDrawdownPct": 10.27053887637579,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 59.18527289922755
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.790931720662497
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.7954438190047606
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.328702643359154,
+            "maxDrawdownPct": 9.236341134817039,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.6728730737641029
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.166696623089596
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.6419584859433058
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "bond-negative20-cash",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 187.94092999999998,
+        "maxDrawdownPct": 14.023408832667661,
+        "costs": 234472,
+        "closedTrades": 10,
+        "averageExposurePct": 69.85569122322373,
+        "windows": {
+          "2025": {
+            "returnPct": 80.52745999999999,
+            "maxDrawdownPct": 14.023408832667661,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 31.16544680836475
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.382330999555451
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 30.60386460753257
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 74.66804219147602,
+            "maxDrawdownPct": 10.27053887637579,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 59.18527289922755
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.790931720662497
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.7954438190047606
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.684042161361882,
+            "maxDrawdownPct": 9.236341134817039,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -2.0544288390596965
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.166696623089596
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.6415357911055519
+              }
+            },
+            "closedTrades": 6
+          }
+        }
+      },
+      {
+        "id": "leader-below-ma20-cash",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 146.72575999999998,
+        "maxDrawdownPct": 13.441378156149552,
+        "costs": 348294,
+        "closedTrades": 27,
+        "averageExposurePct": 57.162130915286724,
+        "windows": {
+          "2025": {
+            "returnPct": 65.14025000000001,
+            "maxDrawdownPct": 12.588424495058936,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 13.186288903579646
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 1.2352646144910384
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 44.12100921168243
+              }
+            },
+            "closedTrades": 13
+          },
+          "2026-H1": {
+            "returnPct": 54.13448265943646,
+            "maxDrawdownPct": 10.277636574529447,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 44.47835625183642
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 6.769820448386965
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": -0.08090203465916934
+              }
+            },
+            "closedTrades": 9
+          },
+          "2026-H2": {
+            "returnPct": -3.0692108257126316,
+            "maxDrawdownPct": 3.767452153620876,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.0886347675076458
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -2.321340235856806
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": 0.32654587225458
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "leader-own-vol25-cap",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 200.68281,
+        "maxDrawdownPct": 11.250952894936129,
+        "costs": 308915,
+        "closedTrades": 9,
+        "averageExposurePct": 68.25472944130489,
+        "windows": {
+          "2025": {
+            "returnPct": 88.22639000000001,
+            "maxDrawdownPct": 9.47650248609806,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 28.184259818513134
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 5.352697877732138
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 39.37990092845964
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H1": {
+            "returnPct": 74.13511994784578,
+            "maxDrawdownPct": 10.277230546611326,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 58.66342461230942
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 7.800064368395643
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 1.8100205974846961
+              }
+            },
+            "closedTrades": 2
+          },
+          "2026-H2": {
+            "returnPct": -8.263594780763539,
+            "maxDrawdownPct": 9.23452164753602,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -1.6381841143039533
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -6.164441731038439
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -0.60884488773012
+              }
+            },
+            "closedTrades": 5
+          }
+        }
+      },
+      {
+        "id": "hold-200",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 164.29925,
+        "maxDrawdownPct": 50.512133184207656,
+        "costs": 1498,
+        "closedTrades": 0,
+        "averageExposurePct": 99.90705966833615,
+        "windows": {
+          "2025": {
+            "returnPct": 94.41032,
+            "maxDrawdownPct": 13.491071806756505,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 19.06257251322918
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.469094641322085
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 47.809809931104105
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 128.7156052209574,
+            "maxDrawdownPct": 20.609053489809504,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 69.20651255195752
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 20.4205671946325
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 12.247856007494452
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -40.559723883278664,
+            "maxDrawdownPct": 47.02247676436355,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -18.380952211115442
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -12.06095843804973
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -17.185274544825525
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "hold-kospi",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 127.84515,
+        "maxDrawdownPct": 48.01661215898021,
+        "costs": 1497,
+        "closedTrades": 0,
+        "averageExposurePct": 99.8612738373876,
+        "windows": {
+          "2025": {
+            "returnPct": 78.76164999999999,
+            "maxDrawdownPct": 12.49938454691948,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 13.862327230273896
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 10.78679957553874
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 41.71188729052013
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 103.19565186380859,
+            "maxDrawdownPct": 19.657161621115804,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 52.71578366114837
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 19.748467641557088
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 11.111886320484455
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": -37.273504628810095,
+            "maxDrawdownPct": 44.41914194054058,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": -18.14605836827
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": -10.085335031140552
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": -14.772275050412054
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      },
+      {
+        "id": "cash",
+        "basis": "public",
+        "bps": 10,
+        "returnPct": 0,
+        "maxDrawdownPct": 0,
+        "costs": 0,
+        "closedTrades": 0,
+        "averageExposurePct": 0,
+        "windows": {
+          "2025": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 242,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 79,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 15,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 148,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H1": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 120,
+            "groups": {
+              "UP": {
+                "days": 106,
+                "returnPct": 0
+              },
+              "SIDEWAYS": {
+                "days": 12,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 2,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          },
+          "2026-H2": {
+            "returnPct": 0,
+            "maxDrawdownPct": 0,
+            "days": 123,
+            "groups": {
+              "SIDEWAYS": {
+                "days": 43,
+                "returnPct": 0
+              },
+              "UP": {
+                "days": 9,
+                "returnPct": 0
+              },
+              "DOWN": {
+                "days": 71,
+                "returnPct": 0
+              }
+            },
+            "closedTrades": 0
+          }
+        }
+      }
+    ],
+    "promote": false,
+    "archivedRunnerHash": "bea67259aab33b274876be2652d04998d1f8714b024fbaca9c143451e128ee73"
+  }
+}
