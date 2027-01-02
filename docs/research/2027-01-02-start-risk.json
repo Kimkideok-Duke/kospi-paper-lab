@@ -1,0 +1,1170 @@
+{
+  "createdAt": "2027-01-02T06:35:58.032Z",
+  "inputHash": "9f2316a5e670eb07d13bd53da1d18639d003b3ea72001180a808545164f8d93c",
+  "basis": "native",
+  "costBps": [
+    5,
+    10
+  ],
+  "models": [
+    {
+      "id": "response-08"
+    },
+    {
+      "id": "leader-own-vol25-cap"
+    },
+    {
+      "id": "hold-200",
+      "symbol": "069500"
+    },
+    {
+      "id": "hold-kospi",
+      "symbol": "226490"
+    }
+  ],
+  "startMonths": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12"
+  ],
+  "months": 12,
+  "capital": 10000000,
+  "newStrategies": 0,
+  "paths": 96,
+  "promote": false,
+  "diagnostic": "Fresh cash each month, 12 calendar months, previous bars for indicators. Count strict wins vs each ETF and both, negative returns, cap vs response, MDD and cost. Overlapping retrospective windows only. No selection.",
+  "verified": 96,
+  "windows": [
+    {
+      "start": "2025-01",
+      "bps": 5,
+      "first": "2025-01-02",
+      "last": "2025-12-30",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 79.86849000000001,
+          "maxDrawdownPct": 14.0194633929557,
+          "costs": 172294,
+          "estimatedFinalCosts": 11677,
+          "closedTrades": 2,
+          "averageExposurePct": 91.85298870732316
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 87.56177000000001,
+          "maxDrawdownPct": 9.454771404342367,
+          "costs": 256302,
+          "estimatedFinalCosts": 12190,
+          "closedTrades": 2,
+          "averageExposurePct": 88.26754567419904
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 90.18253,
+          "maxDrawdownPct": 13.47495506585139,
+          "costs": 1496,
+          "estimatedFinalCosts": 12349,
+          "closedTrades": 0,
+          "averageExposurePct": 99.75502761741744
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 75.22783,
+          "maxDrawdownPct": 12.515287219234972,
+          "costs": 1498,
+          "estimatedFinalCosts": 11388,
+          "closedTrades": 0,
+          "averageExposurePct": 99.89852518616937
+        }
+      ]
+    },
+    {
+      "start": "2025-02",
+      "bps": 5,
+      "first": "2025-02-03",
+      "last": "2026-01-30",
+      "days": 245,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 120.51162999999998,
+          "maxDrawdownPct": 13.944579600752483,
+          "costs": 107202,
+          "estimatedFinalCosts": 14320,
+          "closedTrades": 2,
+          "averageExposurePct": 91.83136159553882
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 129.75686,
+          "maxDrawdownPct": 9.414027756961973,
+          "costs": 187695,
+          "estimatedFinalCosts": 14923,
+          "closedTrades": 2,
+          "averageExposurePct": 88.34640862314933
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 135.73559,
+          "maxDrawdownPct": 13.499350885952467,
+          "costs": 1499,
+          "estimatedFinalCosts": 15325,
+          "closedTrades": 0,
+          "averageExposurePct": 99.9176238663573
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 111.10642,
+          "maxDrawdownPct": 12.502867544929053,
+          "costs": 1497,
+          "estimatedFinalCosts": 13715,
+          "closedTrades": 0,
+          "averageExposurePct": 99.81950855636607
+        }
+      ]
+    },
+    {
+      "start": "2025-03",
+      "bps": 5,
+      "first": "2025-03-04",
+      "last": "2026-02-27",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 135.60694,
+          "maxDrawdownPct": 8.019552540238816,
+          "costs": 32315,
+          "estimatedFinalCosts": 8198,
+          "closedTrades": 2,
+          "averageExposurePct": 89.13580565883396
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 137.4408,
+          "maxDrawdownPct": 7.965674490837705,
+          "costs": 43471,
+          "estimatedFinalCosts": 8748,
+          "closedTrades": 2,
+          "averageExposurePct": 87.69600828904888
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 179.46811,
+          "maxDrawdownPct": 13.498371216871464,
+          "costs": 1499,
+          "estimatedFinalCosts": 18168,
+          "closedTrades": 0,
+          "averageExposurePct": 99.91652837826425
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 146.8639,
+          "maxDrawdownPct": 12.324044150710856,
+          "costs": 1496,
+          "estimatedFinalCosts": 16039,
+          "closedTrades": 0,
+          "averageExposurePct": 99.80677374485056
+        }
+      ]
+    },
+    {
+      "start": "2025-04",
+      "bps": 5,
+      "first": "2025-04-01",
+      "last": "2026-03-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 103.29837999999998,
+          "maxDrawdownPct": 10.275642619307346,
+          "costs": 12662,
+          "estimatedFinalCosts": 3825,
+          "closedTrades": 2,
+          "averageExposurePct": 83.28023462155937
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 104.43809000000002,
+          "maxDrawdownPct": 10.27198206745944,
+          "costs": 12452,
+          "estimatedFinalCosts": 3874,
+          "closedTrades": 2,
+          "averageExposurePct": 82.95789155915031
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 120.41726000000001,
+          "maxDrawdownPct": 20.598246086320604,
+          "costs": 1496,
+          "estimatedFinalCosts": 14316,
+          "closedTrades": 0,
+          "averageExposurePct": 99.78678260945483
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 98.49196,
+          "maxDrawdownPct": 19.671518069480676,
+          "costs": 1500,
+          "estimatedFinalCosts": 12908,
+          "closedTrades": 0,
+          "averageExposurePct": 99.97597880885837
+        }
+      ]
+    },
+    {
+      "start": "2025-05",
+      "bps": 5,
+      "first": "2025-05-02",
+      "last": "2026-04-30",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 125.10206,
+          "maxDrawdownPct": 10.294329076058595,
+          "costs": 17741,
+          "estimatedFinalCosts": 11559,
+          "closedTrades": 4,
+          "averageExposurePct": 80.02309292689448
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 126.45838,
+          "maxDrawdownPct": 10.314535415614213,
+          "costs": 17484,
+          "estimatedFinalCosts": 11624,
+          "closedTrades": 4,
+          "averageExposurePct": 79.7096741266189
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 193.76957,
+          "maxDrawdownPct": 20.603195700416233,
+          "costs": 1497,
+          "estimatedFinalCosts": 19091,
+          "closedTrades": 0,
+          "averageExposurePct": 99.84738633911499
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 160.90708999999998,
+          "maxDrawdownPct": 19.673496774032728,
+          "costs": 1500,
+          "estimatedFinalCosts": 16969,
+          "closedTrades": 0,
+          "averageExposurePct": 99.99450371955409
+        }
+      ]
+    },
+    {
+      "start": "2025-06",
+      "bps": 5,
+      "first": "2025-06-02",
+      "last": "2026-05-29",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 187.55503,
+          "maxDrawdownPct": 10.280323252841706,
+          "costs": 15163,
+          "estimatedFinalCosts": 8763,
+          "closedTrades": 2,
+          "averageExposurePct": 80.54788430913237
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 187.55503,
+          "maxDrawdownPct": 10.280323252841706,
+          "costs": 15163,
+          "estimatedFinalCosts": 8763,
+          "closedTrades": 2,
+          "averageExposurePct": 80.54788430913237
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 273.29913,
+          "maxDrawdownPct": 20.612720093895376,
+          "costs": 1499,
+          "estimatedFinalCosts": 24271,
+          "closedTrades": 0,
+          "averageExposurePct": 99.93530714601346
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 215.27949,
+          "maxDrawdownPct": 19.666490799501567,
+          "costs": 1499,
+          "estimatedFinalCosts": 20499,
+          "closedTrades": 0,
+          "averageExposurePct": 99.9401222525413
+        }
+      ]
+    },
+    {
+      "start": "2025-07",
+      "bps": 5,
+      "first": "2025-07-01",
+      "last": "2026-06-30",
+      "days": 244,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 149.41217999999998,
+          "maxDrawdownPct": 10.443639226865464,
+          "costs": 14303,
+          "estimatedFinalCosts": 5045,
+          "closedTrades": 2,
+          "averageExposurePct": 75.27620819443727
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 149.41217999999998,
+          "maxDrawdownPct": 10.443639226865464,
+          "costs": 14303,
+          "estimatedFinalCosts": 5045,
+          "closedTrades": 2,
+          "averageExposurePct": 75.27620819443727
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 229.84301,
+          "maxDrawdownPct": 20.599295052554588,
+          "costs": 1497,
+          "estimatedFinalCosts": 21437,
+          "closedTrades": 0,
+          "averageExposurePct": 99.8437204740216
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 176.6994,
+          "maxDrawdownPct": 19.66355341863316,
+          "costs": 1499,
+          "estimatedFinalCosts": 17989,
+          "closedTrades": 0,
+          "averageExposurePct": 99.92348791416957
+        }
+      ]
+    },
+    {
+      "start": "2025-08",
+      "bps": 5,
+      "first": "2025-08-01",
+      "last": "2026-07-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 129.59271999999999,
+          "maxDrawdownPct": 10.290312755146303,
+          "costs": 19016,
+          "estimatedFinalCosts": 4437,
+          "closedTrades": 4,
+          "averageExposurePct": 68.18998278735867
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 129.59271999999999,
+          "maxDrawdownPct": 10.290312755146303,
+          "costs": 19016,
+          "estimatedFinalCosts": 4437,
+          "closedTrades": 4,
+          "averageExposurePct": 68.18998278735867
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 150.49158,
+          "maxDrawdownPct": 40.88470164852962,
+          "costs": 1495,
+          "estimatedFinalCosts": 16268,
+          "closedTrades": 0,
+          "averageExposurePct": 99.77003314960793
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 106.30747000000001,
+          "maxDrawdownPct": 38.6251253563105,
+          "costs": 1498,
+          "estimatedFinalCosts": 13407,
+          "closedTrades": 0,
+          "averageExposurePct": 99.88165205055982
+        }
+      ]
+    },
+    {
+      "start": "2025-09",
+      "bps": 5,
+      "first": "2025-09-01",
+      "last": "2026-08-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 131.97917,
+          "maxDrawdownPct": 10.26463056406578,
+          "costs": 20107,
+          "estimatedFinalCosts": 7024,
+          "closedTrades": 4,
+          "averageExposurePct": 61.864209272981384
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 131.97917,
+          "maxDrawdownPct": 10.26463056406578,
+          "costs": 20107,
+          "estimatedFinalCosts": 7024,
+          "closedTrades": 4,
+          "averageExposurePct": 61.864209272981384
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 150.76782,
+          "maxDrawdownPct": 40.90660967166857,
+          "costs": 1497,
+          "estimatedFinalCosts": 16298,
+          "closedTrades": 0,
+          "averageExposurePct": 99.89306365590986
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 115.96316,
+          "maxDrawdownPct": 38.64450252824982,
+          "costs": 1500,
+          "estimatedFinalCosts": 14044,
+          "closedTrades": 0,
+          "averageExposurePct": 99.97830161406537
+        }
+      ]
+    },
+    {
+      "start": "2025-10",
+      "bps": 5,
+      "first": "2025-10-01",
+      "last": "2026-09-30",
+      "days": 241,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 107.96659000000002,
+          "maxDrawdownPct": 10.251778207843397,
+          "costs": 28193,
+          "estimatedFinalCosts": 9541,
+          "closedTrades": 5,
+          "averageExposurePct": 58.321636020707516
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 107.96659000000002,
+          "maxDrawdownPct": 10.251778207843397,
+          "costs": 28193,
+          "estimatedFinalCosts": 9541,
+          "closedTrades": 5,
+          "averageExposurePct": 58.321636020707516
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 128.12320000000003,
+          "maxDrawdownPct": 40.8734918904593,
+          "costs": 1494,
+          "estimatedFinalCosts": 14810,
+          "closedTrades": 0,
+          "averageExposurePct": 99.75635941391474
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 100.80754999999999,
+          "maxDrawdownPct": 38.602695834864384,
+          "costs": 1495,
+          "estimatedFinalCosts": 13039,
+          "closedTrades": 0,
+          "averageExposurePct": 99.80139828909654
+        }
+      ]
+    },
+    {
+      "start": "2025-11",
+      "bps": 5,
+      "first": "2025-11-03",
+      "last": "2026-10-30",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 63.484849999999994,
+          "maxDrawdownPct": 10.939914833739762,
+          "costs": 28343,
+          "estimatedFinalCosts": 5452,
+          "closedTrades": 6,
+          "averageExposurePct": 55.025335370875915
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 63.484849999999994,
+          "maxDrawdownPct": 10.939914833739762,
+          "costs": 28343,
+          "estimatedFinalCosts": 5452,
+          "closedTrades": 6,
+          "averageExposurePct": 55.025335370875915
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 55.434929999999994,
+          "maxDrawdownPct": 41.98994672800557,
+          "costs": 1496,
+          "estimatedFinalCosts": 10092,
+          "closedTrades": 0,
+          "averageExposurePct": 99.81953971700997
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 39.79048,
+          "maxDrawdownPct": 39.76224548971861,
+          "costs": 1500,
+          "estimatedFinalCosts": 9091,
+          "closedTrades": 0,
+          "averageExposurePct": 99.98869238647528
+        }
+      ]
+    },
+    {
+      "start": "2025-12",
+      "bps": 5,
+      "first": "2025-12-01",
+      "last": "2026-11-30",
+      "days": 244,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 68.59258,
+          "maxDrawdownPct": 10.89693478849486,
+          "costs": 32437,
+          "estimatedFinalCosts": 4767,
+          "closedTrades": 7,
+          "averageExposurePct": 51.854465671543046
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 68.59258,
+          "maxDrawdownPct": 10.89693478849486,
+          "costs": 32437,
+          "estimatedFinalCosts": 4767,
+          "closedTrades": 7,
+          "averageExposurePct": 51.854465671543046
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 43.21807,
+          "maxDrawdownPct": 50.61377428376769,
+          "costs": 1494,
+          "estimatedFinalCosts": 9286,
+          "closedTrades": 0,
+          "averageExposurePct": 99.7221350964777
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 30.864589999999993,
+          "maxDrawdownPct": 48.23361391399208,
+          "costs": 1499,
+          "estimatedFinalCosts": 8505,
+          "closedTrades": 0,
+          "averageExposurePct": 99.93439632477394
+        }
+      ]
+    },
+    {
+      "start": "2025-01",
+      "bps": 10,
+      "first": "2025-01-02",
+      "last": "2025-12-30",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 79.49588999999999,
+          "maxDrawdownPct": 14.023408832667661,
+          "costs": 170487,
+          "estimatedFinalCosts": 20587,
+          "closedTrades": 2,
+          "averageExposurePct": 91.8312959012359
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 86.77788,
+          "maxDrawdownPct": 9.47650248609806,
+          "costs": 253182,
+          "estimatedFinalCosts": 21427,
+          "closedTrades": 2,
+          "averageExposurePct": 88.25019565831347
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 90.03773,
+          "maxDrawdownPct": 13.480934444746318,
+          "costs": 1496,
+          "estimatedFinalCosts": 21848,
+          "closedTrades": 0,
+          "averageExposurePct": 99.79385165200834
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 75.09032,
+          "maxDrawdownPct": 12.520920229970777,
+          "costs": 1499,
+          "estimatedFinalCosts": 20148,
+          "closedTrades": 0,
+          "averageExposurePct": 99.93840696890396
+        }
+      ]
+    },
+    {
+      "start": "2025-02",
+      "bps": 10,
+      "first": "2025-02-03",
+      "last": "2026-01-30",
+      "days": 245,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 119.81549999999999,
+          "maxDrawdownPct": 13.948634143592454,
+          "costs": 105014,
+          "estimatedFinalCosts": 25245,
+          "closedTrades": 2,
+          "averageExposurePct": 91.81246490568314
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 128.9101,
+          "maxDrawdownPct": 9.444110273075612,
+          "costs": 184614,
+          "estimatedFinalCosts": 26312,
+          "closedTrades": 2,
+          "averageExposurePct": 88.32682800905236
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 135.5678,
+          "maxDrawdownPct": 13.505515749375885,
+          "costs": 1499,
+          "estimatedFinalCosts": 27113,
+          "closedTrades": 0,
+          "averageExposurePct": 99.9554677767659
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 110.95106000000001,
+          "maxDrawdownPct": 12.508652773309759,
+          "costs": 1498,
+          "estimatedFinalCosts": 24265,
+          "closedTrades": 0,
+          "averageExposurePct": 99.85858355268759
+        }
+      ]
+    },
+    {
+      "start": "2025-03",
+      "bps": 10,
+      "first": "2025-03-04",
+      "last": "2026-02-27",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 134.54904000000002,
+          "maxDrawdownPct": 8.014541874205749,
+          "costs": 30136,
+          "estimatedFinalCosts": 15260,
+          "closedTrades": 2,
+          "averageExposurePct": 89.06164246115341
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 136.51009,
+          "maxDrawdownPct": 7.962732027641339,
+          "costs": 41959,
+          "estimatedFinalCosts": 14503,
+          "closedTrades": 2,
+          "averageExposurePct": 87.61177724274629
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 179.27844999999996,
+          "maxDrawdownPct": 13.504706081102036,
+          "costs": 1499,
+          "estimatedFinalCosts": 32143,
+          "closedTrades": 0,
+          "averageExposurePct": 99.95325114665224
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 146.69068,
+          "maxDrawdownPct": 12.329889495394008,
+          "costs": 1497,
+          "estimatedFinalCosts": 28376,
+          "closedTrades": 0,
+          "averageExposurePct": 99.8448910824395
+        }
+      ]
+    },
+    {
+      "start": "2025-04",
+      "bps": 10,
+      "first": "2025-04-01",
+      "last": "2026-03-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 102.52214,
+          "maxDrawdownPct": 10.278543034421528,
+          "costs": 12738,
+          "estimatedFinalCosts": 6766,
+          "closedTrades": 2,
+          "averageExposurePct": 83.36143886398213
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 103.57145999999999,
+          "maxDrawdownPct": 10.258301984800955,
+          "costs": 12401,
+          "estimatedFinalCosts": 6766,
+          "closedTrades": 2,
+          "averageExposurePct": 82.88716400044184
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 120.25733000000001,
+          "maxDrawdownPct": 20.601935179161856,
+          "costs": 1496,
+          "estimatedFinalCosts": 25327,
+          "closedTrades": 0,
+          "averageExposurePct": 99.82156390773379
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 98.08393,
+          "maxDrawdownPct": 19.654497668858497,
+          "costs": 1497,
+          "estimatedFinalCosts": 22776,
+          "closedTrades": 0,
+          "averageExposurePct": 99.82076254153797
+        }
+      ]
+    },
+    {
+      "start": "2025-05",
+      "bps": 10,
+      "first": "2025-05-02",
+      "last": "2026-04-30",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 124.06684999999999,
+          "maxDrawdownPct": 10.26999036776547,
+          "costs": 17710,
+          "estimatedFinalCosts": 20334,
+          "closedTrades": 4,
+          "averageExposurePct": 80.11432408363899
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 124.64369999999998,
+          "maxDrawdownPct": 10.464913261719989,
+          "costs": 17174,
+          "estimatedFinalCosts": 20449,
+          "closedTrades": 4,
+          "averageExposurePct": 79.64815121324038
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 193.57288000000003,
+          "maxDrawdownPct": 20.606865338180647,
+          "costs": 1497,
+          "estimatedFinalCosts": 33775,
+          "closedTrades": 0,
+          "averageExposurePct": 99.8790728999171
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 160.30913999999999,
+          "maxDrawdownPct": 19.656962039912674,
+          "costs": 1497,
+          "estimatedFinalCosts": 29942,
+          "closedTrades": 0,
+          "averageExposurePct": 99.85502394440549
+        }
+      ]
+    },
+    {
+      "start": "2025-06",
+      "bps": 10,
+      "first": "2025-06-02",
+      "last": "2026-05-29",
+      "days": 242,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 186.40762,
+          "maxDrawdownPct": 10.285385016571613,
+          "costs": 14966,
+          "estimatedFinalCosts": 15503,
+          "closedTrades": 2,
+          "averageExposurePct": 80.5321059711239
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 186.40762,
+          "maxDrawdownPct": 10.285385016571613,
+          "costs": 14966,
+          "estimatedFinalCosts": 15503,
+          "closedTrades": 2,
+          "averageExposurePct": 80.5321059711239
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 273.06252,
+          "maxDrawdownPct": 20.616627045686986,
+          "costs": 1499,
+          "estimatedFinalCosts": 42940,
+          "closedTrades": 0,
+          "averageExposurePct": 99.96626192025204
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 215.07188,
+          "maxDrawdownPct": 19.670647708485067,
+          "costs": 1500,
+          "estimatedFinalCosts": 36267,
+          "closedTrades": 0,
+          "averageExposurePct": 99.97263413138245
+        }
+      ]
+    },
+    {
+      "start": "2025-07",
+      "bps": 10,
+      "first": "2025-07-01",
+      "last": "2026-06-30",
+      "days": 244,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 147.83041,
+          "maxDrawdownPct": 10.44909132895353,
+          "costs": 14033,
+          "estimatedFinalCosts": 8924,
+          "closedTrades": 2,
+          "averageExposurePct": 75.27031124042571
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 147.83041,
+          "maxDrawdownPct": 10.44909132895353,
+          "costs": 14033,
+          "estimatedFinalCosts": 8924,
+          "closedTrades": 2,
+          "averageExposurePct": 75.27031124042571
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 229.62827,
+          "maxDrawdownPct": 20.6038244553845,
+          "costs": 1497,
+          "estimatedFinalCosts": 37926,
+          "closedTrades": 0,
+          "averageExposurePct": 99.8765493360337
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 176.51113,
+          "maxDrawdownPct": 19.668330266518375,
+          "costs": 1499,
+          "estimatedFinalCosts": 31825,
+          "closedTrades": 0,
+          "averageExposurePct": 99.95797131389463
+        }
+      ]
+    },
+    {
+      "start": "2025-08",
+      "bps": 10,
+      "first": "2025-08-01",
+      "last": "2026-07-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 128.12065,
+          "maxDrawdownPct": 10.278472366049407,
+          "costs": 18790,
+          "estimatedFinalCosts": 7783,
+          "closedTrades": 4,
+          "averageExposurePct": 68.19349875186083
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 128.12065,
+          "maxDrawdownPct": 10.278472366049407,
+          "costs": 18790,
+          "estimatedFinalCosts": 7783,
+          "closedTrades": 4,
+          "averageExposurePct": 68.19349875186083
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 150.31668,
+          "maxDrawdownPct": 40.890645677752026,
+          "costs": 1495,
+          "estimatedFinalCosts": 28780,
+          "closedTrades": 0,
+          "averageExposurePct": 99.80104953465833
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 106.15448,
+          "maxDrawdownPct": 38.63188514690297,
+          "costs": 1498,
+          "estimatedFinalCosts": 23718,
+          "closedTrades": 0,
+          "averageExposurePct": 99.91487100498651
+        }
+      ]
+    },
+    {
+      "start": "2025-09",
+      "bps": 10,
+      "first": "2025-09-01",
+      "last": "2026-08-31",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 130.13893,
+          "maxDrawdownPct": 10.43968773895787,
+          "costs": 19784,
+          "estimatedFinalCosts": 11068,
+          "closedTrades": 4,
+          "averageExposurePct": 61.81460600275145
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 130.13893,
+          "maxDrawdownPct": 10.43968773895787,
+          "costs": 19784,
+          "estimatedFinalCosts": 11068,
+          "closedTrades": 4,
+          "averageExposurePct": 61.81460600275145
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 150.59258999999997,
+          "maxDrawdownPct": 40.91250439878793,
+          "costs": 1498,
+          "estimatedFinalCosts": 28833,
+          "closedTrades": 0,
+          "averageExposurePct": 99.92143365574414
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 115.43041000000001,
+          "maxDrawdownPct": 38.60781130588381,
+          "costs": 1496,
+          "estimatedFinalCosts": 24765,
+          "closedTrades": 0,
+          "averageExposurePct": 99.81002607157873
+        }
+      ]
+    },
+    {
+      "start": "2025-10",
+      "bps": 10,
+      "first": "2025-10-01",
+      "last": "2026-09-30",
+      "days": 241,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 106.67,
+          "maxDrawdownPct": 10.254302088081136,
+          "costs": 25470,
+          "estimatedFinalCosts": 16754,
+          "closedTrades": 5,
+          "averageExposurePct": 58.33580151474793
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 106.67,
+          "maxDrawdownPct": 10.254302088081136,
+          "costs": 25470,
+          "estimatedFinalCosts": 16754,
+          "closedTrades": 5,
+          "averageExposurePct": 58.33580151474793
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 127.95952000000001,
+          "maxDrawdownPct": 40.880056644463636,
+          "costs": 1495,
+          "estimatedFinalCosts": 26201,
+          "closedTrades": 0,
+          "averageExposurePct": 99.78532150533422
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 100.65743,
+          "maxDrawdownPct": 38.609932437381545,
+          "costs": 1496,
+          "estimatedFinalCosts": 23069,
+          "closedTrades": 0,
+          "averageExposurePct": 99.83233612695503
+        }
+      ]
+    },
+    {
+      "start": "2025-11",
+      "bps": 10,
+      "first": "2025-11-03",
+      "last": "2026-10-30",
+      "days": 243,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 62.91078999999999,
+          "maxDrawdownPct": 11.176120233137855,
+          "costs": 26106,
+          "estimatedFinalCosts": 8247,
+          "closedTrades": 6,
+          "averageExposurePct": 55.00171344583731
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 62.91078999999999,
+          "maxDrawdownPct": 11.176120233137855,
+          "costs": 26106,
+          "estimatedFinalCosts": 8247,
+          "closedTrades": 6,
+          "averageExposurePct": 55.00171344583731
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 55.30747,
+          "maxDrawdownPct": 41.99817951223782,
+          "costs": 1497,
+          "estimatedFinalCosts": 17854,
+          "closedTrades": 0,
+          "averageExposurePct": 99.85306543914933
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 39.50320000000001,
+          "maxDrawdownPct": 39.695322341409465,
+          "costs": 1494,
+          "estimatedFinalCosts": 16016,
+          "closedTrades": 0,
+          "averageExposurePct": 99.72265775101462
+        }
+      ]
+    },
+    {
+      "start": "2025-12",
+      "bps": 10,
+      "first": "2025-12-01",
+      "last": "2026-11-30",
+      "days": 244,
+      "models": [
+        {
+          "id": "response-08",
+          "returnPct": 67.52705000000002,
+          "maxDrawdownPct": 11.182047547215967,
+          "costs": 29330,
+          "estimatedFinalCosts": 8185,
+          "closedTrades": 7,
+          "averageExposurePct": 51.84787336249672
+        },
+        {
+          "id": "leader-own-vol25-cap",
+          "returnPct": 67.52705000000002,
+          "maxDrawdownPct": 11.182047547215967,
+          "costs": 29330,
+          "estimatedFinalCosts": 8185,
+          "closedTrades": 7,
+          "averageExposurePct": 51.84787336249672
+        },
+        {
+          "id": "hold-200",
+          "returnPct": 43.09689999999999,
+          "maxDrawdownPct": 50.62331860706555,
+          "costs": 1494,
+          "estimatedFinalCosts": 16428,
+          "closedTrades": 0,
+          "averageExposurePct": 99.75321552624999
+        },
+        {
+          "id": "hold-kospi",
+          "returnPct": 30.74924000000001,
+          "maxDrawdownPct": 48.244106523195065,
+          "costs": 1500,
+          "estimatedFinalCosts": 15047,
+          "closedTrades": 0,
+          "averageExposurePct": 99.96794992042048
+        }
+      ]
+    }
+  ],
+  "counts": [
+    {
+      "bps": 5,
+      "id": "response-08",
+      "beat200": 2,
+      "beatKospiETF": 8,
+      "both": 2,
+      "negative": 0,
+      "betterThanBase": 0,
+      "sameAsBase": 12
+    },
+    {
+      "bps": 5,
+      "id": "leader-own-vol25-cap",
+      "beat200": 2,
+      "beatKospiETF": 8,
+      "both": 2,
+      "negative": 0,
+      "betterThanBase": 5,
+      "sameAsBase": 7
+    },
+    {
+      "bps": 10,
+      "id": "response-08",
+      "beat200": 2,
+      "beatKospiETF": 8,
+      "both": 2,
+      "negative": 0,
+      "betterThanBase": 0,
+      "sameAsBase": 12
+    },
+    {
+      "bps": 10,
+      "id": "leader-own-vol25-cap",
+      "beat200": 2,
+      "beatKospiETF": 8,
+      "both": 2,
+      "negative": 0,
+      "betterThanBase": 5,
+      "sameAsBase": 7
+    }
+  ]
+}
